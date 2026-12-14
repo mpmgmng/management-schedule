@@ -288,43 +288,152 @@
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
     .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* 캘린더 뷰 */
+    /* 캘린더 뷰 (7열 균등 고정 폭 & 균일 셀 높이) */
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
     }
-    .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 0; }
-    .cal-cell {
-      min-height: 76px;
-      border: 1px solid var(--border);
+    .cal-dow {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 6px 0;
+      background: #f8fafc;
       border-radius: 8px;
+    }
+    .cal-dow.sun { color: var(--danger); }
+    .cal-dow.sat { color: var(--primary); }
+
+    .cal-cell {
+      min-width: 0;
+      width: 100%;
+      height: 122px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 6px;
       background: #fff;
       cursor: pointer;
       display: flex;
       flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
       gap: 3px;
       text-align: left;
+      overflow: hidden;
+      transition: border-color 0.12s, background-color 0.12s;
     }
-    .cal-cell.other { background: #f8fafc; opacity: 0.45; }
-    .cal-cell.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
-    .cal-day { font-size: 12px; font-weight: 700; }
-    .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; }
-    .cal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+    .cal-cell:hover {
+      border-color: #94a3b8;
+      background: #fafcff;
+    }
+    .cal-cell.other {
+      background: #f8fafc;
+      border-color: #f1f5f9;
+      cursor: default;
+    }
+    .cal-cell.selected {
+      border-color: var(--primary);
+      background: #f8fbff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+
+    .cal-day-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+      flex-shrink: 0;
+    }
+    .cal-day {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .cal-day.sun { color: var(--danger); }
+    .cal-day.sat { color: var(--primary); }
+    .cal-day.today {
+      background: var(--primary);
+      color: #fff !important;
+    }
+    .cal-count-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cal-dot-row {
+      display: none;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
     .cal-dot.unassigned { background: var(--warn); }
     .cal-dot.cancelled { background: var(--danger); }
+
+    .cal-items-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+    }
     .cal-item-mini {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border-left: 3px solid var(--accent, var(--primary));
+      background: #f1f5f9;
+      color: #1e293b;
       font-size: 11px;
-      padding: 2px 4px;
-      border-radius: 4px;
-      background: #eff6ff;
-      color: #1e40af;
+      font-weight: 600;
+      line-height: 20px;
+    }
+    .cal-item-mini-text {
+      display: block;
+      min-width: 0;
+      flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .cal-item-mini.cancelled { background: #fee2e2; color: #b91c1c; text-decoration: line-through; }
+    .cal-unassigned-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+    .cal-item-mini.cancelled {
+      background: #fef2f2;
+      border-left-color: var(--danger);
+      color: #b91c1c;
+      text-decoration: line-through;
+      opacity: 0.75;
+    }
+    .cal-more {
+      margin-top: auto;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
 
     /* 통계 바 */
     .stat-card-grid {
@@ -437,8 +546,10 @@
       .mobile-list { display: block; }
       .mobile-nav { display: block; }
       .fab { display: flex; align-items: center; justify-content: center; }
-      .cal-cell { min-height: 54px; padding: 4px; }
-      .cal-item-mini { display: none; }
+      .cal-grid { gap: 4px; }
+      .cal-cell { height: 60px; padding: 5px; border-radius: 8px; }
+      .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
+      .cal-dot-row { display: flex; }
       .modal-backdrop { align-items: flex-end; padding: 0; }
       .modal { border-radius: 18px 18px 0 0; max-height: 88vh; }
     }
@@ -556,7 +667,7 @@
           <!-- 캘린더 뷰 -->
           <div id="calViewContainer" class="hidden">
             <div class="cal-grid" id="calendarGrid"></div>
-            <div id="calendarAgenda" style="margin-top:14px;"></div>
+            <div id="calendarAgenda" style="margin-top:16px;"></div>
           </div>
         </div>
       </section>
@@ -813,6 +924,30 @@
       '합주', '섭외', '근태',
     ];
 
+    const KNOWN_PREFIX_TOKENS = [
+      ...DEFAULT_ARTISTS,
+      '소란', '솔루션스', '쏜애플', '아월', '설', '라쿠나',
+      '터치드', '유다빈밴드', '이준형', '임지우', '컨파인드화이트',
+    ];
+
+    const ARTIST_ACCENTS = {
+      TCD: '#4f46e5',
+      THAP: '#059669',
+      SRN: '#0284c7',
+      OurR: '#7c3aed',
+      SLTN: '#d97706',
+      SURL: '#0d9488',
+      LCN: '#db2777',
+      YDB: '#ea580c',
+      LJH: '#2563eb',
+      imzoo: '#9333ea',
+      KIK: '#475569',
+      CFW: '#334155',
+      합주: '#0891b2',
+      섭외: '#65a30d',
+      근태: '#64748b',
+    };
+
     const ROLE_PRESETS = {
       admin: {
         viewScope: 'all',
@@ -884,6 +1019,34 @@
 
     function ymKey(y, m) {
       return `${y}-${pad2(m)}`;
+    }
+
+    function getTodayKstStr() {
+      const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      return kst.toISOString().slice(0, 10);
+    }
+
+    // 제목 앞의 [SRN], [TCD], SRN_, SRN - 등 아티스트 약어 말머리 제거
+    function getDisplayTitle(s) {
+      const raw = String(s?.title || '(제목 없음)').trim();
+      const tokens = new Set(KNOWN_PREFIX_TOKENS.map((t) => t.toLowerCase()));
+      if (s?.artist && s.artist !== '미분류') {
+        tokens.add(String(s.artist).trim().toLowerCase());
+      }
+      const escaped = Array.from(tokens)
+        .filter(Boolean)
+        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('|');
+      if (!escaped) return raw;
+
+      const bracketRegex = new RegExp(
+        `^[\\[\\(\\{【]\\s*(?:${escaped})\\s*[\\]\\)\\}】]\\s*[-_:/|·]?\\s*`,
+        'i'
+      );
+      const plainRegex = new RegExp(`^(?:${escaped})\\s*[-_:/|·]\\s*`, 'i');
+
+      const cleaned = raw.replace(bracketRegex, '').replace(plainRegex, '').trim();
+      return cleaned || raw;
     }
 
     function timeToMin(t) {
@@ -966,8 +1129,8 @@
           if (overlap) {
             if (!map.has(a.id)) map.set(a.id, []);
             if (!map.has(b.id)) map.set(b.id, []);
-            map.get(a.id).push(`${common.join(', ')}: ${b.title} (${b.startTime || '종일'})`);
-            map.get(b.id).push(`${common.join(', ')}: ${a.title} (${a.startTime || '종일'})`);
+            map.get(a.id).push(`${common.join(', ')}: ${getDisplayTitle(b)} (${b.startTime || '종일'})`);
+            map.get(b.id).push(`${common.join(', ')}: ${getDisplayTitle(a)} (${a.startTime || '종일'})`);
           }
         }
       }
@@ -1004,11 +1167,9 @@
       }
     }
 
-    // Firestore 실시간 구독 시작
     function startRealtimeListeners(user) {
       stopRealtimeListeners();
 
-      // 1. schedules 컬렉션 실시간 구독 (sync.js와 동일 컬렉션)
       const qSchedules = query(collection(db, 'schedules'), orderBy('date', 'asc'));
       state.unsubs.push(
         onSnapshot(qSchedules, (snap) => {
@@ -1034,7 +1195,6 @@
         })
       );
 
-      // 2. staff 권한 설정 문서 실시간 구독
       const staffDocRef = doc(db, 'app_settings', 'staff');
       state.unsubs.push(
         onSnapshot(staffDocRef, async (snap) => {
@@ -1055,7 +1215,6 @@
         })
       );
 
-      // 3. 최근 활동 로그 40건 구독
       const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
       state.unsubs.push(
         onSnapshot(qLogs, (snap) => {
@@ -1191,7 +1350,6 @@
       return '<span class="badge badge-confirmed">확정</span>';
     }
 
-    // 수동 등록 일정만 구분 배지를 표시하고, 다우오피스 일정은 제목에 이미 약어가 있으므로 생략
     function manualCategoryBadge(s) {
       if (s.source === 'daouoffice') return '';
       if (!s.artist || s.artist === '미분류') return '';
@@ -1217,6 +1375,7 @@
 
       tbody.innerHTML = items
         .map((s) => {
+          const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
           const mgrHtml =
             (s.managers || []).length > 0
@@ -1233,7 +1392,7 @@
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </td>
               <td>
-                <div class="title-text" style="font-weight:700;">${manualCategoryBadge(s)}${esc(s.title)}</div>
+                <div class="title-text" style="font-weight:700;">${manualCategoryBadge(s)}${esc(displayTitle)}</div>
                 ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
               </td>
               <td>${mgrHtml}${confHtml}</td>
@@ -1243,7 +1402,6 @@
         })
         .join('');
 
-      // 모바일 날짜별 그룹핑 카드
       const grouped = new Map();
       for (const s of items) {
         if (!grouped.has(s.date)) grouped.set(s.date, []);
@@ -1257,6 +1415,7 @@
         const dow = isNaN(d.getTime()) ? '' : ` (${dowNames[d.getDay()]})`;
         parts.push(`<div class="date-group-header">${esc(dateStr)}${dow} · ${group.length}건</div>`);
         for (const s of group) {
+          const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
           parts.push(`
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
@@ -1269,7 +1428,7 @@
                 </div>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </div>
-              <div class="card-title">${esc(s.title)}</div>
+              <div class="card-title">${esc(displayTitle)}</div>
               <div class="card-meta">
                 ${(s.managers || []).length > 0 ? `<span>담당: ${esc(s.managers.join(', '))}</span>` : ''}
                 ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
@@ -1287,6 +1446,7 @@
       const firstDay = new Date(state.year, state.month - 1, 1);
       const lastDate = new Date(state.year, state.month, 0).getDate();
       const startDow = firstDay.getDay();
+      const todayStr = getTodayKstStr();
 
       const byDate = new Map();
       for (const s of items) {
@@ -1294,13 +1454,25 @@
         byDate.get(s.date).push(s);
       }
 
-      const cells = dows.map((d) => `<div class="cal-dow">${d}</div>`);
+      const cells = dows.map((d, idx) => {
+        const cls = idx === 0 ? 'sun' : idx === 6 ? 'sat' : '';
+        return `<div class="cal-dow ${cls}">${d}</div>`;
+      });
+
       for (let i = 0; i < startDow; i++) {
         cells.push('<div class="cal-cell other"></div>');
       }
 
       for (let day = 1; day <= lastDate; day++) {
         const ds = `${state.year}-${pad2(state.month)}-${pad2(day)}`;
+        const dowIdx = (startDow + day - 1) % 7;
+        const dayCls = [
+          dowIdx === 0 ? 'sun' : dowIdx === 6 ? 'sat' : '',
+          ds === todayStr ? 'today' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
         const dayItems = byDate.get(ds) || [];
         const dots = dayItems
           .slice(0, 6)
@@ -1315,23 +1487,42 @@
           })
           .join('');
 
-        const minis = dayItems
-          .slice(0, 3)
-          .map(
-            (s) =>
-              `<div class="cal-item-mini ${s.status === 'cancelled' ? 'cancelled' : ''}">${esc(s.title)}</div>`
-          )
+        const visibleBars = dayItems.slice(0, 2);
+        const minis = visibleBars
+          .map((s) => {
+            const displayTitle = getDisplayTitle(s);
+            const accent = ARTIST_ACCENTS[s.artist] || '#2563eb';
+            const isUnassigned = s.status !== 'cancelled' && (s.managers || []).length === 0;
+            return `
+              <div class="cal-item-mini ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${accent};" title="${esc(displayTitle)}">
+                ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
+                <span class="cal-item-mini-text">${esc(displayTitle)}</span>
+              </div>
+            `;
+          })
           .join('');
+
+        const remainCount = dayItems.length - visibleBars.length;
 
         cells.push(`
           <button type="button" class="cal-cell ${state.selectedDate === ds ? 'selected' : ''}" data-select-date="${ds}">
-            <div class="cal-day">${day}</div>
+            <div class="cal-day-head">
+              <span class="cal-day ${dayCls}">${day}</span>
+              ${dayItems.length > 0 ? `<span class="cal-count-pill">${dayItems.length}건</span>` : ''}
+            </div>
             <div class="cal-dot-row">${dots}</div>
-            ${minis}
-            ${dayItems.length > 3 ? `<div style="font-size:10px;color:var(--muted);">+${dayItems.length - 3}건</div>` : ''}
+            <div class="cal-items-wrap">${minis}</div>
+            ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건 더보기</div>` : ''}
           </button>
         `);
       }
+
+      const totalSlots = startDow + lastDate;
+      const trailing = (7 - (totalSlots % 7)) % 7;
+      for (let i = 0; i < trailing; i++) {
+        cells.push('<div class="cal-cell other"></div>');
+      }
+
       grid.innerHTML = cells.join('');
 
       // 선택 날짜 아젠다
@@ -1348,6 +1539,7 @@
         agendaHtml.push('<div style="color:var(--muted);font-size:13px;padding:10px 0;">등록된 일정이 없습니다.</div>');
       } else {
         for (const s of selectedItems) {
+          const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
           agendaHtml.push(`
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
@@ -1355,13 +1547,15 @@
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   ${manualCategoryBadge(s)}
                   ${statusBadgeHtml(s)}
+                  ${(s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </div>
-              <div class="card-title">${esc(s.title)}</div>
+              <div class="card-title">${esc(displayTitle)}</div>
               <div class="card-meta">
                 <span>담당: ${(s.managers || []).length ? esc(s.managers.join(', ')) : '미배정'}</span>
+                ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
               </div>
             </button>
           `);
@@ -1376,7 +1570,6 @@
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled');
       const managers = getManagerNames();
 
-      // 미배정 빠른 배정 목록
       const unassigned = visible.filter((s) => s.date.startsWith(ym) && (s.managers || []).length === 0);
       $('unassignedCountBadge').textContent = `${unassigned.length}건`;
 
@@ -1391,7 +1584,7 @@
               <div>
                 ${manualCategoryBadge(s)}
                 <strong>${esc(s.date)}</strong>
-                <span style="margin-left:4px;">${esc(s.title)}</span>
+                <span style="margin-left:4px;">${esc(getDisplayTitle(s))}</span>
               </div>
               ${
                 user?.canAssign
@@ -1407,7 +1600,6 @@
           .join('');
       }
 
-      // 매니저별 통계
       const scopePrefix = state.mgrStatsScope === 'year' ? `${state.year}-` : ym;
       const scoped = visible.filter((s) => s.date.startsWith(scopePrefix));
       const totalAssignments = scoped.reduce((acc, s) => acc + (s.managers || []).length, 0) || 1;
@@ -1532,8 +1724,8 @@
       $('scheduleModalTitle').textContent = isNew ? '새 스케줄 등록' : '스케줄 상세 / 매니저 배정';
       $('schId').value = item?.id || '';
       $('schArtist').value = item?.artist || '';
-      $('schTitle').value = item?.title || '';
-      $('schDate').value = item?.date || presetDate || new Date().toISOString().slice(0, 10);
+      $('schTitle').value = item ? getDisplayTitle(item) : '';
+      $('schDate').value = item?.date || presetDate || getTodayKstStr();
       $('schStart').value = item?.startTime || '00:00';
       $('schEnd').value = item?.endTime || '00:00';
       $('schLocation').value = item?.location || '';
@@ -1631,7 +1823,7 @@
       const now = new Date();
       state.year = now.getFullYear();
       state.month = now.getMonth() + 1;
-      state.selectedDate = now.toISOString().slice(0, 10);
+      state.selectedDate = getTodayKstStr();
       renderAll();
     });
 
@@ -1753,7 +1945,7 @@
       const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '상태', '출처', '메모'];
       const lines = [header.join(',')].concat(
         rows.map((s) =>
-          [s.date, s.startTime, s.endTime, s.artist, s.title, s.location, (s.managers || []).join('/'), s.status, s.source, s.memo]
+          [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, (s.managers || []).join('/'), s.status, s.source, s.memo]
             .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
             .join(',')
         )
@@ -1772,7 +1964,7 @@
       );
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `management_schedule_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `management_schedule_backup_${getTodayKstStr()}.json`;
       a.click();
     });
 
