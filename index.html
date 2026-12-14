@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>매니지먼트 스케줄 업무 분배표</title>
   <style>
     :root {
@@ -291,16 +293,28 @@
     .badge-unassigned { background: #fef3c7; color: #b45309; }
     .badge-conflict { background: #fee2e2; color: #b91c1c; }
 
-    /* 데스크톱 표 */
+    /* 데스크톱 표: 고정 레이아웃 */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
     th, td {
-      padding: 10px 10px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
-    th { font-size: 12px; color: var(--muted); background: #f8fafc; font-weight: 700; white-space: nowrap; }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      font-weight: 700;
+      white-space: nowrap;
+    }
     tr.schedule-row { cursor: pointer; }
     tr.schedule-row:hover { background: #f8fafc; }
     tr.is-cancelled td { opacity: 0.65; }
@@ -335,7 +349,7 @@
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
     .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* 캘린더 뷰: 7열 동일 고정 폭 + 한 화면에 들어오는 균일 셀 높이 */
+    /* 캘린더 뷰 */
     #calViewContainer {
       width: 100%;
       max-width: 100%;
@@ -530,7 +544,6 @@
       padding: 20px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
     }
-    /* 일정 상세 모달: 데스크톱에서 오른쪽 메모 칸이 길게 보이도록 좌우 2단 확장 */
     .modal.modal-schedule-wide {
       max-width: 920px;
     }
@@ -665,7 +678,7 @@
           <label for="loginPassword">비밀번호</label>
           <input id="loginPassword" class="input" type="password" required placeholder="비밀번호 입력" autocomplete="current-password" />
         </div>
-        <div id="authError" style="color:var(--danger);font-size:12.5px;margin-bottom:10px;"></div>
+        <div id="authError" style="color:var(--danger);font-size:12.5px;margin-bottom:10px;line-height:1.45;"></div>
         <button type="submit" class="btn btn-primary btn-block">로그인</button>
       </form>
     </div>
@@ -719,11 +732,11 @@
           </div>
 
           <div class="quick-chips">
-            <button id="chipUnassigned" class="chip warn">미배정만</button>
-            <button id="chipConflict" class="chip danger">충돌 일정만</button>
+            <button id="chipUnassigned" class="chip warn">미배정</button>
+            <button id="chipConflict" class="chip danger">충돌 일정</button>
             <button id="chipHideCancelled" class="chip">취소 일정 숨기기</button>
             <button id="chipHideAttendance" class="chip">근태 숨기기</button>
-            <button id="chipHideInfoOnly" class="chip">참고일정(합주·섭외·근태) 숨기기</button>
+            <button id="chipHideInfoOnly" class="chip">참고일정 숨기기</button>
           </div>
 
           <div id="filtersBox" class="filters-grid hidden">
@@ -736,6 +749,11 @@
           <div id="listViewContainer">
             <div class="table-wrap">
               <table>
+                <colgroup>
+                  <col style="width: 145px;" />
+                  <col />
+                  <col style="width: 165px;" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>날짜 / 시간</th>
@@ -807,7 +825,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btnExportCsv" class="btn btn-sm">현재 월 CSV 내보내기</button>
-            <button id="btnExportJson" class="btn btn-sm">전체 JSON 백업</button>
+            <button id="btnExportJson" class="btn btn-sm">조회 연도 JSON 백업</button>
           </div>
         </div>
       </section>
@@ -825,7 +843,7 @@
     </nav>
   </div>
 
-  <!-- 일정 등록/수정 모달 (좌측 기본정보 + 우측 긴 메모 칸) -->
+  <!-- 일정 등록/수정 모달 -->
   <div id="scheduleModal" class="modal-backdrop hidden">
     <div class="modal modal-schedule-wide">
       <div class="modal-head">
@@ -970,6 +988,7 @@
       addDoc,
       onSnapshot,
       query,
+      where,
       orderBy,
       limit,
       serverTimestamp,
@@ -999,7 +1018,6 @@
       '합주', '섭외', '근태',
     ];
 
-    // 담당자 배정이 필요 없는 정보 확인용 캘린더/구분
     const INFO_ONLY_CATEGORIES = new Set(['합주', '섭외', '근태']);
     const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
@@ -1059,7 +1077,9 @@
       staffList: [],
       schedules: [],
       logs: [],
-      unsubs: [],
+      baseUnsubs: [],
+      scheduleUnsub: null,
+      subscribedYear: null,
       activeTab: 'schedules',
       viewMode: 'list',
       year: new Date().getFullYear(),
@@ -1102,17 +1122,20 @@
       return kst.toISOString().slice(0, 10);
     }
 
-    // 다우오피스 캘린더에 적힌 약어를 수정·삭제하지 않고 원문 그대로 반환
     function getDisplayTitle(s) {
       return String(s?.title || '(제목 없음)').trim();
     }
 
-    // 뮤지션 녹음, 합주 / 아티스트 섭외 / 스태프 근태 캘린더 여부 판별
     function isInfoOnly(s) {
       if (!s) return false;
       const artist = String(s.artist || '').trim();
       const calName = String(s.calendarName || '').trim();
       return INFO_ONLY_CATEGORIES.has(artist) || INFO_ONLY_CALENDARS.has(calName);
+    }
+
+    function isAllDaySchedule(s) {
+      if (!s?.startTime) return true;
+      return s.startTime === '00:00' && (!s.endTime || s.endTime === '00:00');
     }
 
     function timeToMin(t) {
@@ -1164,38 +1187,48 @@
       return Array.from(set);
     }
 
+    // 최적화 3: 날짜별로 그룹핑한 뒤 동일 날짜 내에서만 충돌 비교
     function computeConflicts(list) {
       const map = new Map();
-      const active = list.filter((s) => s.status !== 'cancelled' && (s.managers || []).length > 0);
+      const byDate = new Map();
 
-      for (let i = 0; i < active.length; i++) {
-        for (let j = i + 1; j < active.length; j++) {
-          const a = active[i];
-          const b = active[j];
-          if (a.date !== b.date) continue;
+      for (const s of list) {
+        if (s.status === 'cancelled' || !(s.managers || []).length) continue;
+        if (!byDate.has(s.date)) byDate.set(s.date, []);
+        byDate.get(s.date).push(s);
+      }
 
-          const common = (a.managers || []).filter((m) => (b.managers || []).includes(m));
-          if (common.length === 0) continue;
+      for (const dayItems of byDate.values()) {
+        if (dayItems.length < 2) continue;
 
+        for (let i = 0; i < dayItems.length; i++) {
+          const a = dayItems[i];
+          const aAllDay = isAllDaySchedule(a);
           const aStart = timeToMin(a.startTime);
           const aEnd = timeToMin(a.endTime);
-          const bStart = timeToMin(b.startTime);
-          const bEnd = timeToMin(b.endTime);
 
-          const isAllDayA = aStart === 0 && (aEnd === 0 || aEnd === null);
-          const isAllDayB = bStart === 0 && (bEnd === 0 || bEnd === null);
-          const overlap =
-            isAllDayA ||
-            isAllDayB ||
-            aStart === null ||
-            bStart === null ||
-            (aStart < (bEnd || bStart + 60) && bStart < (aEnd || aStart + 60));
+          for (let j = i + 1; j < dayItems.length; j++) {
+            const b = dayItems[j];
+            const common = (a.managers || []).filter((m) => (b.managers || []).includes(m));
+            if (common.length === 0) continue;
 
-          if (overlap) {
-            if (!map.has(a.id)) map.set(a.id, []);
-            if (!map.has(b.id)) map.set(b.id, []);
-            map.get(a.id).push(`${common.join(', ')}: ${getDisplayTitle(b)} (${b.startTime || '종일'})`);
-            map.get(b.id).push(`${common.join(', ')}: ${getDisplayTitle(a)} (${a.startTime || '종일'})`);
+            const bAllDay = isAllDaySchedule(b);
+            const bStart = timeToMin(b.startTime);
+            const bEnd = timeToMin(b.endTime);
+
+            const overlap =
+              aAllDay ||
+              bAllDay ||
+              aStart === null ||
+              bStart === null ||
+              (aStart < (bEnd ?? bStart + 60) && bStart < (aEnd ?? aStart + 60));
+
+            if (overlap) {
+              if (!map.has(a.id)) map.set(a.id, []);
+              if (!map.has(b.id)) map.set(b.id, []);
+              map.get(a.id).push(`${common.join(', ')}: ${getDisplayTitle(b)} (${bAllDay ? '종일' : b.startTime})`);
+              map.get(b.id).push(`${common.join(', ')}: ${getDisplayTitle(a)} (${aAllDay ? '종일' : a.startTime})`);
+            }
           }
         }
       }
@@ -1232,36 +1265,56 @@
       }
     }
 
+    // 최적화 1: 선택된 연도(YYYY) 데이터만 구독하여 Firestore Read 비용과 초기 로딩 최소화
+    function subscribeSchedulesForYear(year) {
+      if (state.subscribedYear === year && state.scheduleUnsub) return;
+      if (state.scheduleUnsub) {
+        try { state.scheduleUnsub(); } catch (_) {}
+        state.scheduleUnsub = null;
+      }
+
+      state.subscribedYear = year;
+      const startStr = `${year}-01-01`;
+      const endStr = `${year}-12-31`;
+
+      const qSchedules = query(
+        collection(db, 'schedules'),
+        where('date', '>=', startStr),
+        where('date', '<=', endStr),
+        orderBy('date', 'asc')
+      );
+
+      state.scheduleUnsub = onSnapshot(qSchedules, (snap) => {
+        state.schedules = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            source: data.source || 'manual',
+            calendarName: data.calendarName || '',
+            artist: data.artist || '미분류',
+            title: data.title || '(제목 없음)',
+            date: data.date || '',
+            startTime: data.startTime || '00:00',
+            endTime: data.endTime || '00:00',
+            location: data.location || '',
+            memo: data.memo || '',
+            managers: Array.isArray(data.managers) ? data.managers : [],
+            status: data.status || 'confirmed',
+            daouDeleted: Boolean(data.daouDeleted),
+          };
+        });
+        renderAppShell();
+        renderActiveTab();
+      });
+    }
+
     function startRealtimeListeners(user) {
       stopRealtimeListeners();
 
-      const qSchedules = query(collection(db, 'schedules'), orderBy('date', 'asc'));
-      state.unsubs.push(
-        onSnapshot(qSchedules, (snap) => {
-          state.schedules = snap.docs.map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              source: data.source || 'manual',
-              calendarName: data.calendarName || '',
-              artist: data.artist || '미분류',
-              title: data.title || '(제목 없음)',
-              date: data.date || '',
-              startTime: data.startTime || '00:00',
-              endTime: data.endTime || '00:00',
-              location: data.location || '',
-              memo: data.memo || '',
-              managers: Array.isArray(data.managers) ? data.managers : [],
-              status: data.status || 'confirmed',
-              daouDeleted: Boolean(data.daouDeleted),
-            };
-          });
-          renderAll();
-        })
-      );
+      subscribeSchedulesForYear(state.year);
 
       const staffDocRef = doc(db, 'app_settings', 'staff');
-      state.unsubs.push(
+      state.baseUnsubs.push(
         onSnapshot(staffDocRef, async (snap) => {
           const list = snap.exists() && Array.isArray(snap.data().members) ? snap.data().members : [];
           if (list.length === 0 && user?.email) {
@@ -1276,27 +1329,52 @@
             return;
           }
           state.staffList = list;
-          renderAll();
+          updateImpersonateOptions();
+          renderAppShell();
+          renderActiveTab();
         })
       );
 
       const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
-      state.unsubs.push(
+      state.baseUnsubs.push(
         onSnapshot(qLogs, (snap) => {
           state.logs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          renderLogs();
+          if (!$('logModal').classList.contains('hidden')) {
+            renderLogs();
+          }
         })
       );
     }
 
     function stopRealtimeListeners() {
-      for (const unsub of state.unsubs) {
+      for (const unsub of state.baseUnsubs) {
         try { unsub(); } catch (_) {}
       }
-      state.unsubs = [];
+      state.baseUnsubs = [];
+      if (state.scheduleUnsub) {
+        try { state.scheduleUnsub(); } catch (_) {}
+        state.scheduleUnsub = null;
+      }
+      state.subscribedYear = null;
     }
 
-    function renderAll() {
+    function updateImpersonateOptions() {
+      const real = getRealStaffProfile();
+      if (!real || real.role !== 'admin') return;
+      const sel = $('impersonateSelect');
+      const opts = ['<option value="">본인 계정(관리자)</option>'].concat(
+        state.staffList
+          .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase())
+          .map(
+            (s) =>
+              `<option value="${esc(s.email)}" ${state.impersonateEmail === s.email ? 'selected' : ''}>${esc(s.name)} (${esc(s.role)}) 시점으로 보기</option>`
+          )
+      );
+      sel.innerHTML = opts.join('');
+    }
+
+    // 최적화 2: 상단 셸과 현재 활성화된 탭만 분리 렌더링
+    function renderAppShell() {
       const user = getEffectiveUser();
       const real = getRealStaffProfile();
       if (!user || !real) return;
@@ -1304,22 +1382,7 @@
       $('currentUserChip').textContent = `${user.name} (${user.role === 'admin' ? '관리자' : user.role === 'manager' ? '매니저' : '열람'})`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
-
-      const isRealAdmin = real.role === 'admin';
-      $('impersonateBar').classList.toggle('hidden', !isRealAdmin);
-      if (isRealAdmin) {
-        const sel = $('impersonateSelect');
-        const opts = ['<option value="">본인 계정(관리자)</option>']
-          .concat(
-            state.staffList
-              .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase())
-              .map(
-                (s) =>
-                  `<option value="${esc(s.email)}" ${state.impersonateEmail === s.email ? 'selected' : ''}>${esc(s.name)} (${esc(s.role)}) 시점으로 보기</option>`
-              )
-          );
-        sel.innerHTML = opts.join('');
-      }
+      $('impersonateBar').classList.toggle('hidden', real.role !== 'admin');
 
       const tabAllowed = {
         schedules: true,
@@ -1328,36 +1391,42 @@
         settings: user.role === 'admin' || Boolean(user.canExport),
       };
 
+      if (!tabAllowed[state.activeTab]) state.activeTab = 'schedules';
+
       document.querySelectorAll('[data-tab]').forEach((btn) => {
         const tab = btn.dataset.tab;
         btn.classList.toggle('hidden', !tabAllowed[tab]);
         btn.classList.toggle('active', state.activeTab === tab);
       });
 
-      if (!tabAllowed[state.activeTab]) state.activeTab = 'schedules';
-
       ['schedules', 'managers', 'artists', 'settings'].forEach((t) => {
         $(`tab-${t}`).classList.toggle('hidden', state.activeTab !== t);
       });
+    }
 
-      populateFilterOptions();
-      renderSchedulesTab();
-      if (tabAllowed.managers) renderManagersTab();
-      if (tabAllowed.artists) renderArtistsTab();
-      if (tabAllowed.settings) renderSettingsTab();
+    function renderActiveTab() {
+      if (!getEffectiveUser()) return;
+      if (state.activeTab === 'schedules') {
+        populateFilterOptions();
+        renderSchedulesTab();
+      } else if (state.activeTab === 'managers') {
+        renderManagersTab();
+      } else if (state.activeTab === 'artists') {
+        renderArtistsTab();
+      } else if (state.activeTab === 'settings') {
+        renderSettingsTab();
+      }
     }
 
     function populateFilterOptions() {
       const artists = getAllArtists();
       const managers = getManagerNames();
 
-      const artistSel = $('filterArtist');
-      artistSel.innerHTML =
+      $('filterArtist').innerHTML =
         '<option value="">전체 아티스트 / 구분</option>' +
         artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(a)}</option>`).join('');
 
-      const mgrSel = $('filterManager');
-      mgrSel.innerHTML =
+      $('filterManager').innerHTML =
         '<option value="">전체 매니저</option>' +
         managers.map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`).join('');
     }
@@ -1370,6 +1439,8 @@
       const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
       const conflicts = computeConflicts(monthItems);
 
+      const searchLower = state.filters.search.toLowerCase();
+
       const filtered = monthItems
         .filter((s) => {
           if (state.filters.unassignedOnly) {
@@ -1381,10 +1452,9 @@
           if (state.filters.hideInfoOnly && isInfoOnly(s)) return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
-          if (state.filters.search) {
-            const q = state.filters.search.toLowerCase();
+          if (searchLower) {
             const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${(s.managers || []).join(' ')}`.toLowerCase();
-            if (!hay.includes(q)) return false;
+            if (!hay.includes(searchLower)) return false;
           }
           return true;
         })
@@ -1424,46 +1494,56 @@
     }
 
     function timeLabel(s) {
-      if (!s.startTime || (s.startTime === '00:00' && (!s.endTime || s.endTime === '00:00'))) {
-        return '종일';
-      }
+      if (isAllDaySchedule(s)) return '종일';
       return s.endTime && s.endTime !== s.startTime ? `${s.startTime} ~ ${s.endTime}` : s.startTime;
     }
 
+    // 최적화 5: 화면 너비(모바일/데스크톱)에 따라 실제 보이는 뷰만 DOM 생성
     function renderScheduleTableAndCards(items, conflicts) {
       const tbody = $('scheduleTableBody');
       const mList = $('mobileScheduleList');
+      const isMobile = window.innerWidth <= 768;
 
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
-        mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
+        if (isMobile) {
+          tbody.innerHTML = '';
+          mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
+        } else {
+          mList.innerHTML = '';
+          tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
+        }
         return;
       }
 
-      tbody.innerHTML = items
-        .map((s) => {
-          const displayTitle = getDisplayTitle(s);
-          const conf = conflicts.get(s.id);
-          const confHtml = conf
-            ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
-            : '';
+      if (!isMobile) {
+        mList.innerHTML = '';
+        tbody.innerHTML = items
+          .map((s) => {
+            const displayTitle = getDisplayTitle(s);
+            const conf = conflicts.get(s.id);
+            const confHtml = conf
+              ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
+              : '';
 
-          return `
-            <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
-              <td style="white-space:nowrap;">
-                <strong>${esc(s.date)}</strong><br/>
-                <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
-              </td>
-              <td>
-                <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
-                ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
-              </td>
-              <td>${managerCellHtml(s)}${confHtml}</td>
-            </tr>
-          `;
-        })
-        .join('');
+            return `
+              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
+                <td style="white-space:nowrap;">
+                  <strong>${esc(s.date)}</strong><br/>
+                  <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
+                </td>
+                <td>
+                  <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
+                  ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
+                </td>
+                <td>${managerCellHtml(s)}${confHtml}</td>
+              </tr>
+            `;
+          })
+          .join('');
+        return;
+      }
 
+      tbody.innerHTML = '';
       const grouped = new Map();
       for (const s of items) {
         if (!grouped.has(s.date)) grouped.set(s.date, []);
@@ -1596,7 +1676,6 @@
 
       grid.innerHTML = cells.join('');
 
-      // 선택 날짜 아젠다
       const user = getEffectiveUser();
       const selectedItems = byDate.get(state.selectedDate) || [];
       const agendaHtml = [
@@ -1722,7 +1801,7 @@
           const active = list.filter((s) => s.status !== 'cancelled');
           const cancelled = list.length - active.length;
           const days = new Set(active.map((s) => s.date)).size;
-          const infoOnly = isInfoOnly({ artist });
+          const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
           const unassigned = active.filter((s) => (s.managers || []).length === 0).length;
           const subText = infoOnly
             ? `참고용 · 배정 불필요${cancelled ? ` · 취소 ${cancelled}건` : ''}`
@@ -1791,7 +1870,7 @@
     }
 
     function renderModalManagerBox(artistValue, assignedSet, canModifyManagers) {
-      const infoOnly = isInfoOnly({ artist: artistValue });
+      const infoOnly = INFO_ONLY_CATEGORIES.has(artistValue);
       if (infoOnly) {
         $('schManagersBox').innerHTML =
           '<span style="font-size:12.5px;color:var(--muted);">담당 매니저 배정이 필요 없는 정보 확인용 일정입니다.</span>';
@@ -1896,7 +1975,16 @@
       try {
         await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPassword').value);
       } catch (err) {
-        $('authError').textContent = '로그인 실패: 이메일 또는 비밀번호를 확인해 주세요.';
+        const code = err?.code || '';
+        if (code === 'auth/network-request-failed') {
+          $('authError').textContent = '네트워크 연결 오류입니다. 모바일 데이터/Wi-Fi 상태를 확인하거나 Chrome/Safari 앱에서 열어 주세요.';
+        } else if (code === 'auth/unauthorized-domain') {
+          $('authError').textContent = '허용되지 않은 도메인입니다. Firebase 승인된 도메인을 확인해 주세요.';
+        } else if (code === 'auth/too-many-requests') {
+          $('authError').textContent = '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+        } else {
+          $('authError').textContent = `로그인 실패: 이메일 또는 비밀번호를 확인해 주세요. (${code || '오류'})`;
+        }
       }
     });
 
@@ -1904,25 +1992,37 @@
 
     $('impersonateSelect').addEventListener('change', (e) => {
       state.impersonateEmail = e.target.value;
-      renderAll();
+      renderAppShell();
+      renderActiveTab();
     });
 
-    $('btnPrevMonth').addEventListener('click', () => {
-      state.month--;
+    function handleMonthChange(delta) {
+      const prevYear = state.year;
+      state.month += delta;
       if (state.month < 1) { state.month = 12; state.year--; }
-      renderAll();
-    });
-    $('btnNextMonth').addEventListener('click', () => {
-      state.month++;
       if (state.month > 12) { state.month = 1; state.year++; }
-      renderAll();
-    });
+
+      if (state.year !== prevYear) {
+        subscribeSchedulesForYear(state.year);
+      } else {
+        renderActiveTab();
+      }
+    }
+
+    $('btnPrevMonth').addEventListener('click', () => handleMonthChange(-1));
+    $('btnNextMonth').addEventListener('click', () => handleMonthChange(1));
     $('btnThisMonth').addEventListener('click', () => {
       const now = new Date();
+      const prevYear = state.year;
       state.year = now.getFullYear();
       state.month = now.getMonth() + 1;
       state.selectedDate = getTodayKstStr();
-      renderAll();
+
+      if (state.year !== prevYear) {
+        subscribeSchedulesForYear(state.year);
+      } else {
+        renderActiveTab();
+      }
     });
 
     $('btnViewList').addEventListener('click', () => { state.viewMode = 'list'; renderSchedulesTab(); });
@@ -1937,13 +2037,39 @@
 
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
-    $('filterSearch').addEventListener('input', (e) => { state.filters.search = e.target.value.trim(); renderSchedulesTab(); });
+
+    // 최적화 4: 검색창 디바운싱 (180ms)
+    let searchTimer = null;
+    $('filterSearch').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      const val = e.target.value.trim();
+      searchTimer = setTimeout(() => {
+        state.filters.search = val;
+        renderSchedulesTab();
+      }, 180);
+    });
+
     $('mgrStatsScope').addEventListener('change', (e) => { state.mgrStatsScope = e.target.value; renderManagersTab(); });
 
     $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
     $('fabAdd').addEventListener('click', () => openScheduleModal());
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
-    $('btnActivityLog').addEventListener('click', () => $('logModal').classList.remove('hidden'));
+    $('btnActivityLog').addEventListener('click', () => {
+      renderLogs();
+      $('logModal').classList.remove('hidden');
+    });
+
+    // 화면 크기 전환(모바일 <-> 데스크톱) 시 리스트 뷰 자동 맞춤
+    let lastIsMobile = window.innerWidth <= 768;
+    window.addEventListener('resize', () => {
+      const nowIsMobile = window.innerWidth <= 768;
+      if (nowIsMobile !== lastIsMobile) {
+        lastIsMobile = nowIsMobile;
+        if (state.activeTab === 'schedules' && state.viewMode === 'list') {
+          renderSchedulesTab();
+        }
+      }
+    });
 
     $('stfRole').addEventListener('change', (e) => {
       const p = ROLE_PRESETS[e.target.value];
@@ -2063,12 +2189,12 @@
 
     $('btnExportJson').addEventListener('click', () => {
       const blob = new Blob(
-        [JSON.stringify({ exportedAt: new Date().toISOString(), staff: state.staffList, schedules: state.schedules }, null, 2)],
+        [JSON.stringify({ exportedAt: new Date().toISOString(), year: state.year, staff: state.staffList, schedules: state.schedules }, null, 2)],
         { type: 'application/json' }
       );
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `management_schedule_backup_${getTodayKstStr()}.json`;
+      a.download = `management_schedule_${state.year}_backup_${getTodayKstStr()}.json`;
       a.click();
     });
 
@@ -2077,7 +2203,8 @@
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         state.activeTab = tabBtn.dataset.tab;
-        renderAll();
+        renderAppShell();
+        renderActiveTab();
         return;
       }
 
@@ -2115,7 +2242,8 @@
       if (jumpArtist) {
         state.filters.artist = jumpArtist.dataset.jumpArtist;
         state.activeTab = 'schedules';
-        renderAll();
+        renderAppShell();
+        renderActiveTab();
         return;
       }
 
