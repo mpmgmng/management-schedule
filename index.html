@@ -238,7 +238,6 @@
       white-space: nowrap;
     }
     .badge-artist { background: #eff6ff; color: #1d4ed8; }
-    .badge-daou { background: #f1f5f9; color: #475569; }
     .badge-confirmed { background: var(--ok-bg); color: var(--ok); }
     .badge-tentative { background: var(--warn-bg); color: var(--warn); }
     .badge-cancelled { background: var(--danger-bg); color: var(--danger); }
@@ -543,7 +542,6 @@
                 <thead>
                   <tr>
                     <th>날짜 / 시간</th>
-                    <th>아티스트</th>
                     <th>일정명 / 장소</th>
                     <th>담당 매니저</th>
                     <th>상태</th>
@@ -588,7 +586,7 @@
       <section id="tab-artists" class="hidden">
         <div class="panel">
           <div class="toolbar">
-            <strong>아티스트별 활동 요약 (선택 월)</strong>
+            <strong>아티스트·구분별 활동 요약 (선택 월)</strong>
           </div>
           <div id="artistStatsGrid" class="stat-card-grid"></div>
         </div>
@@ -642,7 +640,7 @@
       <form id="scheduleForm">
         <input type="hidden" id="schId" />
         <div class="field">
-          <label for="schArtist">아티스트 / 구분</label>
+          <label for="schArtist">아티스트 / 구분 (모아보기 분류용)</label>
           <input id="schArtist" class="input" list="artistDatalist" required />
           <datalist id="artistDatalist"></datalist>
         </div>
@@ -1041,7 +1039,6 @@
       state.unsubs.push(
         onSnapshot(staffDocRef, async (snap) => {
           const list = snap.exists() && Array.isArray(snap.data().members) ? snap.data().members : [];
-          // 최초 1회 로그인자를 자동으로 관리자로 등록
           if (list.length === 0 && user?.email) {
             const initialAdmin = {
               email: user.email.toLowerCase(),
@@ -1080,12 +1077,10 @@
       const real = getRealStaffProfile();
       if (!user || !real) return;
 
-      // 상단 유저 배지 및 권한별 버튼 제어
       $('currentUserChip').textContent = `${user.name} (${user.role === 'admin' ? '관리자' : user.role === 'manager' ? '매니저' : '열람'})`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
 
-      // 관리자 권한 미리보기 바
       const isRealAdmin = real.role === 'admin';
       $('impersonateBar').classList.toggle('hidden', !isRealAdmin);
       if (isRealAdmin) {
@@ -1102,7 +1097,6 @@
         sel.innerHTML = opts.join('');
       }
 
-      // 탭 권한 표시 제어
       const tabAllowed = {
         schedules: true,
         managers: Boolean(user.canStats || user.canAssign),
@@ -1135,7 +1129,7 @@
 
       const artistSel = $('filterArtist');
       artistSel.innerHTML =
-        '<option value="">전체 아티스트</option>' +
+        '<option value="">전체 아티스트 / 구분</option>' +
         artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(a)}</option>`).join('');
 
       const mgrSel = $('filterManager');
@@ -1197,6 +1191,13 @@
       return '<span class="badge badge-confirmed">확정</span>';
     }
 
+    // 수동 등록 일정만 구분 배지를 표시하고, 다우오피스 일정은 제목에 이미 약어가 있으므로 생략
+    function manualCategoryBadge(s) {
+      if (s.source === 'daouoffice') return '';
+      if (!s.artist || s.artist === '미분류') return '';
+      return `<span class="badge badge-artist" style="margin-right:4px;">${esc(s.artist)}</span>`;
+    }
+
     function timeLabel(s) {
       if (!s.startTime || (s.startTime === '00:00' && (!s.endTime || s.endTime === '00:00'))) {
         return '종일';
@@ -1209,7 +1210,7 @@
       const mList = $('mobileScheduleList');
 
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
         mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
         return;
       }
@@ -1224,7 +1225,6 @@
           const confHtml = conf
             ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
             : '';
-          const srcHtml = s.source === 'daouoffice' ? ' <span class="badge badge-daou">다우</span>' : '';
 
           return `
             <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
@@ -1232,9 +1232,8 @@
                 <strong>${esc(s.date)}</strong><br/>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </td>
-              <td><span class="badge badge-artist">${esc(s.artist)}</span>${srcHtml}</td>
               <td>
-                <div class="title-text" style="font-weight:700;">${esc(s.title)}</div>
+                <div class="title-text" style="font-weight:700;">${manualCategoryBadge(s)}${esc(s.title)}</div>
                 ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
               </td>
               <td>${mgrHtml}${confHtml}</td>
@@ -1263,7 +1262,7 @@
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  <span class="badge badge-artist">${esc(s.artist)}</span>
+                  ${manualCategoryBadge(s)}
                   ${statusBadgeHtml(s)}
                   ${(s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
@@ -1320,7 +1319,7 @@
           .slice(0, 3)
           .map(
             (s) =>
-              `<div class="cal-item-mini ${s.status === 'cancelled' ? 'cancelled' : ''}">[${esc(s.artist)}] ${esc(s.title)}</div>`
+              `<div class="cal-item-mini ${s.status === 'cancelled' ? 'cancelled' : ''}">${esc(s.title)}</div>`
           )
           .join('');
 
@@ -1354,7 +1353,7 @@
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  <span class="badge badge-artist">${esc(s.artist)}</span>
+                  ${manualCategoryBadge(s)}
                   ${statusBadgeHtml(s)}
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
@@ -1390,8 +1389,8 @@
             (s) => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
               <div>
-                <span class="badge badge-artist">${esc(s.artist)}</span>
-                <strong style="margin-left:4px;">${esc(s.date)}</strong>
+                ${manualCategoryBadge(s)}
+                <strong>${esc(s.date)}</strong>
                 <span style="margin-left:4px;">${esc(s.title)}</span>
               </div>
               ${
@@ -1545,8 +1544,8 @@
       if (item?.source === 'daouoffice') {
         notice.classList.remove('hidden');
         notice.textContent = item.daouDeleted
-          ? '다우오피스에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.'
-          : `다우오피스(${item.calendarName || '연동 캘린더'})에서 자동 동기화된 일정입니다. 담당 매니저 배정 내역은 다음 동기화에서도 유지됩니다.`;
+          ? `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`
+          : `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 자동 동기화된 일정입니다. 담당 매니저 배정 내역은 다음 동기화에서도 유지됩니다.`;
       } else {
         notice.classList.add('hidden');
       }
@@ -1696,7 +1695,6 @@
         });
         await writeLog('일정 등록', `[${payload.artist}] ${payload.date} ${payload.title}`);
       } else {
-        // 매니저 배정 권한만 있는 경우 managers만 업데이트
         const updateData = user?.canEdit ? payload : { managers, updatedAt: serverTimestamp() };
         await updateDoc(doc(db, 'schedules', id), updateData);
         await writeLog('일정 수정/배정', `[${payload.artist}] ${payload.title} (담당: ${managers.join(', ') || '미배정'})`);
@@ -1752,7 +1750,7 @@
     $('btnExportCsv').addEventListener('click', () => {
       const ym = ymKey(state.year, state.month);
       const rows = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
-      const header = ['날짜', '시작', '종료', '아티스트', '일정명', '장소', '담당매니저', '상태', '출처', '메모'];
+      const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '상태', '출처', '메모'];
       const lines = [header.join(',')].concat(
         rows.map((s) =>
           [s.date, s.startTime, s.endTime, s.artist, s.title, s.location, (s.managers || []).join('/'), s.status, s.source, s.memo]
@@ -1778,7 +1776,7 @@
       a.click();
     });
 
-    // 전역 이벤트 위임 (모바일·PC 클릭 누락 방지)
+    // 전역 이벤트 위임
     document.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
