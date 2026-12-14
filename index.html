@@ -95,7 +95,7 @@
       background: #fff;
       color: var(--text);
     }
-    .textarea { min-height: 80px; resize: vertical; }
+    .textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -204,7 +204,7 @@
       min-width: 0;
     }
 
-    /* 필터 바 */
+    /* 필터 바 & 통일된 칩 버튼 스타일 */
     .toolbar {
       display: flex;
       align-items: center;
@@ -215,25 +215,60 @@
     }
     .month-nav { display: flex; align-items: center; gap: 6px; }
     .month-label { font-size: 16px; font-weight: 800; min-width: 105px; text-align: center; }
-    .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .quick-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
     .chip {
-      min-height: 32px;
-      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #fff;
+      background: #ffffff;
       color: var(--muted);
       font-size: 12.5px;
       font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
       cursor: pointer;
+      outline: none;
+      box-shadow: none;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .chip.warn.active { background: var(--warn); border-color: var(--warn); }
-    .chip.danger.active { background: var(--danger); border-color: var(--danger); }
+    .chip:hover {
+      border-color: #cbd5e1;
+      color: var(--text);
+    }
+    .chip.active,
+    .chip.active:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .chip.warn.active,
+    .chip.warn.active:hover {
+      background: var(--warn);
+      color: #ffffff;
+      border-color: var(--warn);
+    }
+    .chip.danger.active,
+    .chip.danger.active:hover {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
 
     .filters-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -300,7 +335,7 @@
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
     .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* 캘린더 뷰: 7열 동일 고정 폭 + 균일 셀 높이 */
+    /* 캘린더 뷰: 7열 동일 고정 폭 + 한 화면에 들어오는 균일 셀 높이 */
     #calViewContainer {
       width: 100%;
       max-width: 100%;
@@ -495,6 +530,35 @@
       padding: 20px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
     }
+    /* 일정 상세 모달: 데스크톱에서 오른쪽 메모 칸이 길게 보이도록 좌우 2단 확장 */
+    .modal.modal-schedule-wide {
+      max-width: 920px;
+    }
+    .modal-body-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .modal-col-left {
+      min-width: 0;
+    }
+    .modal-col-right {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .modal-memo-field {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      margin-bottom: 14px;
+    }
+    .modal-memo-field .textarea {
+      flex: 1;
+      min-height: 260px;
+      resize: vertical;
+    }
     .modal-head {
       display: flex;
       align-items: center;
@@ -502,7 +566,7 @@
       margin-bottom: 14px;
     }
     .modal-head h3 { margin: 0; font-size: 17px; }
-    .modal-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .modal-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     .mgr-check-grid {
       display: flex;
       flex-wrap: wrap;
@@ -575,7 +639,9 @@
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
       .modal-backdrop { align-items: flex-end; padding: 0; }
-      .modal { border-radius: 18px 18px 0 0; max-height: 88vh; }
+      .modal, .modal.modal-schedule-wide { border-radius: 18px 18px 0 0; max-height: 88vh; max-width: 100%; }
+      .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
+      .modal-memo-field .textarea { min-height: 130px; }
     }
   </style>
 </head>
@@ -663,12 +729,6 @@
           <div id="filtersBox" class="filters-grid hidden">
             <select id="filterArtist" class="select"></select>
             <select id="filterManager" class="select"></select>
-            <select id="filterStatus" class="select">
-              <option value="">전체 상태</option>
-              <option value="confirmed">확정</option>
-              <option value="tentative">가예약</option>
-              <option value="cancelled">취소됨</option>
-            </select>
             <input id="filterSearch" class="input" type="search" placeholder="일정명·장소·메모 검색" />
           </div>
 
@@ -681,7 +741,6 @@
                     <th>날짜 / 시간</th>
                     <th>일정명 / 장소</th>
                     <th>담당 매니저</th>
-                    <th>상태</th>
                   </tr>
                 </thead>
                 <tbody id="scheduleTableBody"></tbody>
@@ -766,9 +825,9 @@
     </nav>
   </div>
 
-  <!-- 일정 등록/수정 모달 -->
+  <!-- 일정 등록/수정 모달 (좌측 기본정보 + 우측 긴 메모 칸) -->
   <div id="scheduleModal" class="modal-backdrop hidden">
-    <div class="modal">
+    <div class="modal modal-schedule-wide">
       <div class="modal-head">
         <h3 id="scheduleModalTitle">일정 상세</h3>
         <button class="btn btn-sm" data-close="scheduleModal">닫기</button>
@@ -776,48 +835,41 @@
       <div id="daouNotice" class="config-alert hidden"></div>
       <form id="scheduleForm">
         <input type="hidden" id="schId" />
-        <div class="field">
-          <label for="schArtist">아티스트 / 구분 (모아보기 분류용)</label>
-          <input id="schArtist" class="input" list="artistDatalist" required />
-          <datalist id="artistDatalist"></datalist>
-        </div>
-        <div class="field">
-          <label for="schTitle">일정명</label>
-          <input id="schTitle" class="input" required />
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-          <div class="field">
-            <label for="schDate">날짜</label>
-            <input id="schDate" class="input" type="date" required />
+        <div class="modal-body-grid">
+          <div class="modal-col-left">
+            <div class="field">
+              <label for="schTitle">일정명</label>
+              <input id="schTitle" class="input" required />
+            </div>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;">
+              <div class="field">
+                <label for="schDate">날짜</label>
+                <input id="schDate" class="input" type="date" required />
+              </div>
+              <div class="field">
+                <label for="schStart">시작</label>
+                <input id="schStart" class="input" type="time" value="00:00" />
+              </div>
+              <div class="field">
+                <label for="schEnd">종료</label>
+                <input id="schEnd" class="input" type="time" value="00:00" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="schLocation">장소</label>
+              <input id="schLocation" class="input" />
+            </div>
+            <div class="field" id="schManagersField">
+              <label>담당 매니저 배정</label>
+              <div id="schManagersBox" class="mgr-check-grid"></div>
+            </div>
           </div>
-          <div class="field">
-            <label for="schStart">시작</label>
-            <input id="schStart" class="input" type="time" value="00:00" />
+          <div class="modal-col-right">
+            <div class="field modal-memo-field">
+              <label for="schMemo">메모</label>
+              <textarea id="schMemo" class="textarea" placeholder="상세 일정 및 전달사항"></textarea>
+            </div>
           </div>
-          <div class="field">
-            <label for="schEnd">종료</label>
-            <input id="schEnd" class="input" type="time" value="00:00" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="schLocation">장소</label>
-          <input id="schLocation" class="input" />
-        </div>
-        <div class="field">
-          <label for="schStatus">상태</label>
-          <select id="schStatus" class="select">
-            <option value="confirmed">확정</option>
-            <option value="tentative">가예약</option>
-            <option value="cancelled">취소됨</option>
-          </select>
-        </div>
-        <div class="field" id="schManagersField">
-          <label>담당 매니저 배정</label>
-          <div id="schManagersBox" class="mgr-check-grid"></div>
-        </div>
-        <div class="field">
-          <label for="schMemo">메모</label>
-          <textarea id="schMemo" class="textarea"></textarea>
         </div>
         <div class="modal-foot">
           <button type="button" id="btnDeleteSchedule" class="btn btn-danger btn-sm hidden">삭제</button>
@@ -1021,7 +1073,6 @@
         hideInfoOnly: false,
         artist: '',
         manager: '',
-        status: '',
         search: '',
       },
       mgrStatsScope: 'month',
@@ -1309,8 +1360,6 @@
       mgrSel.innerHTML =
         '<option value="">전체 매니저</option>' +
         managers.map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`).join('');
-
-      $('artistDatalist').innerHTML = artists.map((a) => `<option value="${esc(a)}"></option>`).join('');
     }
 
     function renderSchedulesTab() {
@@ -1332,7 +1381,6 @@
           if (state.filters.hideInfoOnly && isInfoOnly(s)) return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
-          if (state.filters.status && s.status !== state.filters.status) return false;
           if (state.filters.search) {
             const q = state.filters.search.toLowerCase();
             const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${(s.managers || []).join(' ')}`.toLowerCase();
@@ -1360,20 +1408,9 @@
       }
     }
 
-    function statusBadgeHtml(s) {
-      if (s.status === 'cancelled') {
-        return `<span class="badge badge-cancelled">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`;
-      }
-      if (s.status === 'tentative') {
-        return '<span class="badge badge-tentative">가예약</span>';
-      }
-      return '<span class="badge badge-confirmed">확정</span>';
-    }
-
-    function manualCategoryBadge(s) {
-      if (s.source === 'daouoffice') return '';
-      if (!s.artist || s.artist === '미분류') return '';
-      return `<span class="badge badge-artist" style="margin-right:4px;">${esc(s.artist)}</span>`;
+    function cancelledBadgeHtml(s) {
+      if (s.status !== 'cancelled') return '';
+      return `<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`;
     }
 
     function managerCellHtml(s) {
@@ -1398,7 +1435,7 @@
       const mList = $('mobileScheduleList');
 
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
         mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
         return;
       }
@@ -1418,11 +1455,10 @@
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </td>
               <td>
-                <div class="title-text" style="font-weight:700;">${manualCategoryBadge(s)}${esc(displayTitle)}</div>
+                <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
                 ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
               </td>
               <td>${managerCellHtml(s)}${confHtml}</td>
-              <td>${statusBadgeHtml(s)}</td>
             </tr>
           `;
         })
@@ -1448,9 +1484,8 @@
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  ${manualCategoryBadge(s)}
-                  ${statusBadgeHtml(s)}
-                  ${infoOnly ? '<span class="badge badge-info">정보용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
+                  ${cancelledBadgeHtml(s)}
+                  ${infoOnly ? '<span class="badge badge-info">정보 확인용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
                 </div>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
@@ -1501,7 +1536,6 @@
           .join(' ');
 
         const dayItems = byDate.get(ds) || [];
-        // 캘린더 셀에서는 아티스트 본 일정을 먼저 보여주고 정보 확인용(합주·섭외·근태)은 뒤로 정렬
         const prioritized = [...dayItems].sort((a, b) => {
           const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
           const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
@@ -1583,8 +1617,7 @@
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  ${manualCategoryBadge(s)}
-                  ${statusBadgeHtml(s)}
+                  ${cancelledBadgeHtml(s)}
                   ${infoOnly ? '<span class="badge badge-info">정보 확인용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
@@ -1608,7 +1641,6 @@
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled');
       const managers = getManagerNames();
 
-      // 정보 확인용(합주·섭외·근태)은 담당자 배정 대상에서 제외
       const unassigned = visible.filter(
         (s) => s.date.startsWith(ym) && !isInfoOnly(s) && (s.managers || []).length === 0
       );
@@ -1623,7 +1655,6 @@
             (s) => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
               <div>
-                ${manualCategoryBadge(s)}
                 <strong>${esc(s.date)}</strong>
                 <span style="margin-left:4px;">${esc(getDisplayTitle(s))}</span>
               </div>
@@ -1798,13 +1829,11 @@
           ? '일정 상세 (정보 확인용)'
           : '스케줄 상세 / 매니저 배정';
       $('schId').value = item?.id || '';
-      $('schArtist').value = item?.artist || '';
       $('schTitle').value = item ? getDisplayTitle(item) : '';
       $('schDate').value = item?.date || presetDate || getTodayKstStr();
       $('schStart').value = item?.startTime || '00:00';
       $('schEnd').value = item?.endTime || '00:00';
       $('schLocation').value = item?.location || '';
-      $('schStatus').value = item?.status || 'confirmed';
       $('schMemo').value = item?.memo || '';
 
       const notice = $('daouNotice');
@@ -1827,7 +1856,7 @@
       const assigned = new Set(item?.managers || []);
       renderModalManagerBox(item?.artist || '', assigned, canModifyManagers);
 
-      ['schArtist', 'schTitle', 'schDate', 'schStart', 'schEnd', 'schLocation', 'schStatus', 'schMemo'].forEach((id) => {
+      ['schTitle', 'schDate', 'schStart', 'schEnd', 'schLocation', 'schMemo'].forEach((id) => {
         $(id).disabled = !canModifyFields;
       });
 
@@ -1908,7 +1937,6 @@
 
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
-    $('filterStatus').addEventListener('change', (e) => { state.filters.status = e.target.value; renderSchedulesTab(); });
     $('filterSearch').addEventListener('input', (e) => { state.filters.search = e.target.value.trim(); renderSchedulesTab(); });
     $('mgrStatsScope').addEventListener('change', (e) => { state.mgrStatsScope = e.target.value; renderManagersTab(); });
 
@@ -1916,14 +1944,6 @@
     $('fabAdd').addEventListener('click', () => openScheduleModal());
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
     $('btnActivityLog').addEventListener('click', () => $('logModal').classList.remove('hidden'));
-
-    $('schArtist').addEventListener('input', (e) => {
-      const user = getEffectiveUser();
-      const isNew = !$('schId').value;
-      const canModifyManagers = isNew ? Boolean(user?.canCreate || user?.canAssign) : Boolean(user?.canAssign || user?.canEdit);
-      const checked = new Set(Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value));
-      renderModalManagerBox(e.target.value.trim(), checked, canModifyManagers);
-    });
 
     $('stfRole').addEventListener('change', (e) => {
       const p = ROLE_PRESETS[e.target.value];
@@ -1941,8 +1961,9 @@
     $('scheduleForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = $('schId').value;
-      const artistVal = $('schArtist').value.trim();
-      const managers = isInfoOnly({ artist: artistVal })
+      const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
+      const artistVal = existingItem?.artist || state.filters.artist || '기타';
+      const managers = isInfoOnly(existingItem)
         ? []
         : Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value);
       const user = getEffectiveUser();
@@ -1954,7 +1975,7 @@
         startTime: $('schStart').value || '00:00',
         endTime: $('schEnd').value || '00:00',
         location: $('schLocation').value.trim(),
-        status: $('schStatus').value,
+        status: existingItem?.status || 'confirmed',
         memo: $('schMemo').value.trim(),
         managers,
         updatedAt: serverTimestamp(),
@@ -1967,11 +1988,11 @@
           daouDeleted: false,
           createdAt: serverTimestamp(),
         });
-        await writeLog('일정 등록', `[${payload.artist}] ${payload.date} ${payload.title}`);
+        await writeLog('일정 등록', `${payload.date} ${payload.title}`);
       } else {
         const updateData = user?.canEdit ? payload : { managers, updatedAt: serverTimestamp() };
         await updateDoc(doc(db, 'schedules', id), updateData);
-        await writeLog('일정 수정/배정', `[${payload.artist}] ${payload.title} (담당: ${managers.join(', ') || '미배정'})`);
+        await writeLog('일정 수정/배정', `${payload.title} (담당: ${managers.join(', ') || '미배정'})`);
       }
       $('scheduleModal').classList.add('hidden');
     });
@@ -2024,11 +2045,11 @@
     $('btnExportCsv').addEventListener('click', () => {
       const ym = ymKey(state.year, state.month);
       const rows = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
-      const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '상태', '출처', '메모'];
+      const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '출처', '메모'];
       const lines = [header.join(',')].concat(
         rows.map((s) => {
           const mgrText = (s.managers || []).length > 0 ? s.managers.join('/') : isInfoOnly(s) ? '배정불필요' : '';
-          return [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, mgrText, s.status, s.source, s.memo]
+          return [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, mgrText, s.source, s.memo]
             .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
             .join(',');
         })
