@@ -73,6 +73,15 @@
       font-size: 12.5px;
       margin-bottom: 16px;
     }
+    .info-alert {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
 
     /* 공통 폼 & 버튼 */
     .field { margin-bottom: 14px; }
@@ -240,6 +249,7 @@
       white-space: nowrap;
     }
     .badge-artist { background: #eff6ff; color: #1d4ed8; }
+    .badge-info { background: #f1f5f9; color: #475569; }
     .badge-confirmed { background: var(--ok-bg); color: var(--ok); }
     .badge-tentative { background: var(--warn-bg); color: var(--warn); }
     .badge-cancelled { background: var(--danger-bg); color: var(--danger); }
@@ -290,7 +300,7 @@
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
     .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* 캘린더 뷰: 7열 동일 고정 폭 + 한 화면에 들어오는 균일 셀 높이 */
+    /* 캘린더 뷰: 7열 동일 고정 폭 + 균일 셀 높이 */
     #calViewContainer {
       width: 100%;
       max-width: 100%;
@@ -386,6 +396,7 @@
     }
     .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
     .cal-dot.unassigned { background: var(--warn); }
+    .cal-dot.info { background: #94a3b8; }
     .cal-dot.cancelled { background: var(--danger); }
 
     .cal-items-wrap {
@@ -411,6 +422,11 @@
       font-size: 11px;
       font-weight: 600;
       line-height: 20px;
+    }
+    .cal-item-mini.is-info {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 500;
     }
     .cal-item-mini-text {
       display: block;
@@ -641,6 +657,7 @@
             <button id="chipConflict" class="chip danger">충돌 일정만</button>
             <button id="chipHideCancelled" class="chip">취소 일정 숨기기</button>
             <button id="chipHideAttendance" class="chip">근태 숨기기</button>
+            <button id="chipHideInfoOnly" class="chip">참고일정(합주·섭외·근태) 숨기기</button>
           </div>
 
           <div id="filtersBox" class="filters-grid hidden">
@@ -685,7 +702,7 @@
       <section id="tab-managers" class="hidden">
         <div class="panel">
           <div class="toolbar">
-            <strong>미배정 스케줄 빠른 배정 (선택 월)</strong>
+            <strong>미배정 스케줄 빠른 배정 (선택 월 · 정보 확인용 제외)</strong>
             <span id="unassignedCountBadge" class="badge badge-unassigned">0건</span>
           </div>
           <div id="quickAssignList"></div>
@@ -794,7 +811,7 @@
             <option value="cancelled">취소됨</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field" id="schManagersField">
           <label>담당 매니저 배정</label>
           <div id="schManagersBox" class="mgr-check-grid"></div>
         </div>
@@ -930,12 +947,9 @@
       '합주', '섭외', '근태',
     ];
 
-    const KNOWN_PREFIX_TOKENS = [
-      ...DEFAULT_ARTISTS,
-      'ORR', 'IMZ',
-      '소란', '솔루션스', '쏜애플', '아월', '설', '라쿠나',
-      '터치드', '유다빈밴드', '이준형', '임지우', '컨파인드화이트',
-    ];
+    // 담당자 배정이 필요 없는 정보 확인용 캘린더/구분
+    const INFO_ONLY_CATEGORIES = new Set(['합주', '섭외', '근태']);
+    const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
     const ARTIST_ACCENTS = {
       TCD: '#4f46e5',
@@ -952,9 +966,9 @@
       IMZ: '#9333ea',
       KIK: '#475569',
       CFW: '#334155',
-      합주: '#0891b2',
-      섭외: '#65a30d',
-      근태: '#94a3b8',
+      합주: '#94a3b8',
+      섭외: '#94a3b8',
+      근태: '#cbd5e1',
     };
 
     const ROLE_PRESETS = {
@@ -1004,6 +1018,7 @@
         conflictOnly: false,
         hideCancelled: false,
         hideAttendance: false,
+        hideInfoOnly: false,
         artist: '',
         manager: '',
         status: '',
@@ -1036,51 +1051,17 @@
       return kst.toISOString().slice(0, 10);
     }
 
-    // 제목 앞의 SRN -, TCD(윤민) -, (취소) SRN -, [ORR] 등 아티스트 약어 표기만 깔끔하게 제거
+    // 다우오피스 캘린더에 적힌 약어를 수정·삭제하지 않고 원문 그대로 반환
     function getDisplayTitle(s) {
-      const raw = String(s?.title || '(제목 없음)').trim();
-      const tokens = new Set(KNOWN_PREFIX_TOKENS.map((t) => t.toLowerCase()));
-      if (s?.artist && s.artist !== '미분류') {
-        tokens.add(String(s.artist).trim().toLowerCase());
-      }
-      const escaped = Array.from(tokens)
-        .filter(Boolean)
-        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-        .join('|');
-      if (!escaped) return raw;
+      return String(s?.title || '(제목 없음)').trim();
+    }
 
-      // 앞에 붙은 상태 말머리((취소), (변경), (문의), (진행안함) 등)는 보존
-      let statusPrefix = '';
-      let rest = raw;
-      const statusMatch = rest.match(/^(\((?:취소|변경|문의|진행안함|가예약|확정)\))\s*/i);
-      if (statusMatch) {
-        statusPrefix = statusMatch[1] + ' ';
-        rest = rest.slice(statusMatch[0].length).trim();
-      }
-
-      // 패턴 1: [SRN] 일정명 또는 [TCD(윤민)] 일정명
-      const bracketRegex = new RegExp(
-        `^[\\[\\(\\{【]\\s*(?:${escaped})(?:\\s*\\([^)]*\\))?\\s*[\\]\\)\\}】]\\s*[-_:/|·]?\\s*`,
-        'i'
-      );
-      // 패턴 2: TCD(윤민) - 개인일정 → (윤민) 개인일정 / SRN - 합주 → 합주
-      const plainWithMemberRegex = new RegExp(
-        `^(?:${escaped})(\\s*\\([^)]*\\))?\\s*[-_:/|·]\\s*`,
-        'i'
-      );
-
-      if (bracketRegex.test(rest)) {
-        rest = rest.replace(bracketRegex, '').trim();
-      } else {
-        const m = rest.match(plainWithMemberRegex);
-        if (m) {
-          const memberPart = m[1] ? m[1].trim() + ' ' : '';
-          rest = memberPart + rest.slice(m[0].length).trim();
-        }
-      }
-
-      const cleaned = (statusPrefix + rest).trim();
-      return cleaned || raw;
+    // 뮤지션 녹음, 합주 / 아티스트 섭외 / 스태프 근태 캘린더 여부 판별
+    function isInfoOnly(s) {
+      if (!s) return false;
+      const artist = String(s.artist || '').trim();
+      const calName = String(s.calendarName || '').trim();
+      return INFO_ONLY_CATEGORIES.has(artist) || INFO_ONLY_CALENDARS.has(calName);
     }
 
     function timeToMin(t) {
@@ -1342,10 +1323,13 @@
 
       const filtered = monthItems
         .filter((s) => {
-          if (state.filters.unassignedOnly && (s.managers || []).length > 0) return false;
+          if (state.filters.unassignedOnly) {
+            if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
+          }
           if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
           if (state.filters.hideCancelled && s.status === 'cancelled') return false;
           if (state.filters.hideAttendance && s.artist === '근태') return false;
+          if (state.filters.hideInfoOnly && isInfoOnly(s)) return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
           if (state.filters.status && s.status !== state.filters.status) return false;
@@ -1362,6 +1346,7 @@
       $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
       $('chipHideCancelled').classList.toggle('active', state.filters.hideCancelled);
       $('chipHideAttendance').classList.toggle('active', state.filters.hideAttendance);
+      $('chipHideInfoOnly').classList.toggle('active', state.filters.hideInfoOnly);
 
       $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
       $('btnViewCal').classList.toggle('btn-primary', state.viewMode === 'calendar');
@@ -1391,6 +1376,16 @@
       return `<span class="badge badge-artist" style="margin-right:4px;">${esc(s.artist)}</span>`;
     }
 
+    function managerCellHtml(s) {
+      if ((s.managers || []).length > 0) {
+        return esc(s.managers.join(', '));
+      }
+      if (isInfoOnly(s)) {
+        return '<span class="badge badge-info">정보 확인용</span>';
+      }
+      return '<span class="badge badge-unassigned">미배정</span>';
+    }
+
     function timeLabel(s) {
       if (!s.startTime || (s.startTime === '00:00' && (!s.endTime || s.endTime === '00:00'))) {
         return '종일';
@@ -1412,10 +1407,6 @@
         .map((s) => {
           const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
-          const mgrHtml =
-            (s.managers || []).length > 0
-              ? esc(s.managers.join(', '))
-              : '<span class="badge badge-unassigned">미배정</span>';
           const confHtml = conf
             ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
             : '';
@@ -1430,7 +1421,7 @@
                 <div class="title-text" style="font-weight:700;">${manualCategoryBadge(s)}${esc(displayTitle)}</div>
                 ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
               </td>
-              <td>${mgrHtml}${confHtml}</td>
+              <td>${managerCellHtml(s)}${confHtml}</td>
               <td>${statusBadgeHtml(s)}</td>
             </tr>
           `;
@@ -1452,13 +1443,14 @@
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
+          const infoOnly = isInfoOnly(s);
           parts.push(`
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   ${manualCategoryBadge(s)}
                   ${statusBadgeHtml(s)}
-                  ${(s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
+                  ${infoOnly ? '<span class="badge badge-info">정보용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
                 </div>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
@@ -1509,10 +1501,10 @@
           .join(' ');
 
         const dayItems = byDate.get(ds) || [];
-        // 캘린더 셀 내부에서는 아티스트·합주·섭외 일정을 먼저 보여주고 근태는 뒤로 정렬
+        // 캘린더 셀에서는 아티스트 본 일정을 먼저 보여주고 정보 확인용(합주·섭외·근태)은 뒤로 정렬
         const prioritized = [...dayItems].sort((a, b) => {
-          const rankA = a.artist === '근태' ? 1 : 0;
-          const rankB = b.artist === '근태' ? 1 : 0;
+          const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
           return rankA - rankB;
         });
 
@@ -1522,9 +1514,11 @@
             const cls =
               s.status === 'cancelled'
                 ? 'cancelled'
-                : (s.managers || []).length === 0
-                  ? 'unassigned'
-                  : '';
+                : isInfoOnly(s)
+                  ? 'info'
+                  : (s.managers || []).length === 0
+                    ? 'unassigned'
+                    : '';
             return `<span class="cal-dot ${cls}"></span>`;
           })
           .join('');
@@ -1533,10 +1527,11 @@
         const minis = visibleBars
           .map((s) => {
             const displayTitle = getDisplayTitle(s);
+            const infoOnly = isInfoOnly(s);
             const accent = ARTIST_ACCENTS[s.artist] || '#2563eb';
-            const isUnassigned = s.status !== 'cancelled' && (s.managers || []).length === 0;
+            const isUnassigned = !infoOnly && s.status !== 'cancelled' && (s.managers || []).length === 0;
             return `
-              <div class="cal-item-mini ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${accent};" title="${esc(displayTitle)}">
+              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${accent};" title="${esc(displayTitle)}">
                 ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
                 <span class="cal-item-mini-text">${esc(displayTitle)}</span>
               </div>
@@ -1583,20 +1578,21 @@
         for (const s of selectedItems) {
           const displayTitle = getDisplayTitle(s);
           const conf = conflicts.get(s.id);
+          const infoOnly = isInfoOnly(s);
           agendaHtml.push(`
             <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   ${manualCategoryBadge(s)}
                   ${statusBadgeHtml(s)}
-                  ${(s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
+                  ${infoOnly ? '<span class="badge badge-info">정보 확인용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
                 <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </div>
               <div class="card-title">${esc(displayTitle)}</div>
               <div class="card-meta">
-                <span>담당: ${(s.managers || []).length ? esc(s.managers.join(', ')) : '미배정'}</span>
+                ${!infoOnly ? `<span>담당: ${(s.managers || []).length ? esc(s.managers.join(', ')) : '미배정'}</span>` : ''}
                 ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
               </div>
             </button>
@@ -1612,11 +1608,14 @@
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled');
       const managers = getManagerNames();
 
-      const unassigned = visible.filter((s) => s.date.startsWith(ym) && (s.managers || []).length === 0);
+      // 정보 확인용(합주·섭외·근태)은 담당자 배정 대상에서 제외
+      const unassigned = visible.filter(
+        (s) => s.date.startsWith(ym) && !isInfoOnly(s) && (s.managers || []).length === 0
+      );
       $('unassignedCountBadge').textContent = `${unassigned.length}건`;
 
       if (unassigned.length === 0) {
-        $('quickAssignList').innerHTML = '<div style="color:var(--muted);font-size:13px;">선택 월에 미배정 일정이 없습니다.</div>';
+        $('quickAssignList').innerHTML = '<div style="color:var(--muted);font-size:13px;">선택 월에 배정이 필요한 미배정 일정이 없습니다.</div>';
       } else {
         $('quickAssignList').innerHTML = unassigned
           .slice(0, 15)
@@ -1692,16 +1691,20 @@
           const active = list.filter((s) => s.status !== 'cancelled');
           const cancelled = list.length - active.length;
           const days = new Set(active.map((s) => s.date)).size;
+          const infoOnly = isInfoOnly({ artist });
           const unassigned = active.filter((s) => (s.managers || []).length === 0).length;
+          const subText = infoOnly
+            ? `참고용 · 배정 불필요${cancelled ? ` · 취소 ${cancelled}건` : ''}`
+            : `활동 ${days}일 · 미배정 ${unassigned}건${cancelled ? ` · 취소 ${cancelled}건` : ''}`;
 
           return `
             <button type="button" class="stat-card" style="text-align:left;cursor:pointer;" data-jump-artist="${esc(artist)}">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong>${esc(artist)}</strong>
-                <span class="badge badge-confirmed">${active.length}건</span>
+                <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">${active.length}건</span>
               </div>
               <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
-                활동 ${days}일 · 미배정 ${unassigned}건${cancelled ? ` · 취소 ${cancelled}건` : ''}
+                ${subText}
               </div>
             </button>
           `;
@@ -1756,14 +1759,44 @@
               .join('');
     }
 
+    function renderModalManagerBox(artistValue, assignedSet, canModifyManagers) {
+      const infoOnly = isInfoOnly({ artist: artistValue });
+      if (infoOnly) {
+        $('schManagersBox').innerHTML =
+          '<span style="font-size:12.5px;color:var(--muted);">담당 매니저 배정이 필요 없는 정보 확인용 일정입니다.</span>';
+        return;
+      }
+
+      const managers = getManagerNames();
+      $('schManagersBox').innerHTML =
+        managers.length === 0
+          ? '<span style="font-size:12.5px;color:var(--muted);">인원·권한 관리 탭에서 직원을 먼저 추가하세요.</span>'
+          : managers
+              .map(
+                (m) => `
+                <label class="mgr-pill">
+                  <input type="checkbox" name="schManager" value="${esc(m)}" ${assignedSet.has(m) ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                  ${esc(m)}
+                </label>
+              `
+              )
+              .join('');
+    }
+
     function openScheduleModal(scheduleId = null, presetDate = '') {
       const user = getEffectiveUser();
       const item = scheduleId ? state.schedules.find((s) => s.id === scheduleId) : null;
       const isNew = !item;
+      const infoOnly = isInfoOnly(item);
       const canModifyFields = isNew ? Boolean(user?.canCreate) : Boolean(user?.canEdit);
-      const canModifyManagers = isNew ? Boolean(user?.canCreate || user?.canAssign) : Boolean(user?.canAssign || user?.canEdit);
+      const canModifyManagers =
+        !infoOnly && (isNew ? Boolean(user?.canCreate || user?.canAssign) : Boolean(user?.canAssign || user?.canEdit));
 
-      $('scheduleModalTitle').textContent = isNew ? '새 스케줄 등록' : '스케줄 상세 / 매니저 배정';
+      $('scheduleModalTitle').textContent = isNew
+        ? '새 스케줄 등록'
+        : infoOnly
+          ? '일정 상세 (정보 확인용)'
+          : '스케줄 상세 / 매니저 배정';
       $('schId').value = item?.id || '';
       $('schArtist').value = item?.artist || '';
       $('schTitle').value = item ? getDisplayTitle(item) : '';
@@ -1777,28 +1810,22 @@
       const notice = $('daouNotice');
       if (item?.source === 'daouoffice') {
         notice.classList.remove('hidden');
-        notice.textContent = item.daouDeleted
-          ? `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`
-          : `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 자동 동기화된 일정입니다. 담당 매니저 배정 내역은 다음 동기화에서도 유지됩니다.`;
+        if (item.daouDeleted) {
+          notice.className = 'config-alert';
+          notice.textContent = `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`;
+        } else if (infoOnly) {
+          notice.className = 'info-alert';
+          notice.textContent = `다우오피스(${item.calendarName || item.artist})에서 동기화된 정보 확인용 일정입니다. 담당 매니저 배정이 필요하지 않습니다.`;
+        } else {
+          notice.className = 'config-alert';
+          notice.textContent = `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 자동 동기화된 일정입니다. 담당 매니저 배정 내역은 다음 동기화에서도 유지됩니다.`;
+        }
       } else {
         notice.classList.add('hidden');
       }
 
-      const managers = getManagerNames();
       const assigned = new Set(item?.managers || []);
-      $('schManagersBox').innerHTML =
-        managers.length === 0
-          ? '<span style="font-size:12.5px;color:var(--muted);">인원·권한 관리 탭에서 직원을 먼저 추가하세요.</span>'
-          : managers
-              .map(
-                (m) => `
-                <label class="mgr-pill">
-                  <input type="checkbox" name="schManager" value="${esc(m)}" ${assigned.has(m) ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
-                  ${esc(m)}
-                </label>
-              `
-              )
-              .join('');
+      renderModalManagerBox(item?.artist || '', assigned, canModifyManagers);
 
       ['schArtist', 'schTitle', 'schDate', 'schStart', 'schEnd', 'schLocation', 'schStatus', 'schMemo'].forEach((id) => {
         $(id).disabled = !canModifyFields;
@@ -1877,6 +1904,7 @@
     $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; renderSchedulesTab(); });
     $('chipHideCancelled').addEventListener('click', () => { state.filters.hideCancelled = !state.filters.hideCancelled; renderSchedulesTab(); });
     $('chipHideAttendance').addEventListener('click', () => { state.filters.hideAttendance = !state.filters.hideAttendance; renderSchedulesTab(); });
+    $('chipHideInfoOnly').addEventListener('click', () => { state.filters.hideInfoOnly = !state.filters.hideInfoOnly; renderSchedulesTab(); });
 
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
@@ -1888,6 +1916,14 @@
     $('fabAdd').addEventListener('click', () => openScheduleModal());
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
     $('btnActivityLog').addEventListener('click', () => $('logModal').classList.remove('hidden'));
+
+    $('schArtist').addEventListener('input', (e) => {
+      const user = getEffectiveUser();
+      const isNew = !$('schId').value;
+      const canModifyManagers = isNew ? Boolean(user?.canCreate || user?.canAssign) : Boolean(user?.canAssign || user?.canEdit);
+      const checked = new Set(Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value));
+      renderModalManagerBox(e.target.value.trim(), checked, canModifyManagers);
+    });
 
     $('stfRole').addEventListener('change', (e) => {
       const p = ROLE_PRESETS[e.target.value];
@@ -1905,11 +1941,14 @@
     $('scheduleForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = $('schId').value;
-      const managers = Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value);
+      const artistVal = $('schArtist').value.trim();
+      const managers = isInfoOnly({ artist: artistVal })
+        ? []
+        : Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value);
       const user = getEffectiveUser();
 
       const payload = {
-        artist: $('schArtist').value.trim(),
+        artist: artistVal,
         title: $('schTitle').value.trim(),
         date: $('schDate').value,
         startTime: $('schStart').value || '00:00',
@@ -1987,11 +2026,12 @@
       const rows = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
       const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '상태', '출처', '메모'];
       const lines = [header.join(',')].concat(
-        rows.map((s) =>
-          [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, (s.managers || []).join('/'), s.status, s.source, s.memo]
+        rows.map((s) => {
+          const mgrText = (s.managers || []).length > 0 ? s.managers.join('/') : isInfoOnly(s) ? '배정불필요' : '';
+          return [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, mgrText, s.status, s.source, s.memo]
             .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-            .join(',')
-        )
+            .join(',');
+        })
       );
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
