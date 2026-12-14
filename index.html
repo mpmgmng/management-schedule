@@ -31,6 +31,7 @@
       color: var(--text);
       font-size: 14px;
       line-height: 1.5;
+      overflow-x: hidden;
     }
 
     button, input, select, textarea {
@@ -159,7 +160,7 @@
       display: flex;
       gap: 6px;
       padding: 12px 16px 0;
-      max-width: 1280px;
+      max-width: 1400px;
       margin: 0 auto;
     }
     .tab-btn {
@@ -180,9 +181,9 @@
 
     /* 메인 컨테이너 */
     .main {
-      max-width: 1280px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 16px 16px 90px;
+      padding: 14px 16px 90px;
     }
     .panel {
       background: var(--surface);
@@ -191,6 +192,7 @@
       padding: 16px;
       box-shadow: var(--shadow);
       margin-bottom: 16px;
+      min-width: 0;
     }
 
     /* 필터 바 */
@@ -200,13 +202,13 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .month-nav { display: flex; align-items: center; gap: 6px; }
     .month-label { font-size: 16px; font-weight: 800; min-width: 105px; text-align: center; }
     .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .chip {
-      min-height: 34px;
+      min-height: 32px;
       padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -288,14 +290,21 @@
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
     .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* 캘린더 뷰 (7열 균등 고정 폭 & 균일 셀 높이) */
+    /* 캘린더 뷰: 7열 동일 고정 폭 + 한 화면에 들어오는 균일 셀 높이 */
+    #calViewContainer {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
       width: 100%;
+      max-width: 100%;
     }
     .cal-dow {
+      min-width: 0;
       text-align: center;
       font-size: 12px;
       font-weight: 700;
@@ -309,8 +318,8 @@
 
     .cal-cell {
       min-width: 0;
-      width: 100%;
-      height: 122px;
+      max-width: 100%;
+      height: 104px;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 6px;
@@ -318,11 +327,9 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      align-items: stretch;
-      justify-content: flex-start;
       gap: 3px;
-      text-align: left;
       overflow: hidden;
+      user-select: none;
       transition: border-color 0.12s, background-color 0.12s;
     }
     .cal-cell:hover {
@@ -337,24 +344,25 @@
     .cal-cell.selected {
       border-color: var(--primary);
       background: #f8fbff;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+      box-shadow: inset 0 0 0 1.5px var(--primary);
     }
 
     .cal-day-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 2px;
+      min-width: 0;
+      height: 20px;
       flex-shrink: 0;
     }
     .cal-day {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text);
     }
@@ -547,7 +555,7 @@
       .mobile-nav { display: block; }
       .fab { display: flex; align-items: center; justify-content: center; }
       .cal-grid { gap: 4px; }
-      .cal-cell { height: 60px; padding: 5px; border-radius: 8px; }
+      .cal-cell { height: 58px; padding: 5px; border-radius: 8px; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
       .modal-backdrop { align-items: flex-end; padding: 0; }
@@ -632,6 +640,7 @@
             <button id="chipUnassigned" class="chip warn">미배정만</button>
             <button id="chipConflict" class="chip danger">충돌 일정만</button>
             <button id="chipHideCancelled" class="chip">취소 일정 숨기기</button>
+            <button id="chipHideAttendance" class="chip">근태 숨기기</button>
           </div>
 
           <div id="filtersBox" class="filters-grid hidden">
@@ -897,16 +906,13 @@
       serverTimestamp,
     } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
-    // =========================================================================
-    // [필수] 여기에 Firebase 콘솔에서 복사한 설정값(firebaseConfig) 6줄을 붙여넣으세요
-    // =========================================================================
     const firebaseConfig = {
-      apiKey: "AIzaSyBOBRw0tRD7ZCbknSailgFLLXEfdVXi3yw",
-      authDomain: "mpmusicmanagement-schedule.firebaseapp.com",
-      projectId: "mpmusicmanagement-schedule",
-      storageBucket: "mpmusicmanagement-schedule.firebasestorage.app",
-      messagingSenderId: "396247659623",
-      appId: "1:396247659623:web:2860485fba03146503d0c2"
+      apiKey: 'AIzaSyBOBRw0tRD7ZCbknSailgFLLXEfdVXi3yw',
+      authDomain: 'mpmusicmanagement-schedule.firebaseapp.com',
+      projectId: 'mpmusicmanagement-schedule',
+      storageBucket: 'mpmusicmanagement-schedule.firebasestorage.app',
+      messagingSenderId: '396247659623',
+      appId: '1:396247659623:web:2860485fba03146503d0c2',
     };
 
     const isPlaceholderConfig = String(firebaseConfig.apiKey || '').includes('여기에_');
@@ -926,6 +932,7 @@
 
     const KNOWN_PREFIX_TOKENS = [
       ...DEFAULT_ARTISTS,
+      'ORR', 'IMZ',
       '소란', '솔루션스', '쏜애플', '아월', '설', '라쿠나',
       '터치드', '유다빈밴드', '이준형', '임지우', '컨파인드화이트',
     ];
@@ -935,17 +942,19 @@
       THAP: '#059669',
       SRN: '#0284c7',
       OurR: '#7c3aed',
+      ORR: '#7c3aed',
       SLTN: '#d97706',
       SURL: '#0d9488',
       LCN: '#db2777',
       YDB: '#ea580c',
       LJH: '#2563eb',
       imzoo: '#9333ea',
+      IMZ: '#9333ea',
       KIK: '#475569',
       CFW: '#334155',
       합주: '#0891b2',
       섭외: '#65a30d',
-      근태: '#64748b',
+      근태: '#94a3b8',
     };
 
     const ROLE_PRESETS = {
@@ -994,6 +1003,7 @@
         unassignedOnly: false,
         conflictOnly: false,
         hideCancelled: false,
+        hideAttendance: false,
         artist: '',
         manager: '',
         status: '',
@@ -1026,7 +1036,7 @@
       return kst.toISOString().slice(0, 10);
     }
 
-    // 제목 앞의 [SRN], [TCD], SRN_, SRN - 등 아티스트 약어 말머리 제거
+    // 제목 앞의 SRN -, TCD(윤민) -, (취소) SRN -, [ORR] 등 아티스트 약어 표기만 깔끔하게 제거
     function getDisplayTitle(s) {
       const raw = String(s?.title || '(제목 없음)').trim();
       const tokens = new Set(KNOWN_PREFIX_TOKENS.map((t) => t.toLowerCase()));
@@ -1039,13 +1049,37 @@
         .join('|');
       if (!escaped) return raw;
 
+      // 앞에 붙은 상태 말머리((취소), (변경), (문의), (진행안함) 등)는 보존
+      let statusPrefix = '';
+      let rest = raw;
+      const statusMatch = rest.match(/^(\((?:취소|변경|문의|진행안함|가예약|확정)\))\s*/i);
+      if (statusMatch) {
+        statusPrefix = statusMatch[1] + ' ';
+        rest = rest.slice(statusMatch[0].length).trim();
+      }
+
+      // 패턴 1: [SRN] 일정명 또는 [TCD(윤민)] 일정명
       const bracketRegex = new RegExp(
-        `^[\\[\\(\\{【]\\s*(?:${escaped})\\s*[\\]\\)\\}】]\\s*[-_:/|·]?\\s*`,
+        `^[\\[\\(\\{【]\\s*(?:${escaped})(?:\\s*\\([^)]*\\))?\\s*[\\]\\)\\}】]\\s*[-_:/|·]?\\s*`,
         'i'
       );
-      const plainRegex = new RegExp(`^(?:${escaped})\\s*[-_:/|·]\\s*`, 'i');
+      // 패턴 2: TCD(윤민) - 개인일정 → (윤민) 개인일정 / SRN - 합주 → 합주
+      const plainWithMemberRegex = new RegExp(
+        `^(?:${escaped})(\\s*\\([^)]*\\))?\\s*[-_:/|·]\\s*`,
+        'i'
+      );
 
-      const cleaned = raw.replace(bracketRegex, '').replace(plainRegex, '').trim();
+      if (bracketRegex.test(rest)) {
+        rest = rest.replace(bracketRegex, '').trim();
+      } else {
+        const m = rest.match(plainWithMemberRegex);
+        if (m) {
+          const memberPart = m[1] ? m[1].trim() + ' ' : '';
+          rest = memberPart + rest.slice(m[0].length).trim();
+        }
+      }
+
+      const cleaned = (statusPrefix + rest).trim();
       return cleaned || raw;
     }
 
@@ -1098,7 +1132,6 @@
       return Array.from(set);
     }
 
-    // 같은 날짜 + 겹치는 시간대 + 동일 매니저 배정 충돌 계산 (취소 일정 제외)
     function computeConflicts(list) {
       const map = new Map();
       const active = list.filter((s) => s.status !== 'cancelled' && (s.managers || []).length > 0);
@@ -1312,6 +1345,7 @@
           if (state.filters.unassignedOnly && (s.managers || []).length > 0) return false;
           if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
           if (state.filters.hideCancelled && s.status === 'cancelled') return false;
+          if (state.filters.hideAttendance && s.artist === '근태') return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
           if (state.filters.status && s.status !== state.filters.status) return false;
@@ -1327,6 +1361,7 @@
       $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
       $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
       $('chipHideCancelled').classList.toggle('active', state.filters.hideCancelled);
+      $('chipHideAttendance').classList.toggle('active', state.filters.hideAttendance);
 
       $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
       $('btnViewCal').classList.toggle('btn-primary', state.viewMode === 'calendar');
@@ -1474,7 +1509,14 @@
           .join(' ');
 
         const dayItems = byDate.get(ds) || [];
-        const dots = dayItems
+        // 캘린더 셀 내부에서는 아티스트·합주·섭외 일정을 먼저 보여주고 근태는 뒤로 정렬
+        const prioritized = [...dayItems].sort((a, b) => {
+          const rankA = a.artist === '근태' ? 1 : 0;
+          const rankB = b.artist === '근태' ? 1 : 0;
+          return rankA - rankB;
+        });
+
+        const dots = prioritized
           .slice(0, 6)
           .map((s) => {
             const cls =
@@ -1487,7 +1529,7 @@
           })
           .join('');
 
-        const visibleBars = dayItems.slice(0, 2);
+        const visibleBars = prioritized.slice(0, 2);
         const minis = visibleBars
           .map((s) => {
             const displayTitle = getDisplayTitle(s);
@@ -1502,18 +1544,18 @@
           })
           .join('');
 
-        const remainCount = dayItems.length - visibleBars.length;
+        const remainCount = prioritized.length - visibleBars.length;
 
         cells.push(`
-          <button type="button" class="cal-cell ${state.selectedDate === ds ? 'selected' : ''}" data-select-date="${ds}">
+          <div role="button" tabindex="0" class="cal-cell ${state.selectedDate === ds ? 'selected' : ''}" data-select-date="${ds}">
             <div class="cal-day-head">
               <span class="cal-day ${dayCls}">${day}</span>
               ${dayItems.length > 0 ? `<span class="cal-count-pill">${dayItems.length}건</span>` : ''}
             </div>
             <div class="cal-dot-row">${dots}</div>
             <div class="cal-items-wrap">${minis}</div>
-            ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건 더보기</div>` : ''}
-          </button>
+            ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건</div>` : ''}
+          </div>
         `);
       }
 
@@ -1834,6 +1876,7 @@
     $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; renderSchedulesTab(); });
     $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; renderSchedulesTab(); });
     $('chipHideCancelled').addEventListener('click', () => { state.filters.hideCancelled = !state.filters.hideCancelled; renderSchedulesTab(); });
+    $('chipHideAttendance').addEventListener('click', () => { state.filters.hideAttendance = !state.filters.hideAttendance; renderSchedulesTab(); });
 
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
