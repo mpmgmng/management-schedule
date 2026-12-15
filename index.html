@@ -1282,6 +1282,40 @@
       mgrStatsScope: 'month',
     };
 
+    const CHIP_FILTER_KEYS = [
+      'unassignedOnly',
+      'conflictOnly',
+      'hideCancelled',
+      'hideAttendance',
+      'hideInfoOnly',
+    ];
+
+    function getFilterStorageKey(email) {
+      return `mpmg_chip_filters_${String(email || 'guest').toLowerCase()}`;
+    }
+
+    function loadUserChipFilters(email) {
+      try {
+        const raw = localStorage.getItem(getFilterStorageKey(email));
+        const saved = raw ? JSON.parse(raw) : {};
+        for (const key of CHIP_FILTER_KEYS) {
+          state.filters[key] = Boolean(saved[key]);
+        }
+      } catch (_) {}
+    }
+
+    function saveUserChipFilters() {
+      try {
+        const email = state.authUser?.email;
+        if (!email) return;
+        const payload = {};
+        for (const key of CHIP_FILTER_KEYS) {
+          payload[key] = Boolean(state.filters[key]);
+        }
+        localStorage.setItem(getFilterStorageKey(email), JSON.stringify(payload));
+      } catch (_) {}
+    }
+
     const $ = (id) => document.getElementById(id);
 
     function esc(str) {
@@ -1312,9 +1346,12 @@
 
     function isInfoOnly(s) {
       if (!s) return false;
+      if (s.status === 'cancelled' || s.daouDeleted) return true;
       const artist = String(s.artist || '').trim();
       const calName = String(s.calendarName || '').trim();
-      return INFO_ONLY_CATEGORIES.has(artist) || INFO_ONLY_CALENDARS.has(calName);
+      if (INFO_ONLY_CATEGORIES.has(artist) || INFO_ONLY_CALENDARS.has(calName)) return true;
+      const title = String(s.title || '');
+      return /취소|진행안함|개인일정/.test(title);
     }
 
     function isAllDaySchedule(s) {
@@ -2278,11 +2315,11 @@ const searchLower = state.filters.search.toLowerCase();
     $('btnViewCal').addEventListener('click', () => { state.viewMode = 'calendar'; renderSchedulesTab(); });
     $('btnToggleFilters').addEventListener('click', () => $('filtersBox').classList.toggle('hidden'));
 
-    $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; renderSchedulesTab(); });
-    $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; renderSchedulesTab(); });
-    $('chipHideCancelled').addEventListener('click', () => { state.filters.hideCancelled = !state.filters.hideCancelled; renderSchedulesTab(); });
-    $('chipHideAttendance').addEventListener('click', () => { state.filters.hideAttendance = !state.filters.hideAttendance; renderSchedulesTab(); });
-    $('chipHideInfoOnly').addEventListener('click', () => { state.filters.hideInfoOnly = !state.filters.hideInfoOnly; renderSchedulesTab(); });
+    $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; saveUserChipFilters(); renderSchedulesTab(); });
+    $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; saveUserChipFilters(); renderSchedulesTab(); });
+    $('chipHideCancelled').addEventListener('click', () => { state.filters.hideCancelled = !state.filters.hideCancelled; saveUserChipFilters(); renderSchedulesTab(); });
+    $('chipHideAttendance').addEventListener('click', () => { state.filters.hideAttendance = !state.filters.hideAttendance; saveUserChipFilters(); renderSchedulesTab(); });
+    $('chipHideInfoOnly').addEventListener('click', () => { state.filters.hideInfoOnly = !state.filters.hideInfoOnly; saveUserChipFilters(); renderSchedulesTab(); });
 
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
@@ -2533,6 +2570,7 @@ const searchLower = state.filters.search.toLowerCase();
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
+        loadUserChipFilters(user.email);
         history.replaceState({ tab: state.activeTab }, '');
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
