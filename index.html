@@ -335,16 +335,30 @@
       margin: 14px 0 8px;
       padding-left: 4px;
     }
+    tr.schedule-row {
+      background: var(--row-bg, #ffffff);
+      transition: filter 0.14s ease;
+    }
+    tr.schedule-row:hover {
+      background: var(--row-bg, #f8fafc);
+      filter: brightness(0.97);
+    }
+    tr.schedule-row td {
+      border-bottom-color: rgba(15, 23, 42, 0.06);
+    }
     tr.schedule-row td:first-child {
-      border-left: 4px solid var(--accent, transparent);
+      border-left: 5px solid var(--accent, transparent);
+    }
+    tr.is-cancelled {
+      background: #fff5f5 !important;
     }
     .schedule-card {
       width: 100%;
       text-align: left;
       display: block;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent, var(--border));
+      background: var(--row-bg, #ffffff);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-left: 5px solid var(--accent, var(--border));
       border-radius: 12px;
       padding: 12px 12px 11px 11px;
       margin-bottom: 8px;
@@ -499,7 +513,7 @@
       padding: 0 6px;
       border-radius: 5px;
       border-left: 3px solid var(--accent, var(--primary));
-      background: #f1f5f9;
+      background: var(--row-bg, #f1f5f9);
       color: #1e293b;
       font-size: 11px;
       font-weight: 600;
@@ -1093,44 +1107,60 @@
     const INFO_ONLY_CATEGORIES = new Set(['합주', '섭외', '근태']);
     const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
-    const ARTIST_ACCENTS = {
-      TCD: '#4f46e5',
-      터치드: '#4f46e5',
-      THAP: '#059669',
-      쏜애플: '#059669',
-      SRN: '#0284c7',
-      소란: '#0284c7',
-      OurR: '#7c3aed',
-      ORR: '#7c3aed',
-      아월: '#7c3aed',
-      SLTN: '#d97706',
-      솔루션스: '#d97706',
-      SURL: '#0d9488',
-      설: '#0d9488',
-      LCN: '#db2777',
-      라쿠나: '#db2777',
-      YDB: '#ea580c',
-      유다빈밴드: '#ea580c',
-      LJH: '#2563eb',
-      이주혁: '#2563eb',
-      imzoo: '#9333ea',
-      IMZ: '#9333ea',
-      임지우: '#9333ea',
-      KIK: '#475569',
-      키크: '#475569',
-      CFW: '#334155',
-      캔트비블루: '#334155',
-      합주: '#94a3b8',
-      섭외: '#94a3b8',
-      근태: '#cbd5e1',
+    const ARTIST_THEMES = {
+      // 터치드 (소프트 인디고/라벤더)
+      TCD: { accent: '#818cf8', bg: '#f5f6ff' },
+      터치드: { accent: '#818cf8', bg: '#f5f6ff' },
+      // 쏜애플 (파스텔 민트/세이지)
+      THAP: { accent: '#34d399', bg: '#f2fbf7' },
+      쏜애플: { accent: '#34d399', bg: '#f2fbf7' },
+      // 소란 (파스텔 스카이)
+      SRN: { accent: '#38bdf8', bg: '#f2f9ff' },
+      소란: { accent: '#38bdf8', bg: '#f2f9ff' },
+      // 아월 (파스텔 바이올렛)
+      OurR: { accent: '#a78bfa', bg: '#f7f4ff' },
+      ORR: { accent: '#a78bfa', bg: '#f7f4ff' },
+      아월: { accent: '#a78bfa', bg: '#f7f4ff' },
+      // 솔루션스 (파스텔 피치/앰버)
+      SLTN: { accent: '#fbbf24', bg: '#fffbeb' },
+      솔루션스: { accent: '#fbbf24', bg: '#fffbeb' },
+      // 설 (파스텔 틸/아쿠아)
+      SURL: { accent: '#2dd4bf', bg: '#f1fcfa' },
+      설: { accent: '#2dd4bf', bg: '#f1fcfa' },
+      // 라쿠나 (파스텔 로즈핑크)
+      LCN: { accent: '#f472b6', bg: '#fdf4f9' },
+      라쿠나: { accent: '#f472b6', bg: '#fdf4f9' },
+      // 유다빈밴드 (파스텔 코랄/오렌지)
+      YDB: { accent: '#fb923c', bg: '#fff7f0' },
+      유다빈밴드: { accent: '#fb923c', bg: '#fff7f0' },
+      // 이주혁 (파스텔 콘플라워 블루)
+      LJH: { accent: '#60a5fa', bg: '#f3f8ff' },
+      이주혁: { accent: '#60a5fa', bg: '#f3f8ff' },
+      // 임지우 (파스텔 오키드/라일락)
+      imzoo: { accent: '#c084fc', bg: '#faf5ff' },
+      IMZ: { accent: '#c084fc', bg: '#faf5ff' },
+      임지우: { accent: '#c084fc', bg: '#faf5ff' },
+      // 키크 (파스텔 라임/올리브)
+      KIK: { accent: '#a3e635', bg: '#f7fee7' },
+      키크: { accent: '#a3e635', bg: '#f7fee7' },
+      // 캔트비블루 (파스텔 블루그레이)
+      CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
+      캔트비블루: { accent: '#94a3b8', bg: '#f6f8fb' },
+      // 참고용 카테고리 (뉴트럴 그레이)
+      합주: { accent: '#cbd5e1', bg: '#f8fafc' },
+      섭외: { accent: '#cbd5e1', bg: '#f8fafc' },
+      근태: { accent: '#e2e8f0', bg: '#fafafa' },
     };
 
-    function getArtistAccent(s) {
-      if (!s) return '#94a3b8';
-      if (s.status === 'cancelled') return '#dc2626';
-      if (ARTIST_ACCENTS[s.artist]) return ARTIST_ACCENTS[s.artist];
+    function getArtistTheme(s) {
+      if (!s) return { accent: '#cbd5e1', bg: '#ffffff' };
+      if (s.status === 'cancelled') return { accent: '#f87171', bg: '#fff5f5' };
+      if (ARTIST_THEMES[s.artist]) return ARTIST_THEMES[s.artist];
       const prefix = getDisplayTitle(s).replace(/^\([^)]+\)\s*/, '').split(/[\s-(]/)[0].trim();
-      return ARTIST_ACCENTS[prefix] || (isInfoOnly(s) ? '#94a3b8' : '#2563eb');
+      if (ARTIST_THEMES[prefix]) return ARTIST_THEMES[prefix];
+      return isInfoOnly(s)
+        ? { accent: '#cbd5e1', bg: '#f8fafc' }
+        : { accent: '#60a5fa', bg: '#f3f8ff' };
     }
 
     const ROLE_PRESETS = {
@@ -1614,14 +1644,14 @@ const searchLower = state.filters.search.toLowerCase();
         tbody.innerHTML = items
           .map((s) => {
             const displayTitle = getDisplayTitle(s);
-            const accent = getArtistAccent(s);
+            const theme = getArtistTheme(s);
             const conf = conflicts.get(s.id);
             const confHtml = conf
               ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
               : '';
 
             return `
-              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
+              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
                 <td style="white-space:nowrap;">
                   <strong>${esc(s.date)}</strong><br/>
                   <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
@@ -1653,10 +1683,10 @@ const searchLower = state.filters.search.toLowerCase();
         parts.push(`<div class="date-group-header">${esc(dateStr)}${dow} · ${group.length}건</div>`);
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
-          const accent = getArtistAccent(s);
+          const theme = getArtistTheme(s);
           const conf = conflicts.get(s.id);
           parts.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
+            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -1740,10 +1770,10 @@ const searchLower = state.filters.search.toLowerCase();
           .map((s) => {
             const displayTitle = getDisplayTitle(s);
             const infoOnly = isInfoOnly(s);
-            const accent = ARTIST_ACCENTS[s.artist] || '#2563eb';
+            const theme = getArtistTheme(s);
             const isUnassigned = !infoOnly && s.status !== 'cancelled' && (s.managers || []).length === 0;
             return `
-              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${accent};" title="${esc(displayTitle)}">
+              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" title="${esc(displayTitle)}">
                 ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
                 <span class="cal-item-mini-text">${esc(displayTitle)}</span>
               </div>
@@ -1788,10 +1818,10 @@ const searchLower = state.filters.search.toLowerCase();
       } else {
         for (const s of selectedItems) {
           const displayTitle = getDisplayTitle(s);
-          const accent = getArtistAccent(s);
+          const theme = getArtistTheme(s);
           const conf = conflicts.get(s.id);
           agendaHtml.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
+            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
