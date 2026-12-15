@@ -46,6 +46,10 @@
     }
 
     .hidden { display: none !important; }
+    body.modal-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
 
     /* 로그인 화면 */
     .auth-wrap {
@@ -597,14 +601,44 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      padding: 6px 12px;
       border: 1px solid var(--border);
       border-radius: 999px;
       cursor: pointer;
       font-size: 13px;
+      font-weight: 600;
       background: #fff;
+      color: var(--text);
+      user-select: none;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
     .mgr-pill input { margin: 0; }
+    .mgr-pill.toggle-pill input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+    }
+    .mgr-pill.toggle-pill .toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: background-color 0.14s;
+    }
+    .mgr-pill.toggle-pill:has(input:checked) {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .mgr-pill.toggle-pill:has(input:checked) .toggle-dot {
+      background: #fff;
+    }
+    .mgr-pill.toggle-pill:has(input:disabled) {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
 
     /* 모바일 하단 탭 & FAB */
     .mobile-nav {
@@ -1880,6 +1914,21 @@ const searchLower = state.filters.search.toLowerCase();
               .join('');
     }
 
+    function syncBodyScrollLock() {
+      const hasOpenModal = document.querySelector('.modal-backdrop:not(.hidden)') !== null;
+      document.body.classList.toggle('modal-open', hasOpenModal);
+    }
+
+    function openModal(id) {
+      $(id).classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+
+    function closeModal(id) {
+      $(id).classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
     function renderModalManagerBox(artistValue, assignedSet, canModifyManagers) {
       const infoOnly = INFO_ONLY_CATEGORIES.has(artistValue);
       if (infoOnly) {
@@ -1895,9 +1944,10 @@ const searchLower = state.filters.search.toLowerCase();
           : managers
               .map(
                 (m) => `
-                <label class="mgr-pill">
+                <label class="mgr-pill toggle-pill">
                   <input type="checkbox" name="schManager" value="${esc(m)}" ${assignedSet.has(m) ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
-                  ${esc(m)}
+                  <span class="toggle-dot"></span>
+                  <span>${esc(m)}</span>
                 </label>
               `
               )
@@ -1961,13 +2011,14 @@ const searchLower = state.filters.search.toLowerCase();
       const assigned = new Set(item?.managers || []);
       renderModalManagerBox(item?.artist || '', assigned, canModifyManagers);
 
-      ['schTitle', 'schDate', 'schStart', 'schEnd', 'schLocation', 'schMemo'].forEach((id) => {
+      $('schTitle').disabled = !isNew;
+      ['schDate', 'schStart', 'schEnd', 'schLocation', 'schMemo'].forEach((id) => {
         $(id).disabled = !canModifyFields;
       });
 
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
-      $('scheduleModal').classList.remove('hidden');
+      openModal('scheduleModal');
 
       const memoEl = $('schMemo');
       memoEl.style.height = 'auto';
@@ -1992,7 +2043,7 @@ const searchLower = state.filters.search.toLowerCase();
       $('permExport').checked = Boolean(existing ? existing.canExport : false);
 
       $('btnDeleteStaff').classList.toggle('hidden', !existing);
-      $('staffModal').classList.remove('hidden');
+      openModal('staffModal');
     }
 
     // 이벤트 바인딩
@@ -2087,7 +2138,7 @@ const searchLower = state.filters.search.toLowerCase();
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
     $('btnActivityLog').addEventListener('click', () => {
       renderLogs();
-      $('logModal').classList.remove('hidden');
+      openModal('logModal');
     });
 
     // 화면 크기 전환(모바일 <-> 데스크톱) 시 리스트 뷰 자동 맞춤
@@ -2151,7 +2202,7 @@ const searchLower = state.filters.search.toLowerCase();
         await updateDoc(doc(db, 'schedules', id), updateData);
         await writeLog('일정 수정/배정', `${payload.title} (담당: ${managers.join(', ') || '미배정'})`);
       }
-      $('scheduleModal').classList.add('hidden');
+      closeModal('scheduleModal');
     });
 
     $('btnDeleteSchedule').addEventListener('click', async () => {
@@ -2160,7 +2211,7 @@ const searchLower = state.filters.search.toLowerCase();
       const title = $('schTitle').value;
       await deleteDoc(doc(db, 'schedules', id));
       await writeLog('일정 삭제', title);
-      $('scheduleModal').classList.add('hidden');
+      closeModal('scheduleModal');
     });
 
     // 직원 권한 저장
@@ -2186,7 +2237,7 @@ const searchLower = state.filters.search.toLowerCase();
       nextList.push(entry);
       await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
       await writeLog('권한 변경', `${entry.name} (${entry.role})`);
-      $('staffModal').classList.add('hidden');
+      closeModal('staffModal');
     });
 
     $('btnDeleteStaff').addEventListener('click', async () => {
@@ -2195,7 +2246,7 @@ const searchLower = state.filters.search.toLowerCase();
       const nextList = state.staffList.filter((s) => s.email.toLowerCase() !== email);
       await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
       await writeLog('직원 삭제', email);
-      $('staffModal').classList.add('hidden');
+      closeModal('staffModal');
     });
 
     // CSV / JSON 내보내기
@@ -2241,12 +2292,12 @@ const searchLower = state.filters.search.toLowerCase();
 
       const closeBtn = e.target.closest('[data-close]');
       if (closeBtn) {
-        $(closeBtn.dataset.close).classList.add('hidden');
+        closeModal(closeBtn.dataset.close);
         return;
       }
 
       if (e.target.classList.contains('modal-backdrop')) {
-        e.target.classList.add('hidden');
+        closeModal(e.target.id);
         return;
       }
 
