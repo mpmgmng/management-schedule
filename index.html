@@ -2006,13 +2006,21 @@ const searchLower = state.filters.search.toLowerCase();
     }
 
     function openModal(id) {
-      $(id).classList.remove('hidden');
+      const el = $(id);
+      if (!el || !el.classList.contains('hidden')) return;
+      el.classList.remove('hidden');
       syncBodyScrollLock();
+      history.pushState({ modalId: id }, '');
     }
 
-    function closeModal(id) {
-      $(id).classList.add('hidden');
+    function closeModal(id, fromPopstate = false) {
+      const el = $(id);
+      if (!el || el.classList.contains('hidden')) return;
+      el.classList.add('hidden');
       syncBodyScrollLock();
+      if (!fromPopstate && history.state?.modalId === id) {
+        history.back();
+      }
     }
 
     function renderModalManagerBox(artistValue, assignedSet, canModifyManagers) {
@@ -2431,6 +2439,15 @@ const searchLower = state.filters.search.toLowerCase();
         updatedAt: serverTimestamp(),
       });
       await writeLog('빠른 배정', `일정(${schId}) → ${mgr}`);
+    });
+
+    // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달만 닫기
+    window.addEventListener('popstate', () => {
+      const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
+      if (openModals.length > 0) {
+        const topModal = openModals[openModals.length - 1];
+        closeModal(topModal.id, true);
+      }
     });
 
     // 인증 상태 감지
