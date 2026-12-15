@@ -294,8 +294,10 @@
     .badge-confirmed { background: var(--ok-bg); color: var(--ok); }
     .badge-tentative { background: var(--warn-bg); color: var(--warn); }
     .badge-cancelled { background: var(--danger-bg); color: var(--danger); }
-    .badge-unassigned { background: #fef3c7; color: #b45309; }
-    .badge-conflict { background: #fee2e2; color: #b91c1c; }
+    .badge-assigned { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+    .badge-unassigned { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-info { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .badge-conflict { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
 
     /* 데스크톱 표: 고정 레이아웃 */
     .table-wrap { overflow-x: auto; }
@@ -333,25 +335,52 @@
       margin: 14px 0 8px;
       padding-left: 4px;
     }
+    tr.schedule-row td:first-child {
+      border-left: 4px solid var(--accent, transparent);
+    }
     .schedule-card {
       width: 100%;
       text-align: left;
       display: block;
       background: #fff;
       border: 1px solid var(--border);
+      border-left: 4px solid var(--accent, var(--border));
       border-radius: 12px;
-      padding: 12px;
+      padding: 12px 12px 11px 11px;
       margin-bottom: 8px;
       cursor: pointer;
     }
     .schedule-card.is-cancelled {
       background: #fff5f5;
       border-color: #fecaca;
+      border-left-color: var(--danger);
     }
-    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-    .card-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; color: var(--text); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+    .card-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; color: var(--text); word-break: keep-all; }
     .schedule-card.is-cancelled .card-title { text-decoration: line-through; color: var(--danger); }
-    .card-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .card-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
+    }
+    .card-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .card-status-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
 
     /* 캘린더 뷰 */
     #calViewContainer {
@@ -1066,23 +1095,43 @@
 
     const ARTIST_ACCENTS = {
       TCD: '#4f46e5',
+      터치드: '#4f46e5',
       THAP: '#059669',
+      쏜애플: '#059669',
       SRN: '#0284c7',
+      소란: '#0284c7',
       OurR: '#7c3aed',
       ORR: '#7c3aed',
+      아월: '#7c3aed',
       SLTN: '#d97706',
+      솔루션스: '#d97706',
       SURL: '#0d9488',
+      설: '#0d9488',
       LCN: '#db2777',
+      라쿠나: '#db2777',
       YDB: '#ea580c',
+      유다빈밴드: '#ea580c',
       LJH: '#2563eb',
+      이주혁: '#2563eb',
       imzoo: '#9333ea',
       IMZ: '#9333ea',
+      임지우: '#9333ea',
       KIK: '#475569',
+      키크: '#475569',
       CFW: '#334155',
+      캔트비블루: '#334155',
       합주: '#94a3b8',
       섭외: '#94a3b8',
       근태: '#cbd5e1',
     };
+
+    function getArtistAccent(s) {
+      if (!s) return '#94a3b8';
+      if (s.status === 'cancelled') return '#dc2626';
+      if (ARTIST_ACCENTS[s.artist]) return ARTIST_ACCENTS[s.artist];
+      const prefix = getDisplayTitle(s).replace(/^\([^)]+\)\s*/, '').split(/[\s-(]/)[0].trim();
+      return ARTIST_ACCENTS[prefix] || (isInfoOnly(s) ? '#94a3b8' : '#2563eb');
+    }
 
     const ROLE_PRESETS = {
       admin: {
@@ -1530,7 +1579,7 @@ const searchLower = state.filters.search.toLowerCase();
 
     function managerCellHtml(s) {
       if ((s.managers || []).length > 0) {
-        return esc(s.managers.join(', '));
+        return `<span class="badge badge-assigned">${esc(s.managers.join(', '))}</span>`;
       }
       if (isInfoOnly(s)) {
         return '<span class="badge badge-info">정보 확인용</span>';
@@ -1565,13 +1614,14 @@ const searchLower = state.filters.search.toLowerCase();
         tbody.innerHTML = items
           .map((s) => {
             const displayTitle = getDisplayTitle(s);
+            const accent = getArtistAccent(s);
             const conf = conflicts.get(s.id);
             const confHtml = conf
               ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
               : '';
 
             return `
-              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
+              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
                 <td style="white-space:nowrap;">
                   <strong>${esc(s.date)}</strong><br/>
                   <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
@@ -1580,7 +1630,7 @@ const searchLower = state.filters.search.toLowerCase();
                   <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
                   ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
                 </td>
-                <td>${managerCellHtml(s)}${confHtml}</td>
+                <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
               </tr>
             `;
           })
@@ -1603,22 +1653,25 @@ const searchLower = state.filters.search.toLowerCase();
         parts.push(`<div class="date-group-header">${esc(dateStr)}${dow} · ${group.length}건</div>`);
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
+          const accent = getArtistAccent(s);
           const conf = conflicts.get(s.id);
-          const infoOnly = isInfoOnly(s);
           parts.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
+            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
-                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
                   ${cancelledBadgeHtml(s)}
-                  ${infoOnly ? '<span class="badge badge-info">정보 확인용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
                 </div>
-                <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </div>
               <div class="card-title">${esc(displayTitle)}</div>
-              <div class="card-meta">
-                ${(s.managers || []).length > 0 ? `<span>담당: ${esc(s.managers.join(', '))}</span>` : ''}
-                ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
+              <div class="card-bottom">
+                <div class="card-meta">
+                  ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
+                </div>
+                <div class="card-status-right">
+                  ${managerCellHtml(s)}
+                </div>
               </div>
             </button>
           `);
@@ -1735,22 +1788,25 @@ const searchLower = state.filters.search.toLowerCase();
       } else {
         for (const s of selectedItems) {
           const displayTitle = getDisplayTitle(s);
+          const accent = getArtistAccent(s);
           const conf = conflicts.get(s.id);
-          const infoOnly = isInfoOnly(s);
           agendaHtml.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" data-open-schedule="${esc(s.id)}">
+            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${accent};" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
-                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
                   ${cancelledBadgeHtml(s)}
-                  ${infoOnly ? '<span class="badge badge-info">정보 확인용</span>' : (s.managers || []).length === 0 && s.status !== 'cancelled' ? '<span class="badge badge-unassigned">미배정</span>' : ''}
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
-                <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
               </div>
               <div class="card-title">${esc(displayTitle)}</div>
-              <div class="card-meta">
-                ${!infoOnly ? `<span>담당: ${(s.managers || []).length ? esc(s.managers.join(', ')) : '미배정'}</span>` : ''}
-                ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
+              <div class="card-bottom">
+                <div class="card-meta">
+                  ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
+                </div>
+                <div class="card-status-right">
+                  ${managerCellHtml(s)}
+                </div>
               </div>
             </button>
           `);
