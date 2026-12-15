@@ -2005,12 +2005,22 @@ const searchLower = state.filters.search.toLowerCase();
       document.body.classList.toggle('modal-open', hasOpenModal);
     }
 
+    function switchTab(nextTab, pushHistory = true) {
+      if (!nextTab || state.activeTab === nextTab) return;
+      state.activeTab = nextTab;
+      renderAppShell();
+      renderActiveTab();
+      if (pushHistory) {
+        history.pushState({ tab: nextTab }, '');
+      }
+    }
+
     function openModal(id) {
       const el = $(id);
       if (!el || !el.classList.contains('hidden')) return;
       el.classList.remove('hidden');
       syncBodyScrollLock();
-      history.pushState({ modalId: id }, '');
+      history.pushState({ modalId: id, tab: state.activeTab }, '');
     }
 
     function closeModal(id, fromPopstate = false) {
@@ -2378,9 +2388,7 @@ const searchLower = state.filters.search.toLowerCase();
     document.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
-        state.activeTab = tabBtn.dataset.tab;
-        renderAppShell();
-        renderActiveTab();
+        switchTab(tabBtn.dataset.tab);
         return;
       }
 
@@ -2417,9 +2425,11 @@ const searchLower = state.filters.search.toLowerCase();
       const jumpArtist = e.target.closest('[data-jump-artist]');
       if (jumpArtist) {
         state.filters.artist = jumpArtist.dataset.jumpArtist;
-        state.activeTab = 'schedules';
-        renderAppShell();
-        renderActiveTab();
+        if (state.activeTab === 'schedules') {
+          renderSchedulesTab();
+        } else {
+          switchTab('schedules');
+        }
         return;
       }
 
@@ -2441,12 +2451,17 @@ const searchLower = state.filters.search.toLowerCase();
       await writeLog('빠른 배정', `일정(${schId}) → ${mgr}`);
     });
 
-    // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달만 닫기
-    window.addEventListener('popstate', () => {
+    // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
+    window.addEventListener('popstate', (e) => {
       const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
       if (openModals.length > 0) {
         const topModal = openModals[openModals.length - 1];
         closeModal(topModal.id, true);
+        return;
+      }
+      const targetTab = e.state?.tab || 'schedules';
+      if (state.activeTab !== targetTab) {
+        switchTab(targetTab, false);
       }
     });
 
@@ -2455,6 +2470,7 @@ const searchLower = state.filters.search.toLowerCase();
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
+        history.replaceState({ tab: state.activeTab }, '');
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
         startRealtimeListeners(user);
