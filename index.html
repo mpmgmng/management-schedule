@@ -1290,21 +1290,12 @@
       'hideInfoOnly',
     ];
 
-    function getFilterStorageKey(email) {
-      return `mpmg_chip_filters_${String(email || 'guest').toLowerCase()}`;
+    function getUserPrefDocRef(email) {
+      const safeEmail = String(email || 'guest').toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+      return doc(db, 'user_prefs', safeEmail);
     }
 
-    function loadUserChipFilters(email) {
-      try {
-        const raw = localStorage.getItem(getFilterStorageKey(email));
-        const saved = raw ? JSON.parse(raw) : {};
-        for (const key of CHIP_FILTER_KEYS) {
-          state.filters[key] = Boolean(saved[key]);
-        }
-      } catch (_) {}
-    }
-
-    function saveUserChipFilters() {
+    async function saveUserChipFilters() {
       try {
         const email = state.authUser?.email;
         if (!email) return;
@@ -1312,8 +1303,14 @@
         for (const key of CHIP_FILTER_KEYS) {
           payload[key] = Boolean(state.filters[key]);
         }
-        localStorage.setItem(getFilterStorageKey(email), JSON.stringify(payload));
-      } catch (_) {}
+        await setDoc(
+          getUserPrefDocRef(email),
+          { chipFilters: payload, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      } catch (e) {
+        console.warn('개인 필터 저장 실패:', e.message);
+      }
     }
 
     const $ = (id) => document.getElementById(id);
@@ -1555,6 +1552,25 @@
           renderActiveTab();
         })
       );
+
+      if (user?.email) {
+        state.baseUnsubs.push(
+          onSnapshot(getUserPrefDocRef(user.email), (snap) => {
+            const saved = snap.exists() ? snap.data()?.chipFilters || {} : {};
+            let changed = false;
+            for (const key of CHIP_FILTER_KEYS) {
+              const nextVal = Boolean(saved[key]);
+              if (state.filters[key] !== nextVal) {
+                state.filters[key] = nextVal;
+                changed = true;
+              }
+            }
+            if (changed && state.activeTab === 'schedules') {
+              renderSchedulesTab();
+            }
+          })
+        );
+      }
 
       const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
       state.baseUnsubs.push(
@@ -2570,7 +2586,6 @@ const searchLower = state.filters.search.toLowerCase();
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
-        loadUserChipFilters(user.email);
         history.replaceState({ tab: state.activeTab }, '');
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
