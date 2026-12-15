@@ -79,15 +79,6 @@
       font-size: 12.5px;
       margin-bottom: 16px;
     }
-    .info-alert {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #334155;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      margin-bottom: 16px;
-    }
 
     /* 공통 폼 & 버튼 */
     .field { margin-bottom: 14px; }
@@ -100,6 +91,10 @@
       border-radius: 9px;
       background: #fff;
       color: var(--text);
+    }
+    .input:disabled, .select:disabled, .textarea:disabled {
+      background: #f8fafc;
+      color: #475569;
     }
     .textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
     .btn {
@@ -142,7 +137,7 @@
       width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
       box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
     }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .user-chip {
       font-size: 12.5px; color: var(--muted); background: var(--bg);
       padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
@@ -242,6 +237,7 @@
       font-weight: 600;
       line-height: 1;
       white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       outline: none;
       box-shadow: none;
@@ -290,7 +286,6 @@
       white-space: nowrap;
     }
     .badge-artist { background: #eff6ff; color: #1d4ed8; }
-    .badge-info { background: #f1f5f9; color: #475569; }
     .badge-confirmed { background: var(--ok-bg); color: var(--ok); }
     .badge-tentative { background: var(--warn-bg); color: var(--warn); }
     .badge-cancelled { background: var(--danger-bg); color: var(--danger); }
@@ -299,7 +294,7 @@
     .badge-info { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
     .badge-conflict { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
 
-    /* 데스크톱 표: 고정 레이아웃 */
+    /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -321,21 +316,8 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    tr.schedule-row { cursor: pointer; }
-    tr.schedule-row:hover { background: #f8fafc; }
-    tr.is-cancelled td { opacity: 0.65; }
-    tr.is-cancelled .title-text { text-decoration: line-through; color: var(--danger); }
-
-    /* 모바일 카드 리스트 */
-    .mobile-list { display: none; }
-    .date-group-header {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--muted);
-      margin: 14px 0 8px;
-      padding-left: 4px;
-    }
     tr.schedule-row {
+      cursor: pointer;
       background: var(--row-bg, #ffffff);
       transition: filter 0.14s ease;
     }
@@ -351,6 +333,18 @@
     }
     tr.is-cancelled {
       background: #fff5f5 !important;
+    }
+    tr.is-cancelled td { opacity: 0.65; }
+    tr.is-cancelled .title-text { text-decoration: line-through; color: var(--danger); }
+
+    /* 모바일 카드 리스트 */
+    .mobile-list { display: none; }
+    .date-group-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      padding-left: 4px;
     }
     .schedule-card {
       width: 100%;
@@ -566,6 +560,10 @@
       border-radius: 12px;
       padding: 14px;
       background: #fff;
+      transition: filter 0.14s ease;
+    }
+    button.stat-card:hover {
+      filter: brightness(0.97);
     }
     .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
@@ -629,12 +627,16 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      touch-action: none;
     }
     .modal {
       width: 100%;
       max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
       background: #fff;
       border-radius: 16px;
       padding: 20px;
@@ -781,6 +783,18 @@
       .mobile-list { display: block; }
       .mobile-nav { display: block; }
       .fab { display: flex; align-items: center; justify-content: center; }
+      #btnAddScheduleTop { display: none !important; }
+      .topbar { padding: 10px 12px; }
+      .main { padding: 12px 12px 92px; }
+      .panel { padding: 14px 12px; }
+      .quick-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .quick-chips::-webkit-scrollbar { display: none; }
       .cal-grid { gap: 4px; }
       .cal-cell { height: 58px; padding: 5px; border-radius: 8px; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
@@ -1160,55 +1174,36 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const DEFAULT_ARTISTS = [
-      'SRN', 'SLTN', 'THAP', 'OurR', 'SURL', 'LCN',
-      'TCD', 'YDB', 'LJH', 'imzoo', 'KIK', 'CFW',
-      '합주', '섭외', '근태',
-    ];
-
     const INFO_ONLY_CATEGORIES = new Set(['합주', '섭외', '근태']);
     const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
     const ARTIST_THEMES = {
-      // 터치드 (소프트 인디고/라벤더)
       TCD: { accent: '#818cf8', bg: '#f5f6ff' },
       터치드: { accent: '#818cf8', bg: '#f5f6ff' },
-      // 쏜애플 (파스텔 민트/세이지)
       THAP: { accent: '#34d399', bg: '#f2fbf7' },
       쏜애플: { accent: '#34d399', bg: '#f2fbf7' },
-      // 소란 (파스텔 스카이)
       SRN: { accent: '#38bdf8', bg: '#f2f9ff' },
       소란: { accent: '#38bdf8', bg: '#f2f9ff' },
-      // 아월 (파스텔 바이올렛)
       OurR: { accent: '#a78bfa', bg: '#f7f4ff' },
       ORR: { accent: '#a78bfa', bg: '#f7f4ff' },
       아월: { accent: '#a78bfa', bg: '#f7f4ff' },
-      // 솔루션스 (파스텔 피치/앰버)
       SLTN: { accent: '#fbbf24', bg: '#fffbeb' },
       솔루션스: { accent: '#fbbf24', bg: '#fffbeb' },
-      // 설 (파스텔 틸/아쿠아)
       SURL: { accent: '#2dd4bf', bg: '#f1fcfa' },
       설: { accent: '#2dd4bf', bg: '#f1fcfa' },
-      // 라쿠나 (파스텔 로즈핑크)
       LCN: { accent: '#f472b6', bg: '#fdf4f9' },
       라쿠나: { accent: '#f472b6', bg: '#fdf4f9' },
-      // 유다빈밴드 (파스텔 코랄/오렌지)
       YDB: { accent: '#fb923c', bg: '#fff7f0' },
       유다빈밴드: { accent: '#fb923c', bg: '#fff7f0' },
-      // 이주혁 (파스텔 콘플라워 블루)
       LJH: { accent: '#60a5fa', bg: '#f3f8ff' },
       이주혁: { accent: '#60a5fa', bg: '#f3f8ff' },
-      // 임지우 (파스텔 오키드/라일락)
       imzoo: { accent: '#c084fc', bg: '#faf5ff' },
       IMZ: { accent: '#c084fc', bg: '#faf5ff' },
       임지우: { accent: '#c084fc', bg: '#faf5ff' },
-      // 키크 (파스텔 라임/올리브)
       KIK: { accent: '#a3e635', bg: '#f7fee7' },
       키크: { accent: '#a3e635', bg: '#f7fee7' },
-      // 컨파인드 화이트 (파스텔 블루그레이)
       CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
       '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb' },
-      // 참고용 카테고리 (뉴트럴 그레이)
       합주: { accent: '#cbd5e1', bg: '#f8fafc' },
       섭외: { accent: '#cbd5e1', bg: '#f8fafc' },
       근태: { accent: '#e2e8f0', bg: '#fafafa' },
@@ -1250,6 +1245,13 @@
       '합주',
       '근태',
     ];
+
+    function normalizeArtistCode(code) {
+      const c = String(code || '').trim();
+      if (c === 'ORR') return 'OurR';
+      if (c === 'IMZ') return 'imzoo';
+      return c || '미분류';
+    }
 
     function getArtistDisplayName(code) {
       return ARTIST_KR_NAMES[code] || code;
@@ -1428,7 +1430,7 @@
     }
 
     function getAllArtists() {
-      const set = new Set(DEFAULT_ARTISTS);
+      const set = new Set(ARTIST_SUMMARY_ORDER);
       for (const s of state.schedules) {
         if (s.artist) set.add(s.artist);
       }
@@ -1446,7 +1448,6 @@
       return Array.from(set);
     }
 
-    // 최적화 3: 날짜별로 그룹핑한 뒤 동일 날짜 내에서만 충돌 비교
     function computeConflicts(list) {
       const map = new Map();
       const byDate = new Map();
@@ -1497,13 +1498,14 @@
     function getVisibleSchedules() {
       const user = getEffectiveUser();
       if (!user) return [];
+      const userArtists = (user.artists || []).map(normalizeArtistCode);
       return state.schedules.filter((s) => {
         if (user.viewScope === 'all') return true;
         if (user.viewScope === 'own') {
           return (s.managers || []).includes(user.name);
         }
         if (user.viewScope === 'assignedArtists') {
-          return (user.artists || []).includes(s.artist) || (s.managers || []).includes(user.name);
+          return userArtists.includes(s.artist) || (s.managers || []).includes(user.name);
         }
         return false;
       });
@@ -1524,7 +1526,6 @@
       }
     }
 
-    // 최적화 1: 선택된 연도(YYYY) 데이터만 구독하여 Firestore Read 비용과 초기 로딩 최소화
     function subscribeSchedulesForYear(year) {
       if (state.subscribedYear === year && state.scheduleUnsub) return;
       if (state.scheduleUnsub) {
@@ -1550,7 +1551,7 @@
             id: d.id,
             source: data.source || 'manual',
             calendarName: data.calendarName || '',
-            artist: data.artist || '미분류',
+            artist: normalizeArtistCode(data.artist),
             title: data.title || '(제목 없음)',
             date: data.date || '',
             startTime: data.startTime || '00:00',
@@ -1651,7 +1652,6 @@
       sel.innerHTML = opts.join('');
     }
 
-    // 최적화 2: 상단 셸과 현재 활성화된 탭만 분리 렌더링
     function renderAppShell() {
       const user = getEffectiveUser();
       const real = getRealStaffProfile();
@@ -1717,12 +1717,13 @@
       const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
       const conflicts = computeConflicts(monthItems);
 
-const searchLower = state.filters.search.toLowerCase();
+      const searchLower = state.filters.search.toLowerCase();
       const todayStr = getTodayKstStr();
+      const isCurrentMonth = ym === todayStr.slice(0, 7);
 
       const filtered = monthItems
         .filter((s) => {
-          if (state.viewMode === 'list' && s.date < todayStr) return false;
+          if (state.viewMode === 'list' && isCurrentMonth && s.date < todayStr) return false;
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
           }
@@ -1733,7 +1734,7 @@ const searchLower = state.filters.search.toLowerCase();
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
           if (searchLower) {
-            const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${(s.managers || []).join(' ')}`.toLowerCase();
+            const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${getArtistDisplayName(s.artist)} ${(s.managers || []).join(' ')}`.toLowerCase();
             if (!hay.includes(searchLower)) return false;
           }
           return true;
@@ -1778,7 +1779,6 @@ const searchLower = state.filters.search.toLowerCase();
       return s.endTime && s.endTime !== s.startTime ? `${s.startTime} ~ ${s.endTime}` : s.startTime;
     }
 
-    // 최적화 5: 화면 너비(모바일/데스크톱)에 따라 실제 보이는 뷰만 DOM 생성
     function renderScheduleTableAndCards(items, conflicts) {
       const tbody = $('scheduleTableBody');
       const mList = $('mobileScheduleList');
@@ -2078,15 +2078,13 @@ const searchLower = state.filters.search.toLowerCase();
       const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
       const map = new Map();
 
-      // 기본 14개 항목을 빈 배열로 먼저 세팅해 0건(SURL 등)이어도 순서대로 표시
       for (const code of ARTIST_SUMMARY_ORDER) {
         map.set(code, []);
       }
 
       for (const s of visible) {
-        const key = s.artist === 'ORR' ? 'OurR' : s.artist === 'IMZ' ? 'imzoo' : s.artist;
-        if (!map.has(key)) map.set(key, []);
-        map.get(key).push(s);
+        if (!map.has(s.artist)) map.set(s.artist, []);
+        map.get(s.artist).push(s);
       }
 
       const orderedKeys = [
@@ -2202,8 +2200,7 @@ const searchLower = state.filters.search.toLowerCase();
       }
     }
 
-    function renderModalManagerBox(artistValue, assignedSet, canModifyManagers) {
-      const infoOnly = INFO_ONLY_CATEGORIES.has(artistValue);
+    function renderModalManagerBox(infoOnly, assignedSet, canModifyManagers) {
       if (infoOnly) {
         $('schManagersBox').innerHTML =
           '<span style="font-size:12.5px;color:var(--muted);">담당 매니저 배정이 필요 없는 정보 확인용 일정입니다.</span>';
@@ -2265,7 +2262,7 @@ const searchLower = state.filters.search.toLowerCase();
       }
 
       const assigned = new Set(item?.managers || []);
-      renderModalManagerBox(item?.artist || '', assigned, canModifyManagers);
+      renderModalManagerBox(infoOnly, assigned, canModifyManagers);
 
       $('schTitle').disabled = !isNew;
       ['schDate', 'schStart', 'schEnd', 'schLocation', 'schMemo'].forEach((id) => {
@@ -2376,7 +2373,6 @@ const searchLower = state.filters.search.toLowerCase();
     $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
     $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
 
-    // 최적화 4: 검색창 디바운싱 (180ms)
     let searchTimer = null;
     $('filterSearch').addEventListener('input', (e) => {
       clearTimeout(searchTimer);
@@ -2397,7 +2393,6 @@ const searchLower = state.filters.search.toLowerCase();
       openModal('logModal');
     });
 
-    // 화면 크기 전환(모바일 <-> 데스크톱) 시 리스트 뷰 자동 맞춤
     let lastIsMobile = window.innerWidth <= 768;
     window.addEventListener('resize', () => {
       const nowIsMobile = window.innerWidth <= 768;
@@ -2513,7 +2508,7 @@ const searchLower = state.filters.search.toLowerCase();
       const lines = [header.join(',')].concat(
         rows.map((s) => {
           const mgrText = (s.managers || []).length > 0 ? s.managers.join('/') : isInfoOnly(s) ? '배정불필요' : '';
-          return [s.date, s.startTime, s.endTime, s.artist, getDisplayTitle(s), s.location, mgrText, s.source, s.memo]
+          return [s.date, s.startTime, s.endTime, getArtistDisplayName(s.artist), getDisplayTitle(s), s.location, mgrText, s.source, s.memo]
             .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
             .join(',');
         })
