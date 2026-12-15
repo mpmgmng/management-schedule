@@ -1439,10 +1439,12 @@
       const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
       const conflicts = computeConflicts(monthItems);
 
-      const searchLower = state.filters.search.toLowerCase();
+const searchLower = state.filters.search.toLowerCase();
+      const todayStr = getTodayKstStr();
 
       const filtered = monthItems
         .filter((s) => {
+          if (state.viewMode === 'list' && s.date < todayStr) return false;
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
           }
