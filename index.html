@@ -570,6 +570,55 @@
     .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
 
+    /* 미배정 빠른 배정 리스트 정렬 통일 */
+    .quick-assign-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick-assign-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      background: var(--row-bg, #ffffff);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-left: 4px solid var(--accent, var(--primary));
+      border-radius: 10px;
+    }
+    .quick-assign-info {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .quick-assign-date {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .quick-assign-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    .quick-assign-select {
+      width: 148px;
+      min-height: 36px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+
     /* 모달 / 바텀시트 */
     .modal-backdrop {
       position: fixed;
@@ -741,6 +790,19 @@
       .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
       .modal-memo-field .textarea { min-height: 260px; }
       .daou-footer-note { text-align: left; }
+      .quick-assign-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .quick-assign-info {
+        flex-direction: column;
+        gap: 2px;
+      }
+      .quick-assign-select {
+        width: 156px;
+        align-self: flex-end;
+      }
     }
   </style>
 </head>
@@ -1859,27 +1921,28 @@ const searchLower = state.filters.search.toLowerCase();
       if (unassigned.length === 0) {
         $('quickAssignList').innerHTML = '<div style="color:var(--muted);font-size:13px;">선택 월에 배정이 필요한 미배정 일정이 없습니다.</div>';
       } else {
-        $('quickAssignList').innerHTML = unassigned
+        $('quickAssignList').innerHTML = `<div class="quick-assign-list">${unassigned
           .slice(0, 15)
-          .map(
-            (s) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
-              <div>
-                <strong>${esc(s.date)}</strong>
-                <span style="margin-left:4px;">${esc(getDisplayTitle(s))}</span>
+          .map((s) => {
+            const theme = getArtistTheme(s);
+            return `
+              <div class="quick-assign-item" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+                <div class="quick-assign-info">
+                  <span class="quick-assign-date">${esc(s.date)}</span>
+                  <span class="quick-assign-title">${esc(getDisplayTitle(s))}</span>
+                </div>
+                ${
+                  user?.canAssign
+                    ? `<select class="select quick-assign-select" data-quick-assign="${esc(s.id)}">
+                        <option value="">담당자 지정...</option>
+                        ${managers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}
+                      </select>`
+                    : ''
+                }
               </div>
-              ${
-                user?.canAssign
-                  ? `<select class="select" style="width:auto;min-height:34px;" data-quick-assign="${esc(s.id)}">
-                      <option value="">담당자 빠른 지정...</option>
-                      ${managers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}
-                    </select>`
-                  : ''
-              }
-            </div>
-          `
-          )
-          .join('');
+            `;
+          })
+          .join('')}</div>`;
       }
 
       const scopePrefix = state.mgrStatsScope === 'year' ? `${state.year}-` : ym;
