@@ -569,8 +569,16 @@
     }
     .modal-memo-field .textarea {
       flex: 1;
-      min-height: 260px;
+      min-height: 360px;
       resize: vertical;
+    }
+    .daou-footer-note {
+      margin-top: 10px;
+      text-align: right;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      word-break: keep-all;
     }
     .modal-head {
       display: flex;
@@ -654,7 +662,8 @@
       .modal-backdrop { align-items: flex-end; padding: 0; }
       .modal, .modal.modal-schedule-wide { border-radius: 18px 18px 0 0; max-height: 88vh; max-width: 100%; }
       .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
-      .modal-memo-field .textarea { min-height: 130px; }
+      .modal-memo-field .textarea { min-height: 260px; }
+      .daou-footer-note { text-align: left; }
     }
   </style>
 </head>
@@ -850,7 +859,6 @@
         <h3 id="scheduleModalTitle">일정 상세</h3>
         <button class="btn btn-sm" data-close="scheduleModal">닫기</button>
       </div>
-      <div id="daouNotice" class="config-alert hidden"></div>
       <form id="scheduleForm">
         <input type="hidden" id="schId" />
         <div class="modal-body-grid">
@@ -889,6 +897,7 @@
             </div>
           </div>
         </div>
+        <div id="daouNotice" class="daou-footer-note hidden"></div>
         <div class="modal-foot">
           <button type="button" id="btnDeleteSchedule" class="btn btn-danger btn-sm hidden">삭제</button>
           <div style="display:flex;gap:8px;margin-left:auto;">
@@ -1917,18 +1926,33 @@ const searchLower = state.filters.search.toLowerCase();
       $('schLocation').value = item?.location || '';
       $('schMemo').value = item?.memo || '';
 
+      const ARTIST_KR_NAMES = {
+        SRN: '소란',
+        SLTN: '솔루션스',
+        THAP: '쏜애플',
+        OurR: '아월',
+        ORR: '아월',
+        SURL: '설',
+        LCN: '라쿠나',
+        TCD: '터치드',
+        YDB: '유다빈밴드',
+        LJH: '이주혁',
+        imzoo: '임지우',
+        IMZ: '임지우',
+        KIK: '키크',
+        CFW: '캔트비블루',
+      };
+
       const notice = $('daouNotice');
       if (item?.source === 'daouoffice') {
         notice.classList.remove('hidden');
+        const artistLabel = ARTIST_KR_NAMES[item.artist] || item.artist || item.calendarName || '연동 캘린더';
         if (item.daouDeleted) {
-          notice.className = 'config-alert';
-          notice.textContent = `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`;
+          notice.textContent = `다우오피스(${artistLabel})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`;
         } else if (infoOnly) {
-          notice.className = 'info-alert';
-          notice.textContent = `다우오피스(${item.calendarName || item.artist})에서 동기화된 정보 확인용 일정입니다. 담당 매니저 배정이 필요하지 않습니다.`;
+          notice.textContent = `다우오피스(${artistLabel})에서 동기화된 정보 확인용 일정입니다.`;
         } else {
-          notice.className = 'config-alert';
-          notice.textContent = `다우오피스(${item.calendarName || '연동 캘린더'} · 구분: ${item.artist})에서 자동 동기화된 일정입니다. 담당 매니저 배정 내역은 다음 동기화에서도 유지됩니다.`;
+          notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당 매니저 배정 내역은 다음 동기화에서도 유지.`;
         }
       } else {
         notice.classList.add('hidden');
@@ -1944,6 +1968,11 @@ const searchLower = state.filters.search.toLowerCase();
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
       $('scheduleModal').classList.remove('hidden');
+
+      const memoEl = $('schMemo');
+      memoEl.style.height = 'auto';
+      const minH = window.innerWidth <= 768 ? 260 : 360;
+      memoEl.style.height = `${Math.max(minH, memoEl.scrollHeight + 8)}px`;
     }
 
     function openStaffModal(email = '') {
