@@ -1205,14 +1205,55 @@
       // 키크 (파스텔 라임/올리브)
       KIK: { accent: '#a3e635', bg: '#f7fee7' },
       키크: { accent: '#a3e635', bg: '#f7fee7' },
-      // 캔트비블루 (파스텔 블루그레이)
+      // 컨파인드 화이트 (파스텔 블루그레이)
       CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
-      캔트비블루: { accent: '#94a3b8', bg: '#f6f8fb' },
+      '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb' },
       // 참고용 카테고리 (뉴트럴 그레이)
       합주: { accent: '#cbd5e1', bg: '#f8fafc' },
       섭외: { accent: '#cbd5e1', bg: '#f8fafc' },
       근태: { accent: '#e2e8f0', bg: '#fafafa' },
     };
+
+    const ARTIST_KR_NAMES = {
+      SRN: '소란',
+      THAP: '쏜애플',
+      TCD: '터치드',
+      LCN: '라쿠나',
+      SURL: 'SURL',
+      YDB: '유다빈밴드',
+      SLTN: '솔루션스',
+      CFW: '컨파인드 화이트',
+      imzoo: 'imzoo',
+      IMZ: 'imzoo',
+      KIK: 'KIK',
+      OurR: 'OurR',
+      ORR: 'OurR',
+      LJH: '이주혁',
+      섭외: '섭외',
+      합주: '합주',
+      근태: '근태',
+    };
+
+    const ARTIST_SUMMARY_ORDER = [
+      'SRN',
+      'THAP',
+      'TCD',
+      'LCN',
+      'SURL',
+      'YDB',
+      'SLTN',
+      'CFW',
+      'imzoo',
+      'KIK',
+      'OurR',
+      '섭외',
+      '합주',
+      '근태',
+    ];
+
+    function getArtistDisplayName(code) {
+      return ARTIST_KR_NAMES[code] || code;
+    }
 
     function getArtistTheme(s) {
       if (!s) return { accent: '#cbd5e1', bg: '#ffffff' };
@@ -1661,7 +1702,7 @@
 
       $('filterArtist').innerHTML =
         '<option value="">전체 아티스트 / 구분</option>' +
-        artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(a)}</option>`).join('');
+        artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
 
       $('filterManager').innerHTML =
         '<option value="">전체 매니저</option>' +
@@ -2037,38 +2078,50 @@ const searchLower = state.filters.search.toLowerCase();
       const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
       const map = new Map();
 
-      for (const s of visible) {
-        if (!map.has(s.artist)) map.set(s.artist, []);
-        map.get(s.artist).push(s);
+      // 기본 14개 항목을 빈 배열로 먼저 세팅해 0건(SURL 등)이어도 순서대로 표시
+      for (const code of ARTIST_SUMMARY_ORDER) {
+        map.set(code, []);
       }
 
-      const cards = Array.from(map.entries())
-        .sort((a, b) => b[1].length - a[1].length)
-        .map(([artist, list]) => {
-          const active = list.filter((s) => s.status !== 'cancelled');
-          const cancelled = list.length - active.length;
-          const days = new Set(active.map((s) => s.date)).size;
-          const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
-          const unassigned = active.filter((s) => (s.managers || []).length === 0).length;
-          const subText = infoOnly
-            ? `참고용 · 배정 불필요${cancelled ? ` · 취소 ${cancelled}건` : ''}`
-            : `활동 ${days}일 · 미배정 ${unassigned}건${cancelled ? ` · 취소 ${cancelled}건` : ''}`;
+      for (const s of visible) {
+        const key = s.artist === 'ORR' ? 'OurR' : s.artist === 'IMZ' ? 'imzoo' : s.artist;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(s);
+      }
 
-          return `
-            <button type="button" class="stat-card" style="text-align:left;cursor:pointer;" data-jump-artist="${esc(artist)}">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>${esc(artist)}</strong>
-                <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">${active.length}건</span>
-              </div>
-              <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
-                ${subText}
-              </div>
-            </button>
-          `;
-        });
+      const orderedKeys = [
+        ...ARTIST_SUMMARY_ORDER,
+        ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+      ];
 
-      $('artistStatsGrid').innerHTML =
-        cards.length > 0 ? cards.join('') : '<div style="color:var(--muted);">선택 월의 아티스트 일정이 없습니다.</div>';
+      const cards = orderedKeys.map((artist) => {
+        const list = map.get(artist) || [];
+        const active = list.filter((s) => s.status !== 'cancelled');
+        const cancelled = list.length - active.length;
+        const days = new Set(active.map((s) => s.date)).size;
+        const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
+        const unassigned = active.filter((s) => !isInfoOnly(s) && (s.managers || []).length === 0).length;
+        const displayName = getArtistDisplayName(artist);
+        const theme = getArtistTheme({ artist });
+
+        const subText = infoOnly
+          ? `참고용 · 배정 불필요${cancelled ? ` · 취소 ${cancelled}건` : ''}`
+          : `활동 ${days}일 · 미배정 ${unassigned}건${cancelled ? ` · 취소 ${cancelled}건` : ''}`;
+
+        return `
+          <button type="button" class="stat-card" style="text-align:left;cursor:pointer;border-left:4px solid ${theme.accent};background:${theme.bg};" data-jump-artist="${esc(artist)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${esc(displayName)}</strong>
+              <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">${active.length}건</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
+              ${subText}
+            </div>
+          </button>
+        `;
+      });
+
+      $('artistStatsGrid').innerHTML = cards.join('');
     }
 
     function renderSettingsTab() {
@@ -2195,23 +2248,6 @@ const searchLower = state.filters.search.toLowerCase();
       $('schEnd').value = item?.endTime || '00:00';
       $('schLocation').value = item?.location || '';
       $('schMemo').value = item?.memo || '';
-
-      const ARTIST_KR_NAMES = {
-        SRN: '소란',
-        SLTN: '솔루션스',
-        THAP: '쏜애플',
-        OurR: '아월',
-        ORR: '아월',
-        SURL: '설',
-        LCN: '라쿠나',
-        TCD: '터치드',
-        YDB: '유다빈밴드',
-        LJH: '이주혁',
-        imzoo: '임지우',
-        IMZ: '임지우',
-        KIK: '키크',
-        CFW: '캔트비블루',
-      };
 
       const notice = $('daouNotice');
       if (item?.source === 'daouoffice') {
