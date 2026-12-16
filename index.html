@@ -394,42 +394,42 @@
     .badge-info { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
     .badge-conflict { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
 
-    /* 목록용 부서별 담당자 칩 */
+    /* 목록용 부서별 담당자 2단 칩 */
     .dept-assign-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
-      align-items: center;
+      gap: 5px;
+      align-items: stretch;
     }
     .dept-chip {
       display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px 2px 3px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      line-height: 1.3;
-      white-space: nowrap;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      line-height: 1.25;
       border: 1px solid transparent;
     }
     .dept-chip .dept-tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 5px;
-      border-radius: 999px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      opacity: 0.85;
+    }
+    .dept-chip .dept-names {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
     }
     .dept-chip.dept-management { background: #eff6ff; color: #1e40af; border-color: #dbeafe; }
-    .dept-chip.dept-management .dept-tag { background: #2563eb; color: #fff; }
+    .dept-chip.dept-management .dept-tag { color: #2563eb; }
     .dept-chip.dept-creative { background: #f5f3ff; color: #5b21b6; border-color: #ede9fe; }
-    .dept-chip.dept-creative .dept-tag { background: #7c3aed; color: #fff; }
+    .dept-chip.dept-creative .dept-tag { color: #7c3aed; }
     .dept-chip.dept-marketing { background: #ecfdf5; color: #065f46; border-color: #d1fae5; }
-    .dept-chip.dept-marketing .dept-tag { background: #059669; color: #fff; }
+    .dept-chip.dept-marketing .dept-tag { color: #059669; }
     .dept-chip.dept-anr { background: #fffbeb; color: #92400e; border-color: #fde68a; }
-    .dept-chip.dept-anr .dept-tag { background: #d97706; color: #fff; }
+    .dept-chip.dept-anr .dept-tag { color: #d97706; }
 
     /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
     .table-wrap { overflow-x: auto; }
@@ -1051,7 +1051,7 @@
       .task-head { margin-bottom: 7px; }
       .mgr-pill { padding: 5px 10px; font-size: 12.5px; }
       .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
-      .modal-memo-field .textarea { min-height: 360px; }
+      .modal-memo-field .textarea { min-height: 500px; }
       .modal-foot {
         position: sticky;
         bottom: -16px;
@@ -2123,9 +2123,8 @@
             }
           }
           if (names.size > 0) {
-            const shortLabel = DEPT_SHORT_LABELS[dept.key] || dept.label;
             chips.push(
-              `<span class="dept-chip dept-${dept.key}"><span class="dept-tag">${shortLabel}</span>${esc(Array.from(names).join(', '))}</span>`
+              `<span class="dept-chip dept-${dept.key}"><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${esc(Array.from(names).join(', '))}</span></span>`
             );
           }
         }
@@ -2731,7 +2730,7 @@
 
       const memoEl = $('schMemo');
       memoEl.style.height = 'auto';
-      const minH = 360;
+      const minH = 500;
       memoEl.style.height = `${Math.max(minH, memoEl.scrollHeight + 8)}px`;
     }
 
@@ -2932,6 +2931,12 @@
     });
 
     
+
+    $('schMemo').addEventListener('input', (e) => {
+      const el = e.target;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(500, el.scrollHeight + 8)}px`;
+    });
 
     $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
     $('fabAdd').addEventListener('click', () => openScheduleModal());
