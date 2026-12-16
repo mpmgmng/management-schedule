@@ -1008,12 +1008,69 @@
       padding-top: 0;
       border-top: none;
     }
-    .task-vehicle-input {
-      min-height: 34px !important;
-      font-size: 12.5px !important;
-      padding: 4px 10px !important;
-      background: #f8fafc !important;
-      border-radius: 8px !important;
+    .vehicle-dropdown {
+      position: relative;
+      width: 100%;
+    }
+    .vehicle-trigger {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 11px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.14s, background-color 0.14s;
+    }
+    .vehicle-trigger:hover { background: #f1f5f9; }
+    .vehicle-trigger.is-empty { color: var(--muted); font-weight: 500; }
+    .vehicle-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+    .vehicle-trigger .v-caret {
+      font-size: 11px;
+      color: var(--muted);
+      transition: transform 0.15s;
+    }
+    .vehicle-dropdown.open .v-caret { transform: rotate(180deg); }
+    .vehicle-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 40;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .vehicle-option {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .vehicle-option:hover { background: #f1f5f9; }
+    .vehicle-option.selected {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
     }
     .task-vehicle-input:focus {
       background: #ffffff !important;
@@ -2222,8 +2279,18 @@
             const td = deptData[task.key];
             if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
               for (const m of td.members) names.add(m);
-              const vText = td.vehicle ? ` · ${td.vehicle}` : '';
-              tipLines.push(`${task.label}: ${td.members.join(', ')}${vText}`);
+              const internal = td.members.filter((m) => !EXTERNAL_LABELS.has(m));
+              const external = td.members.filter((m) => EXTERNAL_LABELS.has(m));
+              const lineParts = [];
+              if (internal.length > 0) {
+                lineParts.push(
+                  td.vehicle ? `${internal.join(', ')} (${td.vehicle})` : internal.join(', ')
+                );
+              }
+              if (external.length > 0) {
+                lineParts.push(external.join(', '));
+              }
+              tipLines.push(`${task.label}: ${lineParts.join(', ')}`);
             }
           }
           if (names.size > 0) {
@@ -2769,14 +2836,29 @@
                   <div class="mgr-check-grid">${pillsHtml}</div>
                   ${
                     task.vehicle
-                      ? `<div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
-                          <select class="select task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
-                            <option value="">차량 선택 (없음)</option>
-                            ${(vehicleVal && !VEHICLE_LIST.includes(vehicleVal) ? [vehicleVal, ...VEHICLE_LIST] : VEHICLE_LIST)
-                              .map((v) => `<option value="${esc(v)}" ${hasInternalSelected && vehicleVal === v ? 'selected' : ''}>${esc(v)}</option>`)
-                              .join('')}
-                          </select>
-                        </div>`
+                      ? (() => {
+                          const curV = hasInternalSelected ? vehicleVal : '';
+                          const vOpts = curV && !VEHICLE_LIST.includes(curV) ? [curV, ...VEHICLE_LIST] : VEHICLE_LIST;
+                          return `
+                            <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
+                              <div class="vehicle-dropdown" data-vehicle-dropdown="${dept.key}_${task.key}">
+                                <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
+                                <button type="button" class="vehicle-trigger ${curV ? '' : 'is-empty'}" data-vehicle-trigger="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
+                                  <span data-vehicle-label>${curV ? esc(curV) : '차량 선택 (없음)'}</span>
+                                  <span class="v-caret">▾</span>
+                                </button>
+                                <div class="vehicle-menu hidden">
+                                  <button type="button" class="vehicle-option ${!curV ? 'selected' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}">차량 선택 (없음)</button>
+                                  ${vOpts
+                                    .map(
+                                      (v) =>
+                                        `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}">${esc(v)}</button>`
+                                    )
+                                    .join('')}
+                                </div>
+                              </div>
+                            </div>`;
+                        })()
                       : ''
                   }
                 </div>
@@ -3249,6 +3331,18 @@
         return;
       }
 
+      const deptChip = e.target.closest('[data-dept-tip]');
+      if (deptChip) {
+        e.stopPropagation();
+        if (activeTipChip === deptChip && !floatingTip.classList.contains('hidden')) {
+          hideDeptTooltip();
+        } else {
+          showDeptTooltip(deptChip);
+        }
+        return;
+      }
+      hideDeptTooltip();
+
       const openSch = e.target.closest('[data-open-schedule]');
       if (openSch) {
         openScheduleModal(openSch.dataset.openSchedule);
@@ -3278,6 +3372,49 @@
         }
         return;
       }
+
+      const vTrigger = e.target.closest('[data-vehicle-trigger]');
+      if (vTrigger) {
+        e.stopPropagation();
+        const dd = vTrigger.closest('.vehicle-dropdown');
+        const menu = dd?.querySelector('.vehicle-menu');
+        const willOpen = menu?.classList.contains('hidden');
+        document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
+          el.classList.remove('open');
+          el.querySelector('.vehicle-menu')?.classList.add('hidden');
+        });
+        if (willOpen && dd && menu) {
+          dd.classList.add('open');
+          menu.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const vOpt = e.target.closest('[data-vehicle-opt]');
+      if (vOpt) {
+        e.stopPropagation();
+        const val = vOpt.dataset.vehicleOpt;
+        const dd = vOpt.closest('.vehicle-dropdown');
+        if (dd) {
+          const hiddenInp = dd.querySelector('[data-task-vehicle]');
+          const trigger = dd.querySelector('.vehicle-trigger');
+          const label = dd.querySelector('[data-vehicle-label]');
+          if (hiddenInp) hiddenInp.value = val;
+          if (label) label.textContent = val || '차량 선택 (없음)';
+          if (trigger) trigger.classList.toggle('is-empty', !val);
+          dd.querySelectorAll('.vehicle-option').forEach((b) =>
+            b.classList.toggle('selected', b.dataset.vehicleOpt === val)
+          );
+          dd.classList.remove('open');
+          dd.querySelector('.vehicle-menu')?.classList.add('hidden');
+        }
+        return;
+      }
+
+      document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
+        el.classList.remove('open');
+        el.querySelector('.vehicle-menu')?.classList.add('hidden');
+      });
 
       const deptTabBtn = e.target.closest('[data-dept-tab]');
       if (deptTabBtn) {
@@ -3327,7 +3464,16 @@
           const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
           if (vWrap) {
             vWrap.classList.toggle('hidden', !hasInternal);
-            if (!hasInternal && vInp) vInp.value = '';
+            if (!hasInternal && vInp) {
+              vInp.value = '';
+              const lbl = vWrap.querySelector('[data-vehicle-label]');
+              const trg = vWrap.querySelector('.vehicle-trigger');
+              if (lbl) lbl.textContent = '차량 선택 (없음)';
+              if (trg) trg.classList.add('is-empty');
+              vWrap.querySelectorAll('.vehicle-option').forEach((b) =>
+                b.classList.toggle('selected', b.dataset.vehicleOpt === '')
+              );
+            }
           }
         }
         return;
@@ -3346,15 +3492,15 @@
       await writeLog('빠른 배정', `${schLabel} (담당자: ${mgr})`);
     });
 
-    // PC 부서 칩 호버 툴팁
+    // PC 호버 & 모바일 탭 공용 부서 칩 툴팁
     const floatingTip = document.createElement('div');
     floatingTip.className = 'floating-tooltip hidden';
     document.body.appendChild(floatingTip);
+    let activeTipChip = null;
 
-    document.addEventListener('mouseover', (e) => {
-      if (window.matchMedia('(hover: none)').matches) return;
-      const chip = e.target.closest('[data-dept-tip]');
+    function showDeptTooltip(chip) {
       if (!chip) return;
+      activeTipChip = chip;
       floatingTip.textContent = chip.dataset.deptTip;
       floatingTip.classList.remove('hidden');
       const rect = chip.getBoundingClientRect();
@@ -3366,13 +3512,25 @@
       );
       floatingTip.style.top = `${top}px`;
       floatingTip.style.left = `${left}px`;
+    }
+
+    function hideDeptTooltip() {
+      activeTipChip = null;
+      floatingTip.classList.add('hidden');
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      if (window.matchMedia('(hover: none)').matches) return;
+      const chip = e.target.closest('[data-dept-tip]');
+      if (chip) showDeptTooltip(chip);
     });
 
     document.addEventListener('mouseout', (e) => {
-      if (e.target.closest('[data-dept-tip]')) {
-        floatingTip.classList.add('hidden');
-      }
+      if (window.matchMedia('(hover: none)').matches) return;
+      if (e.target.closest('[data-dept-tip]')) hideDeptTooltip();
     });
+
+    window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
     window.addEventListener('popstate', (e) => {
