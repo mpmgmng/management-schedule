@@ -1178,35 +1178,45 @@
     const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
     const ARTIST_THEMES = {
-      TCD: { accent: '#818cf8', bg: '#f5f6ff' },
-      터치드: { accent: '#818cf8', bg: '#f5f6ff' },
-      THAP: { accent: '#34d399', bg: '#f2fbf7' },
-      쏜애플: { accent: '#34d399', bg: '#f2fbf7' },
-      SRN: { accent: '#38bdf8', bg: '#f2f9ff' },
-      소란: { accent: '#38bdf8', bg: '#f2f9ff' },
-      OurR: { accent: '#a78bfa', bg: '#f7f4ff' },
-      ORR: { accent: '#a78bfa', bg: '#f7f4ff' },
-      아월: { accent: '#a78bfa', bg: '#f7f4ff' },
-      SLTN: { accent: '#fbbf24', bg: '#fffbeb' },
-      솔루션스: { accent: '#fbbf24', bg: '#fffbeb' },
-      SURL: { accent: '#2dd4bf', bg: '#f1fcfa' },
-      설: { accent: '#2dd4bf', bg: '#f1fcfa' },
-      LCN: { accent: '#f472b6', bg: '#fdf4f9' },
-      라쿠나: { accent: '#f472b6', bg: '#fdf4f9' },
-      YDB: { accent: '#fb923c', bg: '#fff7f0' },
-      유다빈밴드: { accent: '#fb923c', bg: '#fff7f0' },
+      // 소란 (파스텔 스카이 블루)
+      SRN: { accent: '#38bdf8', bg: '#f0f9ff' },
+      소란: { accent: '#38bdf8', bg: '#f0f9ff' },
+      // 라쿠나 (파스텔 인디고 블루)
+      LCN: { accent: '#818cf8', bg: '#eef2ff' },
+      라쿠나: { accent: '#818cf8', bg: '#eef2ff' },
+      // 이준형 (기존 유지 - 콘플라워 블루)
       LJH: { accent: '#60a5fa', bg: '#f3f8ff' },
       이준형: { accent: '#60a5fa', bg: '#f3f8ff' },
+      // 쏜애플 (파스텔 코랄 레드)
+      THAP: { accent: '#f87171', bg: '#fef2f2' },
+      쏜애플: { accent: '#f87171', bg: '#fef2f2' },
+      // 터치드 (파스텔 로즈 레드)
+      TCD: { accent: '#fb7185', bg: '#fff1f2' },
+      터치드: { accent: '#fb7185', bg: '#fff1f2' },
+      // SURL (파스텔 민트 그린)
+      SURL: { accent: '#34d399', bg: '#ecfdf5' },
+      설: { accent: '#34d399', bg: '#ecfdf5' },
+      // 유다빈밴드 (기존 유지)
+      YDB: { accent: '#fb923c', bg: '#fff7f0' },
+      유다빈밴드: { accent: '#fb923c', bg: '#fff7f0' },
+      // 솔루션스 (기존 유지)
+      SLTN: { accent: '#fbbf24', bg: '#fffbeb' },
+      솔루션스: { accent: '#fbbf24', bg: '#fffbeb' },
+      // 컨파인드 화이트 (기존 유지)
+      CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
+      '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb' },
+      // imzoo (기존 유지)
       imzoo: { accent: '#c084fc', bg: '#faf5ff' },
       IMZ: { accent: '#c084fc', bg: '#faf5ff' },
       임지우: { accent: '#c084fc', bg: '#faf5ff' },
-      KIK: { accent: '#a3e635', bg: '#f7fee7' },
-      KIK: { accent: '#a3e635', bg: '#f7fee7' },
-      CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
-      '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb' },
+      // KIK + OurR + 참고용 카테고리 (뉴트럴 그레이 통일)
+      KIK: { accent: '#cbd5e1', bg: '#f8fafc' },
+      OurR: { accent: '#cbd5e1', bg: '#f8fafc' },
+      ORR: { accent: '#cbd5e1', bg: '#f8fafc' },
+      아월: { accent: '#cbd5e1', bg: '#f8fafc' },
       합주: { accent: '#cbd5e1', bg: '#f8fafc' },
       섭외: { accent: '#cbd5e1', bg: '#f8fafc' },
-      근태: { accent: '#e2e8f0', bg: '#fafafa' },
+      근태: { accent: '#cbd5e1', bg: '#f8fafc' },
     };
 
     const ARTIST_KR_NAMES = {
@@ -2592,11 +2602,13 @@
       if (!quickSel || !quickSel.value) return;
       const schId = quickSel.dataset.quickAssign;
       const mgr = quickSel.value;
+      const targetSch = state.schedules.find((s) => s.id === schId);
+      const schLabel = targetSch ? `${targetSch.date} ${getDisplayTitle(targetSch)}` : schId;
       await updateDoc(doc(db, 'schedules', schId), {
         managers: [mgr],
         updatedAt: serverTimestamp(),
       });
-      await writeLog('빠른 배정', `일정(${schId}) → ${mgr}`);
+      await writeLog('빠른 배정', `${schLabel} (담당: ${mgr})`);
     });
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
