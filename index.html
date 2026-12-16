@@ -444,6 +444,24 @@
     .dept-chip.dept-anr { background: #fffbeb; color: #92400e; border-color: #fde68a; }
     .dept-chip.dept-anr .dept-tag { color: #d97706; }
 
+    /* 부서 칩 호버 툴팁 */
+    .floating-tooltip {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-line;
+      max-width: 280px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.12s ease;
+    }
+
     /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
     .table-wrap { overflow-x: auto; }
     table {
@@ -1671,6 +1689,19 @@
 
     const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀']);
 
+    const VEHICLE_LIST = [
+      '246호 1384',
+      '232호 3531',
+      '189호 9294',
+      '223루 6778',
+      '284로 7586',
+      '131조 2713',
+      '58라 0632',
+      '50가 9643',
+      '82두 4641',
+      '33모 0312',
+    ];
+
     function getUserPrefDocRef(email) {
       const safeEmail = String(email || 'guest').toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
       return doc(db, 'user_prefs', safeEmail);
@@ -2134,15 +2165,19 @@
           const deptData = s.assignments[dept.key];
           if (!deptData) continue;
           const names = new Set();
+          const tipLines = [];
           for (const task of dept.tasks) {
             const td = deptData[task.key];
-            if (td && !td.none && Array.isArray(td.members)) {
+            if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
               for (const m of td.members) names.add(m);
+              const vText = td.vehicle ? ` · ${td.vehicle}` : '';
+              tipLines.push(`${task.label}: ${td.members.join(', ')}${vText}`);
             }
           }
           if (names.size > 0) {
+            const tipAttr = tipLines.length > 0 ? ` data-dept-tip="${esc(tipLines.join('\n'))}"` : '';
             chips.push(
-              `<span class="dept-chip dept-${dept.key}"><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${esc(Array.from(names).join(', '))}</span></span>`
+              `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${esc(Array.from(names).join(', '))}</span></span>`
             );
           }
         }
@@ -2681,7 +2716,12 @@
                 ${
                   task.vehicle
                     ? `<div class="task-vehicle-wrap ${hasSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
-                        <input type="text" class="input task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" value="${esc(hasSelected ? vehicleVal : '')}" placeholder="차량번호 입력 (예: 12가 3456 / 카니발 1호)" ${canModifyManagers ? '' : 'disabled'} />
+                        <select class="select task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
+                          <option value="">차량 선택 (없음)</option>
+                          ${(vehicleVal && !VEHICLE_LIST.includes(vehicleVal) ? [vehicleVal, ...VEHICLE_LIST] : VEHICLE_LIST)
+                            .map((v) => `<option value="${esc(v)}" ${hasSelected && vehicleVal === v ? 'selected' : ''}>${esc(v)}</option>`)
+                            .join('')}
+                        </select>
                       </div>`
                     : ''
                 }
@@ -3244,6 +3284,34 @@
         updatedAt: serverTimestamp(),
       });
       await writeLog('빠른 배정', `${schLabel} (담당자: ${mgr})`);
+    });
+
+    // PC 부서 칩 호버 툴팁
+    const floatingTip = document.createElement('div');
+    floatingTip.className = 'floating-tooltip hidden';
+    document.body.appendChild(floatingTip);
+
+    document.addEventListener('mouseover', (e) => {
+      if (window.matchMedia('(hover: none)').matches) return;
+      const chip = e.target.closest('[data-dept-tip]');
+      if (!chip) return;
+      floatingTip.textContent = chip.dataset.deptTip;
+      floatingTip.classList.remove('hidden');
+      const rect = chip.getBoundingClientRect();
+      const tipRect = floatingTip.getBoundingClientRect();
+      const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+      const left = Math.min(
+        Math.max(8, rect.right - tipRect.width),
+        window.innerWidth - tipRect.width - 8
+      );
+      floatingTip.style.top = `${top}px`;
+      floatingTip.style.left = `${left}px`;
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest('[data-dept-tip]')) {
+        floatingTip.classList.add('hidden');
+      }
     });
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
