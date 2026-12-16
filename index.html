@@ -840,80 +840,86 @@
 
     /* 부서별 업무 배정 UI */
     .dept-tabs {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       background: #f1f5f9;
       padding: 4px;
-      border-radius: 10px;
-      overflow-x: auto;
+      border-radius: 11px;
     }
     .dept-tab-btn {
-      flex: 1;
-      min-height: 32px;
-      padding: 4px 8px;
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 2px;
       border: none;
-      border-radius: 7px;
+      border-radius: 8px;
       background: transparent;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
     }
     .dept-tab-btn.active {
       background: #ffffff;
       color: var(--primary);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
     }
     .dept-tab-btn .dept-dot {
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: var(--primary);
-      margin-left: 4px;
+      margin-left: 3px;
       vertical-align: middle;
     }
     .dept-panel {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .task-card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: #f8fafc;
-    }
-    .task-card.is-none {
-      opacity: 0.6;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .task-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
     .task-title {
       font-size: 12.5px;
       font-weight: 800;
-      color: var(--text);
+      color: #334155;
+      letter-spacing: -0.01em;
     }
-    .task-none-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
+    .mgr-pill.toggle-pill.is-none-pill:has(input:checked) {
+      background: #475569;
+      border-color: #475569;
+      color: #ffffff;
+    }
+    .task-vehicle-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
     }
     .task-vehicle-input {
-      margin-top: 8px;
-      min-height: 34px !important;
-      font-size: 12.5px !important;
-      padding: 4px 10px !important;
+      min-height: 36px !important;
+      font-size: 13px !important;
+      padding: 6px 10px !important;
+      background: #f8fafc !important;
+    }
+    .task-vehicle-input:focus {
+      background: #ffffff !important;
+      outline: none;
+      border-color: var(--primary);
     }
 
     /* 모바일 하단 탭 & FAB */
@@ -1550,11 +1556,11 @@
       },
       {
         key: 'creative',
-        label: '크리에이트',
+        label: '크리에이티브',
         tasks: [
           { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
-          { key: 'video', label: '촬영', multiple: true, vehicle: false, external: '외부팀' },
-          { key: 'photo', label: '사진', multiple: true, vehicle: false, external: '외부팀' },
+          { key: 'video', label: '촬영', multiple: true, vehicle: true, external: '외부팀' },
+          { key: 'photo', label: '사진', multiple: true, vehicle: true, external: '외부팀' },
         ],
       },
       {
@@ -2526,35 +2532,41 @@
             const inputType = task.multiple ? 'checkbox' : 'radio';
             const inputName = `assign_${dept.key}_${task.key}`;
 
+            const hasSelected = !isNone && selected.size > 0;
+            const nonePillHtml = `
+              <label class="mgr-pill toggle-pill is-none-pill">
+                <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                <span class="toggle-dot"></span>
+                <span>없음</span>
+              </label>
+            `;
+
             const pillsHtml =
-              options.length === 0
-                ? '<span style="font-size:12px;color:var(--muted);">등록된 직원이 없습니다.</span>'
-                : options
-                    .map((opt) => {
-                      const isExt = opt === task.external;
-                      return `
-                        <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
-                          <input type="${inputType}" name="${inputName}" data-dept="${dept.key}" data-task="${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${!canModifyManagers || isNone ? 'disabled' : ''} />
-                          <span class="toggle-dot"></span>
-                          <span>${esc(opt)}</span>
-                        </label>
-                      `;
-                    })
-                    .join('');
+              nonePillHtml +
+              options
+                .map((opt) => {
+                  const isExt = opt === task.external;
+                  return `
+                    <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
+                      <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                      <span class="toggle-dot"></span>
+                      <span>${esc(opt)}</span>
+                    </label>
+                  `;
+                })
+                .join('');
 
             return `
-              <div class="task-card ${isNone ? 'is-none' : ''}" data-task-card="${dept.key}_${task.key}">
+              <div class="task-card" data-task-card="${dept.key}_${task.key}">
                 <div class="task-head">
-                  <span class="task-title">${task.label}${task.multiple ? '' : ' (1명)'}</span>
-                  <label class="task-none-label">
-                    <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
-                    없음
-                  </label>
+                  <span class="task-title">${task.label}</span>
                 </div>
                 <div class="mgr-check-grid">${pillsHtml}</div>
                 ${
                   task.vehicle
-                    ? `<input type="text" class="input task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" value="${esc(vehicleVal)}" placeholder="차량 입력 (예: 카니발 1호)" ${!canModifyManagers || isNone ? 'disabled' : ''} />`
+                    ? `<div class="task-vehicle-wrap ${hasSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
+                        <input type="text" class="input task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" value="${esc(hasSelected ? vehicleVal : '')}" placeholder="차량번호 입력 (예: 12가 3456 / 카니발 1호)" ${canModifyManagers ? '' : 'disabled'} />
+                      </div>`
                     : ''
                 }
               </div>
@@ -2875,7 +2887,7 @@
                   document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`)
                 ).map((el) => el.value);
             const vehicleEl = document.querySelector(`[data-task-vehicle="${cardKey}"]`);
-            const vehicle = isNone ? '' : (vehicleEl?.value.trim() || '');
+            const vehicle = isNone || checkedMembers.length === 0 ? '' : (vehicleEl?.value.trim() || '');
 
             assignments[dept.key][task.key] = {
               none: isNone,
@@ -3068,17 +3080,32 @@
       if (noneChk) {
         const cardKey = noneChk.dataset.taskNone;
         const card = document.querySelector(`[data-task-card="${cardKey}"]`);
-        const isNone = noneChk.checked;
-        if (card) {
-          card.classList.toggle('is-none', isNone);
-          card.querySelectorAll(`input[name="assign_${cardKey}"]`).forEach((inp) => {
-            if (isNone) inp.checked = false;
-            inp.disabled = isNone;
+        if (card && noneChk.checked) {
+          card.querySelectorAll(`input[data-task-member="${cardKey}"]`).forEach((inp) => {
+            inp.checked = false;
           });
+          const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
           const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
-          if (vInp) {
-            if (isNone) vInp.value = '';
-            vInp.disabled = isNone;
+          if (vWrap) vWrap.classList.add('hidden');
+          if (vInp) vInp.value = '';
+        }
+        return;
+      }
+
+      const memberInp = e.target.closest('[data-task-member]');
+      if (memberInp) {
+        const cardKey = memberInp.dataset.taskMember;
+        const card = document.querySelector(`[data-task-card="${cardKey}"]`);
+        if (card) {
+          const noneInput = card.querySelector(`[data-task-none="${cardKey}"]`);
+          const anyChecked = card.querySelectorAll(`input[data-task-member="${cardKey}"]:checked`).length > 0;
+          if (anyChecked && noneInput) noneInput.checked = false;
+
+          const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
+          const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
+          if (vWrap) {
+            vWrap.classList.toggle('hidden', !anyChecked);
+            if (!anyChecked && vInp) vInp.value = '';
           }
         }
         return;
