@@ -214,8 +214,90 @@
       flex-wrap: wrap;
       margin-bottom: 10px;
     }
-    .month-nav { display: flex; align-items: center; gap: 6px; }
-    .month-label { font-size: 16px; font-weight: 800; min-width: 105px; text-align: center; }
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .month-nav .nav-arrow {
+      width: 30px;
+      min-height: 30px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1;
+      border-radius: 7px;
+      transition: background-color 0.14s, color 0.14s;
+    }
+    .month-nav .nav-arrow:hover {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .month-label {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      min-width: 112px;
+      text-align: center;
+      letter-spacing: -0.02em;
+      padding: 0 4px;
+    }
+    .month-nav .nav-today {
+      min-height: 30px;
+      padding: 0 10px;
+      margin-left: 2px;
+      border: none;
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 7px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .month-nav .nav-today:hover {
+      background: #eff6ff;
+    }
+
+    /* 데스크톱 목록 일자별 구분 헤더 */
+    tr.date-divider-row td {
+      background: #f8fafc;
+      padding: 8px 14px;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+    }
+    tr.date-divider-row:first-child td {
+      border-top: none;
+    }
+    .date-divider-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .date-today-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .date-count-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
     .quick-chips {
       display: flex;
       align-items: center;
@@ -899,10 +981,11 @@
         <div class="panel">
           <div class="toolbar">
             <div class="month-nav">
-              <button id="btnPrevMonth" class="btn btn-sm">◀</button>
+              <div class="month-nav">
+              <button id="btnPrevMonth" class="btn nav-arrow" aria-label="이전">‹</button>
               <div id="monthLabel" class="month-label"></div>
-              <button id="btnNextMonth" class="btn btn-sm">▶</button>
-              <button id="btnThisMonth" class="btn btn-sm">오늘</button>
+              <button id="btnNextMonth" class="btn nav-arrow" aria-label="다음">›</button>
+              <button id="btnThisMonth" class="btn nav-today">오늘</button>
             </div>
             <div style="display:flex;gap:6px;">
               <button id="btnViewList" class="btn btn-sm btn-primary">목록</button>
@@ -948,7 +1031,7 @@
                 </colgroup>
                 <thead>
                   <tr>
-                    <th>날짜 / 시간</th>
+                    <th>시간</th>
                     <th>일정명 / 장소</th>
                     <th>담당 매니저</th>
                   </tr>
@@ -1753,15 +1836,12 @@
         const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
         const mm = pad2(d.getMonth() + 1);
         const dd = pad2(d.getDate());
-        const isToday = state.listBaseDate === todayStr;
         $('monthLabel').textContent = `${mm}.${dd} (${dow}) ~`;
-        $('btnPrevMonth').textContent = isToday ? '◀ 어제' : '◀ 전날';
-        $('btnNextMonth').textContent = isToday ? '내일 ▶' : '다음날 ▶';
       } else {
         $('monthLabel').textContent = `${state.year}년 ${state.month}월`;
-        $('btnPrevMonth').textContent = '◀';
-        $('btnNextMonth').textContent = '▶';
       }
+      $('btnPrevMonth').textContent = '‹';
+      $('btnNextMonth').textContent = '›';
 
       const visible = getVisibleSchedules();
       const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
@@ -1850,10 +1930,38 @@
         return;
       }
 
+      const grouped = new Map();
+      for (const s of items) {
+        if (!grouped.has(s.date)) grouped.set(s.date, []);
+        grouped.get(s.date).push(s);
+      }
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const todayStr = getTodayKstStr();
+
       if (!isMobile) {
         mList.innerHTML = '';
-        tbody.innerHTML = items
-          .map((s) => {
+        const rows = [];
+        for (const [dateStr, group] of grouped.entries()) {
+          const d = new Date(`${dateStr}T00:00:00+09:00`);
+          const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
+          const dow = dowIdx >= 0 ? `(${dowNames[dowIdx]})` : '';
+          const dowColor = dowIdx === 0 ? 'color:var(--danger);' : dowIdx === 6 ? 'color:var(--primary);' : '';
+          const [, mStr, dStr] = dateStr.split('-');
+          const isToday = dateStr === todayStr;
+
+          rows.push(`
+            <tr class="date-divider-row" data-row-date="${esc(dateStr)}">
+              <td colspan="3">
+                <div class="date-divider-inner">
+                  <span style="${dowColor}">${Number(mStr)}월 ${Number(dStr)}일 ${dow}</span>
+                  ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+                  <span class="date-count-text">${group.length}건</span>
+                </div>
+              </td>
+            </tr>
+          `);
+
+          for (const s of group) {
             const displayTitle = getDisplayTitle(s);
             const theme = getArtistTheme(s);
             const conf = conflicts.get(s.id);
@@ -1861,11 +1969,10 @@
               ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
               : '';
 
-            return `
-              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-row-date="${esc(s.date)}" data-open-schedule="${esc(s.id)}">
-                <td style="white-space:nowrap;">
-                  <strong>${esc(s.date)}</strong><br/>
-                  <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
+            rows.push(`
+              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+                <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
+                  ${esc(timeLabel(s))}
                 </td>
                 <td>
                   <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
@@ -1873,20 +1980,14 @@
                 </td>
                 <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
               </tr>
-            `;
-          })
-          .join('');
+            `);
+          }
+        }
+        tbody.innerHTML = rows.join('');
         return;
       }
 
       tbody.innerHTML = '';
-      const grouped = new Map();
-      for (const s of items) {
-        if (!grouped.has(s.date)) grouped.set(s.date, []);
-        grouped.get(s.date).push(s);
-      }
-
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
       const parts = [];
       for (const [dateStr, group] of grouped.entries()) {
         const d = new Date(`${dateStr}T00:00:00+09:00`);
