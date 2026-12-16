@@ -833,6 +833,88 @@
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .mgr-pill.toggle-pill.is-external:has(input:checked) {
+      background: #0f766e;
+      border-color: #0f766e;
+    }
+
+    /* 부서별 업무 배정 UI */
+    .dept-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    .dept-tab-btn {
+      flex: 1;
+      min-height: 32px;
+      padding: 4px 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .dept-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .dept-tab-btn .dept-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .dept-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .task-card.is-none {
+      opacity: 0.6;
+    }
+    .task-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .task-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .task-none-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .task-vehicle-input {
+      margin-top: 8px;
+      min-height: 34px !important;
+      font-size: 12.5px !important;
+      padding: 4px 10px !important;
+    }
 
     /* 모바일 하단 탭 & FAB */
     .mobile-nav {
@@ -1455,6 +1537,46 @@
       'hideInfoOnly',
     ];
 
+    const DEPT_TASKS = [
+      {
+        key: 'management',
+        label: '매니지먼트',
+        tasks: [
+          { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
+          { key: 'field', label: '현장', multiple: true, vehicle: true, external: null },
+          { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null },
+          { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부 스타일리스트' },
+        ],
+      },
+      {
+        key: 'creative',
+        label: '크리에이트',
+        tasks: [
+          { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
+          { key: 'video', label: '촬영', multiple: true, vehicle: false, external: '외부팀' },
+          { key: 'photo', label: '사진', multiple: true, vehicle: false, external: '외부팀' },
+        ],
+      },
+      {
+        key: 'marketing',
+        label: '마케팅',
+        tasks: [
+          { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
+          { key: 'field', label: '현장', multiple: true, vehicle: false, external: null },
+        ],
+      },
+      {
+        key: 'anr',
+        label: 'A&R',
+        tasks: [
+          { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
+          { key: 'md', label: 'MD판매', multiple: true, vehicle: false, external: null },
+        ],
+      },
+    ];
+
+    const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀']);
+
     function getUserPrefDocRef(email) {
       const safeEmail = String(email || 'guest').toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
       return doc(db, 'user_prefs', safeEmail);
@@ -1678,6 +1800,7 @@
             location: data.location || '',
             memo: data.memo || '',
             managers: Array.isArray(data.managers) ? data.managers : [],
+            assignments: data.assignments || null,
             status: data.status || 'confirmed',
             daouDeleted: Boolean(data.daouDeleted),
           };
@@ -2362,28 +2485,87 @@
       }
     }
 
-    function renderModalManagerBox(infoOnly, assignedSet, canModifyManagers) {
+    function renderModalManagerBox(infoOnly, item, canModifyManagers) {
+      const box = $('schManagersBox');
       if (infoOnly) {
-        $('schManagersBox').innerHTML =
+        box.innerHTML =
           '<span style="font-size:12.5px;color:var(--muted);">담당자 배정이 필요 없는 정보 확인용 일정입니다.</span>';
         return;
       }
 
       const managers = getManagerNames();
-      $('schManagersBox').innerHTML =
-        managers.length === 0
-          ? '<span style="font-size:12.5px;color:var(--muted);">인원·권한 관리 탭에서 직원을 먼저 추가하세요.</span>'
-          : managers
-              .map(
-                (m) => `
-                <label class="mgr-pill toggle-pill">
-                  <input type="checkbox" name="schManager" value="${esc(m)}" ${assignedSet.has(m) ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
-                  <span class="toggle-dot"></span>
-                  <span>${esc(m)}</span>
-                </label>
-              `
-              )
-              .join('');
+      const saved = item?.assignments || {};
+      const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
+
+      const tabsHtml = DEPT_TASKS.map((dept, idx) => {
+        const deptData = saved[dept.key] || {};
+        const hasAny =
+          (dept.key === 'management' && legacyManagers.length > 0) ||
+          dept.tasks.some((t) => {
+            const td = deptData[t.key];
+            return td && !td.none && ((td.members && td.members.length > 0) || td.vehicle);
+          });
+        return `<button type="button" class="dept-tab-btn ${idx === 0 ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${hasAny ? '<span class="dept-dot"></span>' : ''}</button>`;
+      }).join('');
+
+      const panelsHtml = DEPT_TASKS.map((dept, idx) => {
+        const deptData = saved[dept.key] || {};
+        const tasksHtml = dept.tasks
+          .map((task) => {
+            const td = deptData[task.key] || {};
+            const isNone = Boolean(td.none);
+            const selected = new Set(
+              Array.isArray(td.members)
+                ? td.members
+                : dept.key === 'management' && task.key === 'field'
+                  ? legacyManagers
+                  : []
+            );
+            const vehicleVal = td.vehicle || '';
+            const options = [...managers, ...(task.external ? [task.external] : [])];
+            const inputType = task.multiple ? 'checkbox' : 'radio';
+            const inputName = `assign_${dept.key}_${task.key}`;
+
+            const pillsHtml =
+              options.length === 0
+                ? '<span style="font-size:12px;color:var(--muted);">등록된 직원이 없습니다.</span>'
+                : options
+                    .map((opt) => {
+                      const isExt = opt === task.external;
+                      return `
+                        <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
+                          <input type="${inputType}" name="${inputName}" data-dept="${dept.key}" data-task="${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${!canModifyManagers || isNone ? 'disabled' : ''} />
+                          <span class="toggle-dot"></span>
+                          <span>${esc(opt)}</span>
+                        </label>
+                      `;
+                    })
+                    .join('');
+
+            return `
+              <div class="task-card ${isNone ? 'is-none' : ''}" data-task-card="${dept.key}_${task.key}">
+                <div class="task-head">
+                  <span class="task-title">${task.label}${task.multiple ? '' : ' (1명)'}</span>
+                  <label class="task-none-label">
+                    <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                    없음
+                  </label>
+                </div>
+                <div class="mgr-check-grid">${pillsHtml}</div>
+                ${
+                  task.vehicle
+                    ? `<input type="text" class="input task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" value="${esc(vehicleVal)}" placeholder="차량 입력 (예: 카니발 1호)" ${!canModifyManagers || isNone ? 'disabled' : ''} />`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+
+        return `<div class="dept-panel ${idx === 0 ? '' : 'hidden'}" data-dept-panel="${dept.key}">${tasksHtml}</div>`;
+      }).join('');
+
+      box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
@@ -2423,13 +2605,14 @@
         notice.classList.add('hidden');
       }
 
-      const assigned = new Set(item?.managers || []);
-      renderModalManagerBox(infoOnly, assigned, canModifyManagers);
+      renderModalManagerBox(infoOnly, item, canModifyManagers);
 
+      const isDaou = item?.source === 'daouoffice';
       $('schTitle').disabled = !isNew;
-      ['schDate', 'schStart', 'schEnd', 'schLocation', 'schMemo'].forEach((id) => {
-        $(id).disabled = !canModifyFields;
+      ['schDate', 'schStart', 'schEnd', 'schLocation'].forEach((id) => {
+        $(id).disabled = isDaou || !canModifyFields;
       });
+      $('schMemo').disabled = !canModifyFields;
 
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
@@ -2604,7 +2787,19 @@
       if (state.subscribedYear !== state.year) subscribeSchedulesForYear(state.year);
       else renderSchedulesTab();
     });
-    $('btnToggleFilters').addEventListener('click', () => $('filtersBox').classList.toggle('hidden'));
+    $('btnToggleFilters').addEventListener('click', () => {
+      const box = $('filtersBox');
+      const isClosing = !box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      if (isClosing && (state.filters.artist || state.filters.manager || state.filters.search)) {
+        state.filters.artist = '';
+        state.filters.manager = '';
+        state.filters.search = '';
+        $('filterSearch').value = '';
+        populateFilterOptions();
+        renderSchedulesTab();
+      }
+    });
 
     $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; saveUserChipFilters(); renderSchedulesTab(); });
     $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; saveUserChipFilters(); renderSchedulesTab(); });
@@ -2664,9 +2859,38 @@
       const id = $('schId').value;
       const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
       const artistVal = existingItem?.artist || state.filters.artist || '기타';
-      const managers = isInfoOnly(existingItem)
-        ? []
-        : Array.from(document.querySelectorAll('input[name="schManager"]:checked')).map((el) => el.value);
+      const assignments = {};
+      const managerSet = new Set();
+
+      if (!isInfoOnly(existingItem)) {
+        for (const dept of DEPT_TASKS) {
+          assignments[dept.key] = {};
+          for (const task of dept.tasks) {
+            const cardKey = `${dept.key}_${task.key}`;
+            const noneEl = document.querySelector(`[data-task-none="${cardKey}"]`);
+            const isNone = Boolean(noneEl?.checked);
+            const checkedMembers = isNone
+              ? []
+              : Array.from(
+                  document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`)
+                ).map((el) => el.value);
+            const vehicleEl = document.querySelector(`[data-task-vehicle="${cardKey}"]`);
+            const vehicle = isNone ? '' : (vehicleEl?.value.trim() || '');
+
+            assignments[dept.key][task.key] = {
+              none: isNone,
+              members: checkedMembers,
+              ...(task.vehicle ? { vehicle } : {}),
+            };
+
+            for (const m of checkedMembers) {
+              if (!EXTERNAL_LABELS.has(m)) managerSet.add(m);
+            }
+          }
+        }
+      }
+
+      const managers = Array.from(managerSet);
       const user = getEffectiveUser();
 
       const payload = {
@@ -2679,6 +2903,7 @@
         status: existingItem?.status || 'confirmed',
         memo: $('schMemo').value.trim(),
         managers,
+        assignments,
         updatedAt: serverTimestamp(),
       };
 
@@ -2691,7 +2916,9 @@
         });
         await writeLog('일정 등록', `${payload.date} ${payload.title}`);
       } else {
-        const updateData = user?.canEdit ? payload : { managers, updatedAt: serverTimestamp() };
+        const updateData = user?.canEdit
+          ? payload
+          : { managers, assignments, updatedAt: serverTimestamp() };
         await updateDoc(doc(db, 'schedules', id), updateData);
         await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
       }
@@ -2822,6 +3049,14 @@
         return;
       }
 
+      const deptTabBtn = e.target.closest('[data-dept-tab]');
+      if (deptTabBtn) {
+        const key = deptTabBtn.dataset.deptTab;
+        document.querySelectorAll('[data-dept-tab]').forEach((b) => b.classList.toggle('active', b.dataset.deptTab === key));
+        document.querySelectorAll('[data-dept-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.deptPanel !== key));
+        return;
+      }
+
       const editStaff = e.target.closest('[data-edit-staff]');
       if (editStaff) {
         openStaffModal(editStaff.dataset.editStaff);
@@ -2829,6 +3064,26 @@
     });
 
     document.addEventListener('change', async (e) => {
+      const noneChk = e.target.closest('[data-task-none]');
+      if (noneChk) {
+        const cardKey = noneChk.dataset.taskNone;
+        const card = document.querySelector(`[data-task-card="${cardKey}"]`);
+        const isNone = noneChk.checked;
+        if (card) {
+          card.classList.toggle('is-none', isNone);
+          card.querySelectorAll(`input[name="assign_${cardKey}"]`).forEach((inp) => {
+            if (isNone) inp.checked = false;
+            inp.disabled = isNone;
+          });
+          const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
+          if (vInp) {
+            if (isNone) vInp.value = '';
+            vInp.disabled = isNone;
+          }
+        }
+        return;
+      }
+
       const quickSel = e.target.closest('[data-quick-assign]');
       if (!quickSel || !quickSel.value) return;
       const schId = quickSel.dataset.quickAssign;
