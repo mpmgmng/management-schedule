@@ -1009,7 +1009,7 @@
               <select id="filterArtist" class="select"></select>
             </div>
             <div class="filter-item">
-              <label for="filterManager">담당</label>
+              <label for="filterManager">담당자</label>
               <select id="filterManager" class="select"></select>
             </div>
             <div class="filter-item">
@@ -1034,7 +1034,7 @@
                   <tr>
                     <th>시간</th>
                     <th>일정명 / 장소</th>
-                    <th>담당</th>
+                    <th>담당자</th>
                   </tr>
                 </thead>
                 <tbody id="scheduleTableBody"></tbody>
@@ -1149,7 +1149,7 @@
               <input id="schLocation" class="input" />
             </div>
             <div class="field" id="schManagersField">
-              <label>담당 배정</label>
+              <label>담당자 배정</label>
               <div id="schManagersBox" class="mgr-check-grid"></div>
             </div>
           </div>
@@ -1824,7 +1824,7 @@
         artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
 
       $('filterManager').innerHTML =
-        '<option value="">전체 담당</option>' +
+        '<option value="">전체 담당자</option>' +
         managers.map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`).join('');
     }
 
@@ -2303,7 +2303,7 @@
               <span class="badge badge-artist">${esc(s.role)}</span>
             </div>
             <div style="font-size:12px;color:var(--muted);margin-top:8px;">
-              조회: ${s.viewScope === 'all' ? '전체' : s.viewScope === 'assignedArtists' ? `담당(${(s.artists || []).join(',')})` : '본인 배정'}
+              조회: ${s.viewScope === 'all' ? '전체' : s.viewScope === 'assignedArtists' ? `담당자(${(s.artists || []).join(',')})` : '본인 배정'}
             </div>
             ${isAdmin ? `<button type="button" class="btn btn-sm" style="margin-top:10px;" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
           </div>
@@ -2365,7 +2365,7 @@
     function renderModalManagerBox(infoOnly, assignedSet, canModifyManagers) {
       if (infoOnly) {
         $('schManagersBox').innerHTML =
-          '<span style="font-size:12.5px;color:var(--muted);">담당 배정이 필요 없는 정보 확인용 일정입니다.</span>';
+          '<span style="font-size:12.5px;color:var(--muted);">담당자 배정이 필요 없는 정보 확인용 일정입니다.</span>';
         return;
       }
 
@@ -2417,7 +2417,7 @@
         } else if (infoOnly) {
           notice.textContent = `다우오피스(${artistLabel})에서 동기화된 정보 확인용 일정입니다.`;
         } else {
-          notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당 배정 내역은 다음 동기화에서도 유지.`;
+          notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당자 배정 내역은 다음 동기화에서도 유지.`;
         }
       } else {
         notice.classList.add('hidden');
@@ -2693,7 +2693,7 @@
       } else {
         const updateData = user?.canEdit ? payload : { managers, updatedAt: serverTimestamp() };
         await updateDoc(doc(db, 'schedules', id), updateData);
-        await writeLog('일정 수정/배정', `${payload.title} (담당: ${managers.join(', ') || '미배정'})`);
+        await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
       }
       closeModal('scheduleModal');
     });
@@ -2746,7 +2746,7 @@
     $('btnExportCsv').addEventListener('click', () => {
       const ym = ymKey(state.year, state.month);
       const rows = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
-      const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당매니저', '출처', '메모'];
+      const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당자', '출처', '메모'];
       const lines = [header.join(',')].concat(
         rows.map((s) => {
           const mgrText = (s.managers || []).length > 0 ? s.managers.join('/') : isInfoOnly(s) ? '배정불필요' : '';
@@ -2839,7 +2839,7 @@
         managers: [mgr],
         updatedAt: serverTimestamp(),
       });
-      await writeLog('빠른 배정', `${schLabel} (담당: ${mgr})`);
+      await writeLog('빠른 배정', `${schLabel} (담당자: ${mgr})`);
     });
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
