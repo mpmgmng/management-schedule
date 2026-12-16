@@ -139,12 +139,63 @@
     }
     .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .user-chip {
-      font-size: 12.5px; color: var(--text); background: var(--bg);
-      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
-      font-weight: 600; cursor: pointer; transition: background-color 0.14s, border-color 0.14s;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 11px 0 8px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
     }
     .user-chip:hover {
-      background: #e2e8f0; border-color: #cbd5e1;
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .uc-team {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .uc-team.team-management { background: #eff6ff; color: #1d4ed8; }
+    .uc-team.team-creative { background: #f5f3ff; color: #6d28d9; }
+    .uc-team.team-marketing { background: #ecfdf5; color: #047857; }
+    .uc-team.team-anr { background: #fffbeb; color: #b45309; }
+    .uc-name {
+      color: #0f172a;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .uc-role-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .uc-role-badge.role-admin {
+      background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+      color: #f8fafc;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    }
+    .uc-role-badge.role-leader {
+      background: #2563eb;
+      color: #ffffff;
     }
 
     /* 관리자 권한 미리보기 바 */
@@ -1511,13 +1562,27 @@
           <label for="stfEmail">이메일 (Firebase 로그인 계정과 동일)</label>
           <input id="stfEmail" class="input" type="email" required placeholder="kim@company.com" />
         </div>
-        <div class="field">
-          <label for="stfRole">역할 프리셋</label>
-          <select id="stfRole" class="select">
-            <option value="admin">관리자 (전체 권한)</option>
-            <option value="manager">매니저 (조회·수정·배정)</option>
-            <option value="viewer">열람 전용 (본인 배정 일정)</option>
-          </select>
+        <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:8px;">
+          <div class="field">
+            <label for="stfTeam">소속 팀</label>
+            <select id="stfTeam" class="select">
+              <option value="none">소속 없음</option>
+              <option value="management">매니지먼트</option>
+              <option value="creative">크리에이티브</option>
+              <option value="marketing">마케팅</option>
+              <option value="anr">A&R</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stfRole">권한 등급</label>
+            <select id="stfRole" class="select">
+              <option value="admin">총괄 관리자 (ADMIN)</option>
+              <option value="subadmin">부 관리자 (ADMIN)</option>
+              <option value="lead">팀장 (LEADER · 소속 팀 배정)</option>
+              <option value="member">팀원 (전체 조회 · 본인 메모 수정)</option>
+              <option value="viewer">열람자 (본인 배정 열람만)</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="stfViewScope">일정 조회 범위</label>
@@ -1759,6 +1824,26 @@
         : { accent: '#60a5fa', bg: '#f3f8ff' };
     }
 
+    const TEAM_META = {
+      management: { label: '매니지먼트', cls: 'team-management' },
+      creative: { label: '크리에이티브', cls: 'team-creative' },
+      marketing: { label: '마케팅', cls: 'team-marketing' },
+      anr: { label: 'A&R', cls: 'team-anr' },
+    };
+
+    const ROLE_LABELS = {
+      admin: 'ADMIN (총괄)',
+      subadmin: 'ADMIN (부관리자)',
+      lead: 'LEADER',
+      member: '팀원',
+      viewer: '열람자',
+      manager: 'LEADER',
+    };
+
+    function isAdminRole(role) {
+      return role === 'admin' || role === 'subadmin';
+    }
+
     const ROLE_PRESETS = {
       admin: {
         viewScope: 'all',
@@ -1769,13 +1854,31 @@
         canStats: true,
         canExport: true,
       },
-      manager: {
+      subadmin: {
         viewScope: 'all',
         canCreate: true,
         canEdit: true,
         canAssign: true,
+        canDelete: true,
+        canStats: true,
+        canExport: true,
+      },
+      lead: {
+        viewScope: 'all',
+        canCreate: false,
+        canEdit: false,
+        canAssign: true,
         canDelete: false,
         canStats: true,
+        canExport: false,
+      },
+      member: {
+        viewScope: 'all',
+        canCreate: false,
+        canEdit: false,
+        canAssign: false,
+        canDelete: false,
+        canStats: false,
         canExport: false,
       },
       viewer: {
@@ -1964,7 +2067,7 @@
     function getEffectiveUser() {
       const real = getRealStaffProfile();
       if (!real) return null;
-      if (real.role === 'admin' && state.impersonateEmail) {
+      if (isAdminRole(real.role) && state.impersonateEmail) {
         const target = state.staffList.find(
           (s) => (s.email || '').toLowerCase() === state.impersonateEmail.toLowerCase()
         );
@@ -2202,7 +2305,6 @@
       if (user?.email) {
         state.baseUnsubs.push(
           onSnapshot(getUserPrefDocRef(user.email), (snap) => {
-            state.secondaryEmail = snap.exists() ? snap.data()?.secondaryEmail || '' : '';
             const saved = snap.exists() ? snap.data()?.chipFilters || {} : {};
             let changed = false;
             for (const key of CHIP_FILTER_KEYS) {
@@ -2244,11 +2346,11 @@
 
     function updateImpersonateOptions() {
       const real = getRealStaffProfile();
-      if (!real || real.role !== 'admin') return;
+      if (!real || !isAdminRole(real.role)) return;
       const sel = $('impersonateSelect');
       const opts = ['<option value="">본인 계정(관리자)</option>'].concat(
         state.staffList
-          .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase())
+          .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
           .map(
             (s) =>
               `<option value="${esc(s.email)}" ${state.impersonateEmail === s.email ? 'selected' : ''}>${esc(s.name)} (${esc(s.role)}) 시점으로 보기</option>`
@@ -2262,16 +2364,23 @@
       const real = getRealStaffProfile();
       if (!user || !real) return;
 
-      $('currentUserChip').textContent = `${user.name} (${user.role === 'admin' ? '관리자' : user.role === 'manager' ? '매니저' : '열람'})`;
+      const teamInfo = TEAM_META[user.team] || null;
+      const teamHtml = teamInfo ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>` : '';
+      const roleBadgeHtml = isAdminRole(user.role)
+        ? '<span class="uc-role-badge role-admin">ADMIN</span>'
+        : user.role === 'lead' || user.role === 'manager'
+          ? '<span class="uc-role-badge role-leader">LEADER</span>'
+          : '';
+      $('currentUserChip').innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
-      $('impersonateBar').classList.toggle('hidden', real.role !== 'admin');
+      $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
 
       const tabAllowed = {
         schedules: true,
         managers: Boolean(user.canStats || user.canAssign),
         artists: Boolean(user.canStats),
-        settings: user.role === 'admin' || Boolean(user.canExport),
+        settings: isAdminRole(user.role) || Boolean(user.canExport),
       };
 
       if (!tabAllowed[state.activeTab]) state.activeTab = 'schedules';
@@ -2714,7 +2823,7 @@
           .join('')}</div>`;
       }
 
-      const isAdmin = user?.role === 'admin';
+      const isAdmin = isAdminRole(user?.role);
       $('managerBalancePanel').classList.toggle('hidden', !isAdmin);
       if (!isAdmin) return;
 
@@ -2802,29 +2911,32 @@
 
     function renderSettingsTab() {
       const user = getEffectiveUser();
-      const isAdmin = user?.role === 'admin';
+      const isAdmin = isAdminRole(user?.role);
       $('btnAddStaff').classList.toggle('hidden', !isAdmin);
       $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
       $('btnExportJson').classList.toggle('hidden', !user?.canExport);
 
       $('staffList').innerHTML = state.staffList
-        .map(
-          (s) => `
-          <div class="stat-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <div>
-                <strong>${esc(s.name)}</strong>
-                <div style="font-size:12px;color:var(--muted);">${esc(s.email)}</div>
+        .map((s) => {
+          const teamLabel = TEAM_META[s.team]?.label || '소속 없음';
+          const roleLabel = ROLE_LABELS[s.role] || s.role;
+          const canEditThis = user?.role === 'admin' || (user?.role === 'subadmin' && s.role !== 'admin');
+          return `
+            <div class="stat-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div>
+                  <strong>${esc(s.name)}</strong>
+                  <div style="font-size:12px;color:var(--muted);">${esc(s.email)}</div>
+                </div>
+                <span class="badge badge-artist">${esc(roleLabel)}</span>
               </div>
-              <span class="badge badge-artist">${esc(s.role)}</span>
+              <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+                소속: ${esc(teamLabel)} · 조회: ${s.viewScope === 'all' ? '전체' : s.viewScope === 'assignedArtists' ? `담당자(${(s.artists || []).join(',')})` : '본인 배정'}
+              </div>
+              ${canEditThis ? `<button type="button" class="btn btn-sm" style="margin-top:10px;" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
             </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
-              조회: ${s.viewScope === 'all' ? '전체' : s.viewScope === 'assignedArtists' ? `담당자(${(s.artists || []).join(',')})` : '본인 배정'}
-            </div>
-            ${isAdmin ? `<button type="button" class="btn btn-sm" style="margin-top:10px;" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
-          </div>
-        `
-        )
+          `;
+        })
         .join('');
     }
 
@@ -2886,11 +2998,16 @@
         return;
       }
 
+      const user = getEffectiveUser();
+      const isTeamLeadOnly = (user?.role === 'lead' || user?.role === 'manager') && !isAdminRole(user?.role);
+      const defaultDeptKey =
+        isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
+
       const managers = getManagerNames();
       const saved = item?.assignments || {};
       const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
 
-      const tabsHtml = DEPT_TASKS.map((dept, idx) => {
+      const tabsHtml = DEPT_TASKS.map((dept) => {
         const deptData = saved[dept.key] || {};
         const hasAny =
           (dept.key === 'management' && legacyManagers.length > 0) ||
@@ -2898,11 +3015,13 @@
             const td = deptData[t.key];
             return td && !td.none && ((td.members && td.members.length > 0) || td.vehicle);
           });
-        return `<button type="button" class="dept-tab-btn ${idx === 0 ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${hasAny ? '<span class="dept-dot"></span>' : ''}</button>`;
+        return `<button type="button" class="dept-tab-btn ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${hasAny ? '<span class="dept-dot"></span>' : ''}</button>`;
       }).join('');
 
-      const panelsHtml = DEPT_TASKS.map((dept, idx) => {
+      const panelsHtml = DEPT_TASKS.map((dept) => {
         const deptData = saved[dept.key] || {};
+        const canModifyThisDept =
+          canModifyManagers && (!isTeamLeadOnly || dept.key === user.team);
         const tasksHtml = dept.tasks
           .map((task) => {
             const td = deptData[task.key] || {};
@@ -2923,7 +3042,7 @@
               !isNone && Array.from(selected).some((m) => !EXTERNAL_LABELS.has(m));
             const nonePillHtml = `
               <label class="mgr-pill toggle-pill is-none-pill">
-                <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
                 <span class="toggle-dot"></span>
                 <span>없음</span>
               </label>
@@ -2935,7 +3054,7 @@
                   const isExt = opt === task.external;
                   return `
                     <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
-                      <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
+                      <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
                       <span class="toggle-dot"></span>
                       <span>${esc(opt)}</span>
                     </label>
@@ -2959,7 +3078,7 @@
                             <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
                               <div class="vehicle-dropdown" data-vehicle-dropdown="${dept.key}_${task.key}">
                                 <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
-                                <button type="button" class="vehicle-trigger ${curV ? '' : 'is-empty'}" data-vehicle-trigger="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
+                                <button type="button" class="vehicle-trigger ${curV ? '' : 'is-empty'}" data-vehicle-trigger="${dept.key}_${task.key}" ${canModifyThisDept ? '' : 'disabled'}>
                                   <span data-vehicle-label>${curV ? esc(curV) : '차량 선택 (없음)'}</span>
                                   <span class="v-caret">▾</span>
                                 </button>
@@ -2983,7 +3102,7 @@
           })
           .join('');
 
-        return `<div class="dept-panel ${idx === 0 ? '' : 'hidden'}" data-dept-panel="${dept.key}">${tasksHtml}</div>`;
+        return `<div class="dept-panel ${dept.key === defaultDeptKey ? '' : 'hidden'}" data-dept-panel="${dept.key}">${tasksHtml}</div>`;
       }).join('');
 
       box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
@@ -3033,9 +3152,11 @@
       ['schDate', 'schStart', 'schEnd', 'schLocation'].forEach((id) => {
         $(id).disabled = isDaou || !canModifyFields;
       });
-      $('schMemo').disabled = !canModifyFields;
+      const isAssignedToMe = Boolean(item && (item.managers || []).includes(user?.name));
+      const canModifyMemo = canModifyFields || (user?.role === 'member' && isAssignedToMe);
+      $('schMemo').disabled = !canModifyMemo;
 
-      $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers);
+      $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
       openModal('scheduleModal');
       document.querySelector('#scheduleModal .modal').scrollTop = 0;
@@ -3047,12 +3168,20 @@
     }
 
     function openStaffModal(email = '') {
+      const user = getEffectiveUser();
       const existing = email ? state.staffList.find((s) => s.email.toLowerCase() === email.toLowerCase()) : null;
+      if (existing?.role === 'admin' && user?.role !== 'admin') {
+        alert('총괄 관리자의 권한은 수정할 수 없습니다.');
+        return;
+      }
       $('staffModalTitle').textContent = existing ? '직원 권한 수정' : '새 직원 등록';
       $('stfOrigEmail').value = existing?.email || '';
       $('stfName').value = existing?.name || '';
       $('stfEmail').value = existing?.email || '';
-      $('stfRole').value = existing?.role || 'manager';
+      $('stfTeam').value = existing?.team || 'none';
+      $('stfRole').value = existing?.role === 'manager' ? 'lead' : (existing?.role || 'member');
+      const adminOpt = $('stfRole').querySelector('option[value="admin"]');
+      if (adminOpt) adminOpt.disabled = user?.role !== 'admin';
       $('stfViewScope').value = existing?.viewScope || 'all';
       $('stfArtists').value = (existing?.artists || []).join(', ');
       $('permCreate').checked = Boolean(existing ? existing.canCreate : true);
@@ -3439,9 +3568,32 @@
         });
         await writeLog('일정 등록', `${payload.date} ${payload.title}`);
       } else {
-        const updateData = user?.canEdit
-          ? payload
-          : { managers, assignments, updatedAt: serverTimestamp() };
+        const isTeamLeadOnly = (user?.role === 'lead' || user?.role === 'manager') && !isAdminRole(user?.role);
+        let updateData;
+        if (user?.canEdit) {
+          updateData = payload;
+        } else if (isTeamLeadOnly && user.team && assignments[user.team]) {
+          const mergedAssignments = { ...(existingItem?.assignments || {}), [user.team]: assignments[user.team] };
+          const mergedMgrSet = new Set();
+          for (const d of DEPT_TASKS) {
+            const dData = mergedAssignments[d.key] || {};
+            for (const t of d.tasks) {
+              const td = dData[t.key];
+              if (td && !td.none && Array.isArray(td.members)) {
+                for (const m of td.members) if (!EXTERNAL_LABELS.has(m)) mergedMgrSet.add(m);
+              }
+            }
+          }
+          updateData = {
+            managers: Array.from(mergedMgrSet),
+            assignments: mergedAssignments,
+            updatedAt: serverTimestamp(),
+          };
+        } else if (user?.role === 'member' && (existingItem?.managers || []).includes(user.name)) {
+          updateData = { memo: payload.memo, updatedAt: serverTimestamp() };
+        } else {
+          updateData = { managers, assignments, updatedAt: serverTimestamp() };
+        }
         await updateDoc(doc(db, 'schedules', id), updateData);
         await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
       }
@@ -3465,6 +3617,7 @@
       const entry = {
         name: $('stfName').value.trim(),
         email,
+        team: $('stfTeam').value,
         role: $('stfRole').value,
         viewScope: $('stfViewScope').value,
         artists: $('stfArtists').value.split(',').map((v) => v.trim()).filter(Boolean),
