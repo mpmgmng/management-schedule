@@ -1262,6 +1262,9 @@
         </div>
         <div id="authError" style="color:var(--danger);font-size:12.5px;margin-bottom:10px;line-height:1.45;"></div>
         <button type="submit" class="btn btn-primary btn-block">로그인</button>
+        <button type="button" id="btnResetPassword" class="btn btn-block" style="margin-top:8px;border:none;background:transparent;color:var(--muted);font-size:12.5px;font-weight:600;min-height:34px;">
+          비밀번호를 잊으셨나요? (회사 이메일로 재설정)
+        </button>
       </form>
     </div>
   </div>
@@ -1580,17 +1583,6 @@
         </div>
       </div>
 
-      <form id="secondaryEmailForm" style="padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border);">
-        <div class="field" style="margin-bottom:8px;">
-          <label for="mySecondaryEmail">2차 이메일 (보조 / 복구용)</label>
-          <div style="display:flex;gap:6px;">
-            <input id="mySecondaryEmail" class="input" type="email" placeholder="personal@gmail.com" />
-            <button type="submit" class="btn btn-sm">저장</button>
-          </div>
-        </div>
-        <div id="secondaryEmailMsg" style="font-size:12px;"></div>
-      </form>
-
       <form id="passwordChangeForm">
         <div style="font-size:13px;font-weight:800;margin-bottom:10px;color:var(--text);">비밀번호 변경</div>
         <div class="field">
@@ -1626,6 +1618,7 @@
       EmailAuthProvider,
       reauthenticateWithCredential,
       updatePassword,
+      sendPasswordResetEmail,
     } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
     import {
       getFirestore,
@@ -1799,7 +1792,6 @@
     const state = {
       authUser: null,
       impersonateEmail: '',
-      secondaryEmail: '',
       staffList: [],
       schedules: [],
       logs: [],
@@ -3098,13 +3090,39 @@
       }
     });
 
+    $('btnResetPassword').addEventListener('click', async () => {
+      const email = $('loginEmail').value.trim();
+      const errEl = $('authError');
+      if (!email) {
+        errEl.style.color = 'var(--danger)';
+        errEl.textContent = '먼저 위 칸에 회사 이메일을 입력한 뒤 눌러 주세요.';
+        $('loginEmail').focus();
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        errEl.style.color = 'var(--ok)';
+        errEl.textContent = `${email}로 비밀번호 재설정 메일을 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.`;
+      } catch (err) {
+        const code = err?.code || '';
+        errEl.style.color = 'var(--danger)';
+        if (code === 'auth/user-not-found') {
+          errEl.textContent = '등록되지 않은 이메일입니다. 관리자에게 문의해 주세요.';
+        } else if (code === 'auth/invalid-email') {
+          errEl.textContent = '이메일 형식이 올바르지 않습니다.';
+        } else if (code === 'auth/too-many-requests') {
+          errEl.textContent = '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+        } else {
+          errEl.textContent = `메일 발송 실패: ${code || err.message}`;
+        }
+      }
+    });
+
     function openMyAccountModal() {
       const real = getRealStaffProfile();
       if (!real) return;
       $('myName').value = real.name || '';
       $('myEmail').value = real.email || '';
-      $('mySecondaryEmail').value = state.secondaryEmail || '';
-      $('secondaryEmailMsg').textContent = '';
       $('pwCurrent').value = '';
       $('pwNew').value = '';
       $('pwConfirm').value = '';
@@ -3113,26 +3131,6 @@
     }
 
     $('currentUserChip').addEventListener('click', openMyAccountModal);
-
-    $('secondaryEmailForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = state.authUser?.email;
-      const msgEl = $('secondaryEmailMsg');
-      if (!email) return;
-      const secEmail = $('mySecondaryEmail').value.trim();
-      try {
-        await setDoc(
-          getUserPrefDocRef(email),
-          { secondaryEmail: secEmail, updatedAt: serverTimestamp() },
-          { merge: true }
-        );
-        msgEl.style.color = 'var(--ok)';
-        msgEl.textContent = secEmail ? '2차 이메일이 저장되었습니다.' : '2차 이메일이 삭제되었습니다.';
-      } catch (err) {
-        msgEl.style.color = 'var(--danger)';
-        msgEl.textContent = `저장 실패: ${err.message}`;
-      }
-    });
 
     $('passwordChangeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
