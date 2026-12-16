@@ -270,9 +270,27 @@
 
     .filters-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      padding: 12px;
       margin-bottom: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-items: end;
+    }
+    .filter-item label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .filter-item .select,
+    .filter-item .input {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 13px;
     }
 
     /* 배지 */
@@ -884,7 +902,7 @@
               <button id="btnPrevMonth" class="btn btn-sm">◀</button>
               <div id="monthLabel" class="month-label"></div>
               <button id="btnNextMonth" class="btn btn-sm">▶</button>
-              <button id="btnThisMonth" class="btn btn-sm">이번 달</button>
+              <button id="btnThisMonth" class="btn btn-sm">오늘</button>
             </div>
             <div style="display:flex;gap:6px;">
               <button id="btnViewList" class="btn btn-sm btn-primary">목록</button>
@@ -902,9 +920,21 @@
           </div>
 
           <div id="filtersBox" class="filters-grid hidden">
-            <select id="filterArtist" class="select"></select>
-            <select id="filterManager" class="select"></select>
-            <input id="filterSearch" class="input" type="search" placeholder="일정명·장소·메모 검색" />
+            <div class="filter-item">
+              <label for="filterArtist">아티스트 / 구분</label>
+              <select id="filterArtist" class="select"></select>
+            </div>
+            <div class="filter-item">
+              <label for="filterManager">담당 매니저</label>
+              <select id="filterManager" class="select"></select>
+            </div>
+            <div class="filter-item">
+              <label for="filterSearch">키워드 검색</label>
+              <input id="filterSearch" class="input" type="search" placeholder="일정명·장소·메모" />
+            </div>
+            <div class="filter-item" style="display:flex;justify-content:flex-end;">
+              <button type="button" id="btnResetFilters" class="btn btn-sm" style="width:100%;">필터 초기화</button>
+            </div>
           </div>
 
           <!-- 목록 뷰 -->
@@ -946,13 +976,9 @@
           </div>
           <div id="quickAssignList"></div>
         </div>
-        <div class="panel">
+        <div id="managerBalancePanel" class="panel">
           <div class="toolbar">
-            <strong>매니저별 업무 밸런스</strong>
-            <select id="mgrStatsScope" class="select" style="width:auto;min-height:34px;">
-              <option value="month">선택 월 기준</option>
-              <option value="year">연간 누적 기준</option>
-            </select>
+            <strong>매니저별 업무 밸런스 (선택 월 기준)</strong>
           </div>
           <div id="managerStatsGrid" class="stat-card-grid"></div>
         </div>
@@ -1453,9 +1479,6 @@
       for (const s of state.staffList) {
         if (s.name) set.add(s.name);
       }
-      for (const sc of state.schedules) {
-        for (const m of sc.managers || []) set.add(m);
-      }
       return Array.from(set);
     }
 
@@ -1729,12 +1752,16 @@
       const conflicts = computeConflicts(monthItems);
 
       const searchLower = state.filters.search.toLowerCase();
-      const todayStr = getTodayKstStr();
-      const isCurrentMonth = ym === todayStr.slice(0, 7);
+      const activeDetailCount =
+        (state.filters.artist ? 1 : 0) +
+        (state.filters.manager ? 1 : 0) +
+        (state.filters.search ? 1 : 0);
+      $('btnToggleFilters').textContent =
+        activeDetailCount > 0 ? `상세 필터 (${activeDetailCount})` : '상세 필터';
+      $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
 
       const filtered = monthItems
         .filter((s) => {
-          if (state.viewMode === 'list' && isCurrentMonth && s.date < todayStr) return false;
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
           }
@@ -1818,7 +1845,7 @@
               : '';
 
             return `
-              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-row-date="${esc(s.date)}" data-open-schedule="${esc(s.id)}">
                 <td style="white-space:nowrap;">
                   <strong>${esc(s.date)}</strong><br/>
                   <span style="font-size:12px;color:var(--muted);">${esc(timeLabel(s))}</span>
@@ -1847,7 +1874,7 @@
       for (const [dateStr, group] of grouped.entries()) {
         const d = new Date(`${dateStr}T00:00:00+09:00`);
         const dow = isNaN(d.getTime()) ? '' : ` (${dowNames[d.getDay()]})`;
-        parts.push(`<div class="date-group-header">${esc(dateStr)}${dow} · ${group.length}건</div>`);
+        parts.push(`<div class="date-group-header" data-row-date="${esc(dateStr)}">${esc(dateStr)}${dow} · ${group.length}건</div>`);
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
           const theme = getArtistTheme(s);
@@ -2027,7 +2054,6 @@
         $('quickAssignList').innerHTML = '<div style="color:var(--muted);font-size:13px;">선택 월에 배정이 필요한 미배정 일정이 없습니다.</div>';
       } else {
         $('quickAssignList').innerHTML = `<div class="quick-assign-list">${unassigned
-          .slice(0, 15)
           .map((s) => {
             const theme = getArtistTheme(s);
             return `
@@ -2050,8 +2076,11 @@
           .join('')}</div>`;
       }
 
-      const scopePrefix = state.mgrStatsScope === 'year' ? `${state.year}-` : ym;
-      const scoped = visible.filter((s) => s.date.startsWith(scopePrefix));
+      const isAdmin = user?.role === 'admin';
+      $('managerBalancePanel').classList.toggle('hidden', !isAdmin);
+      if (!isAdmin) return;
+
+      const scoped = visible.filter((s) => s.date.startsWith(ym));
       const totalAssignments = scoped.reduce((acc, s) => acc + (s.managers || []).length, 0) || 1;
 
       const cards = managers.map((name) => {
@@ -2357,6 +2386,16 @@
 
     $('btnPrevMonth').addEventListener('click', () => handleMonthChange(-1));
     $('btnNextMonth').addEventListener('click', () => handleMonthChange(1));
+    function scrollToTodayInList() {
+      if (state.activeTab !== 'schedules' || state.viewMode !== 'list') return;
+      const todayStr = getTodayKstStr();
+      const targets = Array.from(document.querySelectorAll('#listViewContainer [data-row-date]'));
+      const target = targets.find((el) => el.dataset.rowDate >= todayStr);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
     $('btnThisMonth').addEventListener('click', () => {
       const now = new Date();
       const prevYear = state.year;
@@ -2369,6 +2408,16 @@
       } else {
         renderActiveTab();
       }
+      setTimeout(scrollToTodayInList, 60);
+    });
+
+    $('btnResetFilters').addEventListener('click', () => {
+      state.filters.artist = '';
+      state.filters.manager = '';
+      state.filters.search = '';
+      $('filterSearch').value = '';
+      populateFilterOptions();
+      renderSchedulesTab();
     });
 
     $('btnViewList').addEventListener('click', () => { state.viewMode = 'list'; renderSchedulesTab(); });
@@ -2394,7 +2443,7 @@
       }, 180);
     });
 
-    $('mgrStatsScope').addEventListener('change', (e) => { state.mgrStatsScope = e.target.value; renderManagersTab(); });
+    
 
     $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
     $('fabAdd').addEventListener('click', () => openScheduleModal());
