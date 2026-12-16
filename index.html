@@ -444,22 +444,61 @@
     .dept-chip.dept-anr { background: #fffbeb; color: #92400e; border-color: #fde68a; }
     .dept-chip.dept-anr .dept-tag { color: #d97706; }
 
-    /* 부서 칩 호버 툴팁 */
+    /* 부서 칩 호버/탭 툴팁 */
     .floating-tooltip {
       position: fixed;
       z-index: 999;
       pointer-events: none;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.95);
       color: #f8fafc;
-      padding: 8px 11px;
-      border-radius: 9px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 12px;
-      line-height: 1.55;
-      white-space: pre-line;
-      max-width: 280px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
-      backdrop-filter: blur(6px);
-      transition: opacity 0.12s ease;
+      line-height: 1.45;
+      max-width: 310px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tip-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tip-task {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      min-width: 44px;
+      flex-shrink: 0;
+    }
+    .tip-members {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .tip-vehicle-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .tip-ext-text {
+      color: #cbd5e1;
+      font-weight: 500;
     }
 
     /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
@@ -1918,6 +1957,20 @@
       return (s.managers || []).filter((m) => !EXTERNAL_LABELS.has(m));
     }
 
+    function getAssignedVehicles(s) {
+      if (!s.assignments) return [];
+      const set = new Set();
+      for (const dept of DEPT_TASKS) {
+        const deptData = s.assignments[dept.key];
+        if (!deptData) continue;
+        for (const task of dept.tasks) {
+          const td = deptData[task.key];
+          if (td && !td.none && td.vehicle) set.add(td.vehicle);
+        }
+      }
+      return Array.from(set);
+    }
+
     function computeConflicts(list) {
       const map = new Map();
       const byDate = new Map();
@@ -1925,27 +1978,29 @@
       for (const s of list) {
         if (s.status === 'cancelled') continue;
         const cMgrs = getConflictManagers(s);
-        if (cMgrs.length === 0) continue;
+        const cVehs = getAssignedVehicles(s);
+        if (cMgrs.length === 0 && cVehs.length === 0) continue;
         if (!byDate.has(s.date)) byDate.set(s.date, []);
-        byDate.get(s.date).push({ item: s, mgrs: cMgrs });
+        byDate.get(s.date).push({ item: s, mgrs: cMgrs, vehs: cVehs });
       }
 
       for (const dayItems of byDate.values()) {
         if (dayItems.length < 2) continue;
 
         for (let i = 0; i < dayItems.length; i++) {
-          const { item: a, mgrs: aMgrs } = dayItems[i];
+          const { item: a, mgrs: aMgrs, vehs: aVehs } = dayItems[i];
           const aAllDay = isAllDaySchedule(a);
           const aStart = timeToMin(a.startTime);
           const aEnd = timeToMin(a.endTime);
 
           for (let j = i + 1; j < dayItems.length; j++) {
-            const { item: b, mgrs: bMgrs } = dayItems[j];
+            const { item: b, mgrs: bMgrs, vehs: bVehs } = dayItems[j];
             // 같은 아티스트의 당일 스케줄끼리는 순차 이동이므로 충돌 제외
             if (a.artist && b.artist && a.artist === b.artist) continue;
 
-            const common = aMgrs.filter((m) => bMgrs.includes(m));
-            if (common.length === 0) continue;
+            const commonMgrs = aMgrs.filter((m) => bMgrs.includes(m));
+            const commonVehs = aVehs.filter((v) => bVehs.includes(v));
+            if (commonMgrs.length === 0 && commonVehs.length === 0) continue;
 
             const bAllDay = isAllDaySchedule(b);
             const bStart = timeToMin(b.startTime);
@@ -1961,8 +2016,12 @@
             if (overlap) {
               if (!map.has(a.id)) map.set(a.id, []);
               if (!map.has(b.id)) map.set(b.id, []);
-              map.get(a.id).push(`${common.join(', ')}: ${getDisplayTitle(b)} (${bAllDay ? '종일' : b.startTime})`);
-              map.get(b.id).push(`${common.join(', ')}: ${getDisplayTitle(a)} (${aAllDay ? '종일' : a.startTime})`);
+              const reasons = [];
+              if (commonMgrs.length > 0) reasons.push(commonMgrs.join(', '));
+              if (commonVehs.length > 0) reasons.push(`차량 ${commonVehs.join(', ')}`);
+              const reasonText = reasons.join(' / ');
+              map.get(a.id).push(`${reasonText}: ${getDisplayTitle(b)} (${bAllDay ? '종일' : b.startTime})`);
+              map.get(b.id).push(`${reasonText}: ${getDisplayTitle(a)} (${aAllDay ? '종일' : a.startTime})`);
             }
           }
         }
@@ -2274,27 +2333,21 @@
           const deptData = s.assignments[dept.key];
           if (!deptData) continue;
           const names = new Set();
-          const tipLines = [];
+          const tipRows = [];
           for (const task of dept.tasks) {
             const td = deptData[task.key];
             if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
               for (const m of td.members) names.add(m);
-              const internal = td.members.filter((m) => !EXTERNAL_LABELS.has(m));
-              const external = td.members.filter((m) => EXTERNAL_LABELS.has(m));
-              const lineParts = [];
-              if (internal.length > 0) {
-                lineParts.push(
-                  td.vehicle ? `${internal.join(', ')} (${td.vehicle})` : internal.join(', ')
-                );
-              }
-              if (external.length > 0) {
-                lineParts.push(external.join(', '));
-              }
-              tipLines.push(`${task.label}: ${lineParts.join(', ')}`);
+              tipRows.push({
+                task: task.label,
+                internal: td.members.filter((m) => !EXTERNAL_LABELS.has(m)),
+                external: td.members.filter((m) => EXTERNAL_LABELS.has(m)),
+                vehicle: td.vehicle || '',
+              });
             }
           }
           if (names.size > 0) {
-            const tipAttr = tipLines.length > 0 ? ` data-dept-tip="${esc(tipLines.join('\n'))}"` : '';
+            const tipAttr = tipRows.length > 0 ? ` data-dept-tip="${esc(JSON.stringify(tipRows))}"` : '';
             chips.push(
               `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${esc(Array.from(names).join(', '))}</span></span>`
             );
@@ -3501,7 +3554,26 @@
     function showDeptTooltip(chip) {
       if (!chip) return;
       activeTipChip = chip;
-      floatingTip.textContent = chip.dataset.deptTip;
+      try {
+        const rows = JSON.parse(chip.dataset.deptTip || '[]');
+        floatingTip.innerHTML = rows
+          .map((r) => {
+            const parts = [];
+            if (r.internal.length > 0) {
+              parts.push(`<span>${esc(r.internal.join(', '))}</span>`);
+              if (r.vehicle) {
+                parts.push(`<span class="tip-vehicle-badge">${esc(r.vehicle)}</span>`);
+              }
+            }
+            if (r.external.length > 0) {
+              parts.push(`<span class="tip-ext-text">${esc(r.external.join(', '))}</span>`);
+            }
+            return `<div class="tip-row"><span class="tip-task">${esc(r.task)}</span><span class="tip-members">${parts.join('')}</span></div>`;
+          })
+          .join('');
+      } catch (_) {
+        floatingTip.textContent = chip.dataset.deptTip || '';
+      }
       floatingTip.classList.remove('hidden');
       const rect = chip.getBoundingClientRect();
       const tipRect = floatingTip.getBoundingClientRect();
