@@ -994,7 +994,7 @@
       border: 1px solid #e2e8f0;
       border-radius: 12px;
       background: #ffffff;
-      overflow: hidden;
+      overflow: visible;
     }
     .task-card {
       display: grid;
@@ -1111,11 +1111,6 @@
       color: var(--primary);
       font-weight: 700;
     }
-    .task-vehicle-input:focus {
-      background: #ffffff !important;
-      outline: none;
-      border-color: var(--primary);
-    }
 
     /* 모바일 하단 탭 & FAB */
     .mobile-nav {
@@ -1205,7 +1200,7 @@
       .modal .textarea { font-size: 14px; border-radius: 10px; line-height: 1.65; }
       .dept-tabs { padding: 3px; border-radius: 10px; }
       .dept-tab-btn { min-height: 32px; font-size: 12px; }
-      .task-card { padding: 10px 12px; border-radius: 10px; }
+      .task-card { padding: 10px 12px; }
       .task-head { margin-bottom: 7px; }
       .mgr-pill { padding: 5px 10px; font-size: 12.5px; }
       .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
@@ -1760,7 +1755,6 @@
         manager: '',
         search: '',
       },
-      mgrStatsScope: 'month',
     };
 
     const CHIP_FILTER_KEYS = [
@@ -1955,6 +1949,22 @@
         return Array.from(set);
       }
       return (s.managers || []).filter((m) => !EXTERNAL_LABELS.has(m));
+    }
+
+    function hasAnyAssignment(s) {
+      if ((s.managers || []).length > 0) return true;
+      if (!s.assignments) return false;
+      for (const dept of DEPT_TASKS) {
+        const deptData = s.assignments[dept.key];
+        if (!deptData) continue;
+        for (const task of dept.tasks) {
+          const td = deptData[task.key];
+          if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     function getAssignedVehicles(s) {
@@ -2280,7 +2290,7 @@
         .filter((s) => {
           if (state.viewMode === 'list' && s.date < state.listBaseDate) return false;
           if (state.filters.unassignedOnly) {
-            if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
+            if (isInfoOnly(s) || s.status === 'cancelled' || hasAnyAssignment(s)) return false;
           }
           if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
           if (state.filters.hideCancelled && s.status === 'cancelled') return false;
@@ -2318,13 +2328,6 @@
       if (s.status !== 'cancelled') return '';
       return `<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`;
     }
-
-    const DEPT_SHORT_LABELS = {
-      management: '매니',
-      creative: '크리',
-      marketing: '마케',
-      anr: 'A&R',
-    };
 
     function managerCellHtml(s) {
       if (s.assignments) {
@@ -2527,7 +2530,7 @@
                 ? 'cancelled'
                 : isInfoOnly(s)
                   ? 'info'
-                  : (s.managers || []).length === 0
+                  : !hasAnyAssignment(s)
                     ? 'unassigned'
                     : '';
             return `<span class="cal-dot ${cls}"></span>`;
@@ -2540,7 +2543,7 @@
             const displayTitle = getDisplayTitle(s);
             const infoOnly = isInfoOnly(s);
             const theme = getArtistTheme(s);
-            const isUnassigned = !infoOnly && s.status !== 'cancelled' && (s.managers || []).length === 0;
+            const isUnassigned = !infoOnly && s.status !== 'cancelled' && !hasAnyAssignment(s);
             return `
               <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" title="${esc(displayTitle)}">
                 ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
@@ -2621,7 +2624,7 @@
       const managers = getManagerNames();
 
       const unassigned = visible.filter(
-        (s) => s.date.startsWith(ym) && !isInfoOnly(s) && (s.managers || []).length === 0
+        (s) => s.date.startsWith(ym) && !isInfoOnly(s) && !hasAnyAssignment(s)
       );
       $('unassignedCountBadge').textContent = `${unassigned.length}건`;
 
@@ -2713,7 +2716,7 @@
         const cancelled = list.length - active.length;
         const days = new Set(active.map((s) => s.date)).size;
         const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
-        const unassigned = active.filter((s) => !isInfoOnly(s) && (s.managers || []).length === 0).length;
+        const unassigned = active.filter((s) => !isInfoOnly(s) && !hasAnyAssignment(s)).length;
         const displayName = getArtistDisplayName(artist);
         const theme = getArtistTheme({ artist });
 
@@ -3484,6 +3487,19 @@
     });
 
     document.addEventListener('change', async (e) => {
+      const resetVehicleUI = (vWrap) => {
+        if (!vWrap) return;
+        const vInp = vWrap.querySelector('[data-task-vehicle]');
+        const lbl = vWrap.querySelector('[data-vehicle-label]');
+        const trg = vWrap.querySelector('.vehicle-trigger');
+        if (vInp) vInp.value = '';
+        if (lbl) lbl.textContent = '차량 선택 (없음)';
+        if (trg) trg.classList.add('is-empty');
+        vWrap.querySelectorAll('.vehicle-option').forEach((b) =>
+          b.classList.toggle('selected', b.dataset.vehicleOpt === '')
+        );
+      };
+
       const noneChk = e.target.closest('[data-task-none]');
       if (noneChk) {
         const cardKey = noneChk.dataset.taskNone;
@@ -3493,9 +3509,10 @@
             inp.checked = false;
           });
           const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
-          const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
-          if (vWrap) vWrap.classList.add('hidden');
-          if (vInp) vInp.value = '';
+          if (vWrap) {
+            vWrap.classList.add('hidden');
+            resetVehicleUI(vWrap);
+          }
         }
         return;
       }
@@ -3514,19 +3531,9 @@
           if (anyChecked && noneInput) noneInput.checked = false;
 
           const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
-          const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
           if (vWrap) {
             vWrap.classList.toggle('hidden', !hasInternal);
-            if (!hasInternal && vInp) {
-              vInp.value = '';
-              const lbl = vWrap.querySelector('[data-vehicle-label]');
-              const trg = vWrap.querySelector('.vehicle-trigger');
-              if (lbl) lbl.textContent = '차량 선택 (없음)';
-              if (trg) trg.classList.add('is-empty');
-              vWrap.querySelectorAll('.vehicle-option').forEach((b) =>
-                b.classList.toggle('selected', b.dataset.vehicleOpt === '')
-              );
-            }
+            if (!hasInternal) resetVehicleUI(vWrap);
           }
         }
         return;
@@ -3540,6 +3547,7 @@
       const schLabel = targetSch ? `${targetSch.date} ${getDisplayTitle(targetSch)}` : schId;
       await updateDoc(doc(db, 'schedules', schId), {
         managers: [mgr],
+        'assignments.management.field': { none: false, members: [mgr], vehicle: '' },
         updatedAt: serverTimestamp(),
       });
       await writeLog('빠른 배정', `${schLabel} (담당자: ${mgr})`);
@@ -3614,7 +3622,6 @@
       }
       const st = e.state;
       if (st) {
-        const prevYear = state.year;
         if (st.year) state.year = st.year;
         if (st.month) state.month = st.month;
         if (st.listBaseDate) state.listBaseDate = st.listBaseDate;
