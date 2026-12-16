@@ -981,9 +981,11 @@
         <div class="panel">
           <div class="toolbar">
             <div class="month-nav">
+              <button id="btnPrevMonthJump" class="btn nav-arrow" aria-label="이전 달" title="이전 달">«</button>
               <button id="btnPrevMonth" class="btn nav-arrow" aria-label="이전">‹</button>
               <div id="monthLabel" class="month-label"></div>
               <button id="btnNextMonth" class="btn nav-arrow" aria-label="다음">›</button>
+              <button id="btnNextMonthJump" class="btn nav-arrow" aria-label="다음 달" title="다음 달">»</button>
               <button id="btnThisMonth" class="btn nav-today">오늘</button>
             </div>
             <div style="display:flex;gap:6px;">
@@ -1007,7 +1009,7 @@
               <select id="filterArtist" class="select"></select>
             </div>
             <div class="filter-item">
-              <label for="filterManager">담당 매니저</label>
+              <label for="filterManager">담당</label>
               <select id="filterManager" class="select"></select>
             </div>
             <div class="filter-item">
@@ -1032,7 +1034,7 @@
                   <tr>
                     <th>시간</th>
                     <th>일정명 / 장소</th>
-                    <th>담당 매니저</th>
+                    <th>담당</th>
                   </tr>
                 </thead>
                 <tbody id="scheduleTableBody"></tbody>
@@ -1147,7 +1149,7 @@
               <input id="schLocation" class="input" />
             </div>
             <div class="field" id="schManagersField">
-              <label>담당 매니저 배정</label>
+              <label>담당 배정</label>
               <div id="schManagersBox" class="mgr-check-grid"></div>
             </div>
           </div>
@@ -1822,15 +1824,18 @@
         artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
 
       $('filterManager').innerHTML =
-        '<option value="">전체 매니저</option>' +
+        '<option value="">전체 담당</option>' +
         managers.map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`).join('');
     }
 
     function renderSchedulesTab() {
-      const ym = ymKey(state.year, state.month);
-      const todayStr = getTodayKstStr();
+      const isList = state.viewMode === 'list';
+      const activeYm = isList ? state.listBaseDate.slice(0, 7) : ymKey(state.year, state.month);
 
-      if (state.viewMode === 'list') {
+      $('btnPrevMonthJump').classList.toggle('hidden', !isList);
+      $('btnNextMonthJump').classList.toggle('hidden', !isList);
+
+      if (isList) {
         const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
         const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
         const mm = pad2(d.getMonth() + 1);
@@ -1843,7 +1848,7 @@
       $('btnNextMonth').textContent = '›';
 
       const visible = getVisibleSchedules();
-      const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
+      const monthItems = visible.filter((s) => (s.date || '').startsWith(activeYm));
       const conflicts = computeConflicts(monthItems);
 
       const searchLower = state.filters.search.toLowerCase();
@@ -2360,7 +2365,7 @@
     function renderModalManagerBox(infoOnly, assignedSet, canModifyManagers) {
       if (infoOnly) {
         $('schManagersBox').innerHTML =
-          '<span style="font-size:12.5px;color:var(--muted);">담당 매니저 배정이 필요 없는 정보 확인용 일정입니다.</span>';
+          '<span style="font-size:12.5px;color:var(--muted);">담당 배정이 필요 없는 정보 확인용 일정입니다.</span>';
         return;
       }
 
@@ -2412,7 +2417,7 @@
         } else if (infoOnly) {
           notice.textContent = `다우오피스(${artistLabel})에서 동기화된 정보 확인용 일정입니다.`;
         } else {
-          notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당 매니저 배정 내역은 다음 동기화에서도 유지.`;
+          notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당 배정 내역은 다음 동기화에서도 유지.`;
         }
       } else {
         notice.classList.add('hidden');
@@ -2520,19 +2525,35 @@
       const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
       d.setDate(d.getDate() + deltaDays);
       const nextStr = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-      const prevYear = state.year;
       state.listBaseDate = nextStr;
-      state.selectedDate = nextStr;
-      state.year = d.getFullYear();
-      state.month = d.getMonth() + 1;
       pushNavHistory();
 
-      if (state.year !== prevYear) {
-        subscribeSchedulesForYear(state.year);
+      const nextYear = d.getFullYear();
+      if (state.subscribedYear !== nextYear) {
+        subscribeSchedulesForYear(nextYear);
       } else {
-        renderActiveTab();
+        renderSchedulesTab();
       }
     }
+
+    function handleListMonthShift(deltaMonths) {
+      const [curY, curM] = state.listBaseDate.split('-').map(Number);
+      const d = new Date(curY, curM - 1 + deltaMonths, 1);
+      const targetYm = ymKey(d.getFullYear(), d.getMonth() + 1);
+      const todayStr = getTodayKstStr();
+      state.listBaseDate = targetYm === todayStr.slice(0, 7) ? todayStr : `${targetYm}-01`;
+      pushNavHistory();
+
+      const nextYear = d.getFullYear();
+      if (state.subscribedYear !== nextYear) {
+        subscribeSchedulesForYear(nextYear);
+      } else {
+        renderSchedulesTab();
+      }
+    }
+
+    $('btnPrevMonthJump').addEventListener('click', () => handleListMonthShift(-1));
+    $('btnNextMonthJump').addEventListener('click', () => handleListMonthShift(1));
 
     $('btnPrevMonth').addEventListener('click', () => {
       if (state.viewMode === 'list') handleDateShift(-1);
@@ -2547,14 +2568,17 @@
     $('btnThisMonth').addEventListener('click', () => {
       const todayStr = getTodayKstStr();
       const [y, m] = todayStr.split('-').map(Number);
-      const prevYear = state.year;
-      state.year = y;
-      state.month = m;
-      state.selectedDate = todayStr;
-      state.listBaseDate = todayStr;
+      if (state.viewMode === 'list') {
+        state.listBaseDate = todayStr;
+      } else {
+        state.year = y;
+        state.month = m;
+        state.selectedDate = todayStr;
+      }
+      pushNavHistory();
 
-      if (state.year !== prevYear) {
-        subscribeSchedulesForYear(state.year);
+      if (state.subscribedYear !== y) {
+        subscribeSchedulesForYear(y);
       } else {
         renderActiveTab();
       }
@@ -2569,8 +2593,17 @@
       renderSchedulesTab();
     });
 
-    $('btnViewList').addEventListener('click', () => { state.viewMode = 'list'; renderSchedulesTab(); });
-    $('btnViewCal').addEventListener('click', () => { state.viewMode = 'calendar'; renderSchedulesTab(); });
+    $('btnViewList').addEventListener('click', () => {
+      state.viewMode = 'list';
+      const listYear = Number(state.listBaseDate.slice(0, 4));
+      if (state.subscribedYear !== listYear) subscribeSchedulesForYear(listYear);
+      else renderSchedulesTab();
+    });
+    $('btnViewCal').addEventListener('click', () => {
+      state.viewMode = 'calendar';
+      if (state.subscribedYear !== state.year) subscribeSchedulesForYear(state.year);
+      else renderSchedulesTab();
+    });
     $('btnToggleFilters').addEventListener('click', () => $('filtersBox').classList.toggle('hidden'));
 
     $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; saveUserChipFilters(); renderSchedulesTab(); });
