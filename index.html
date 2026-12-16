@@ -2399,7 +2399,7 @@
         ? '새 스케줄 등록'
         : infoOnly
           ? '일정 상세 (정보 확인용)'
-          : '스케줄 상세 / 매니저 배정';
+          : '스케줄 상세 / 담당자 배정';
       $('schId').value = item?.id || '';
       $('schTitle').value = item ? getDisplayTitle(item) : '';
       $('schDate').value = item?.date || presetDate || getTodayKstStr();
@@ -2861,8 +2861,10 @@
         if (st.tab) state.activeTab = st.tab;
 
         renderAppShell();
-        if (state.year !== prevYear) {
-          subscribeSchedulesForYear(state.year);
+        const targetYear =
+          state.viewMode === 'list' ? Number(state.listBaseDate.slice(0, 4)) : state.year;
+        if (state.subscribedYear !== targetYear) {
+          subscribeSchedulesForYear(targetYear);
         } else {
           renderActiveTab();
         }
@@ -2874,7 +2876,17 @@
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
-        history.replaceState({ tab: state.activeTab }, '');
+        history.replaceState(
+          {
+            tab: state.activeTab,
+            viewMode: state.viewMode,
+            year: state.year,
+            month: state.month,
+            listBaseDate: state.listBaseDate,
+            selectedDate: state.selectedDate,
+          },
+          ''
+        );
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
         startRealtimeListeners(user);
