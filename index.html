@@ -952,26 +952,51 @@
     .dept-panel {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .task-card {
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 12px 14px;
       background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      overflow: hidden;
+    }
+    .task-card {
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      align-items: start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      background: transparent;
+    }
+    .task-card:last-child {
+      border-bottom: none;
     }
     .task-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 9px;
+      padding-top: 5px;
+      margin: 0;
     }
     .task-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
       letter-spacing: -0.01em;
+    }
+    .task-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .task-card .mgr-check-grid {
+      gap: 6px;
+    }
+    .task-card .mgr-pill {
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-color: #e2e8f0;
+      background: #f8fafc;
+    }
+    .task-card .mgr-pill:hover {
+      background: #f1f5f9;
     }
     .mgr-pill.toggle-pill.is-none-pill:has(input:checked) {
       background: #475569;
@@ -979,15 +1004,16 @@
       color: #ffffff;
     }
     .task-vehicle-wrap {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed #e2e8f0;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
     }
     .task-vehicle-input {
-      min-height: 36px !important;
-      font-size: 13px !important;
-      padding: 6px 10px !important;
+      min-height: 34px !important;
+      font-size: 12.5px !important;
+      padding: 4px 10px !important;
       background: #f8fafc !important;
+      border-radius: 8px !important;
     }
     .task-vehicle-input:focus {
       background: #ffffff !important;
@@ -1657,7 +1683,7 @@
           { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
           { key: 'field', label: '현장', multiple: true, vehicle: true, external: null },
           { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null },
-          { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부 스타일리스트' },
+          { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀' },
         ],
       },
       {
@@ -1814,28 +1840,54 @@
       return Array.from(set);
     }
 
+    function getConflictManagers(s) {
+      if (s.assignments) {
+        const set = new Set();
+        for (const dept of DEPT_TASKS) {
+          const deptData = s.assignments[dept.key];
+          if (!deptData) continue;
+          for (const task of dept.tasks) {
+            if (task.key === 'comm') continue; // 소통 업무는 동시 진행 가능하므로 충돌 제외
+            const td = deptData[task.key];
+            if (td && !td.none && Array.isArray(td.members)) {
+              for (const m of td.members) {
+                if (!EXTERNAL_LABELS.has(m)) set.add(m);
+              }
+            }
+          }
+        }
+        return Array.from(set);
+      }
+      return (s.managers || []).filter((m) => !EXTERNAL_LABELS.has(m));
+    }
+
     function computeConflicts(list) {
       const map = new Map();
       const byDate = new Map();
 
       for (const s of list) {
-        if (s.status === 'cancelled' || !(s.managers || []).length) continue;
+        if (s.status === 'cancelled') continue;
+        const cMgrs = getConflictManagers(s);
+        if (cMgrs.length === 0) continue;
         if (!byDate.has(s.date)) byDate.set(s.date, []);
-        byDate.get(s.date).push(s);
+        byDate.get(s.date).push({ item: s, mgrs: cMgrs });
       }
 
       for (const dayItems of byDate.values()) {
         if (dayItems.length < 2) continue;
 
         for (let i = 0; i < dayItems.length; i++) {
-          const a = dayItems[i];
+          const { item: a, mgrs: aMgrs } = dayItems[i];
           const aAllDay = isAllDaySchedule(a);
           const aStart = timeToMin(a.startTime);
           const aEnd = timeToMin(a.endTime);
 
           for (let j = i + 1; j < dayItems.length; j++) {
-            const b = dayItems[j];
-            const common = (a.managers || []).filter((m) => (b.managers || []).includes(m));
+            const { item: b, mgrs: bMgrs } = dayItems[j];
+            // 같은 아티스트의 당일 스케줄끼리는 순차 이동이므로 충돌 제외
+            if (a.artist && b.artist && a.artist === b.artist) continue;
+
+            const common = aMgrs.filter((m) => bMgrs.includes(m));
             if (common.length === 0) continue;
 
             const bAllDay = isAllDaySchedule(b);
@@ -2684,7 +2736,8 @@
             const inputType = task.multiple ? 'checkbox' : 'radio';
             const inputName = `assign_${dept.key}_${task.key}`;
 
-            const hasSelected = !isNone && selected.size > 0;
+            const hasInternalSelected =
+              !isNone && Array.from(selected).some((m) => !EXTERNAL_LABELS.has(m));
             const nonePillHtml = `
               <label class="mgr-pill toggle-pill is-none-pill">
                 <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyManagers ? '' : 'disabled'} />
@@ -2712,19 +2765,21 @@
                 <div class="task-head">
                   <span class="task-title">${task.label}</span>
                 </div>
-                <div class="mgr-check-grid">${pillsHtml}</div>
-                ${
-                  task.vehicle
-                    ? `<div class="task-vehicle-wrap ${hasSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
-                        <select class="select task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
-                          <option value="">차량 선택 (없음)</option>
-                          ${(vehicleVal && !VEHICLE_LIST.includes(vehicleVal) ? [vehicleVal, ...VEHICLE_LIST] : VEHICLE_LIST)
-                            .map((v) => `<option value="${esc(v)}" ${hasSelected && vehicleVal === v ? 'selected' : ''}>${esc(v)}</option>`)
-                            .join('')}
-                        </select>
-                      </div>`
-                    : ''
-                }
+                <div class="task-body">
+                  <div class="mgr-check-grid">${pillsHtml}</div>
+                  ${
+                    task.vehicle
+                      ? `<div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
+                          <select class="select task-vehicle-input" data-task-vehicle="${dept.key}_${task.key}" ${canModifyManagers ? '' : 'disabled'}>
+                            <option value="">차량 선택 (없음)</option>
+                            ${(vehicleVal && !VEHICLE_LIST.includes(vehicleVal) ? [vehicleVal, ...VEHICLE_LIST] : VEHICLE_LIST)
+                              .map((v) => `<option value="${esc(v)}" ${hasInternalSelected && vehicleVal === v ? 'selected' : ''}>${esc(v)}</option>`)
+                              .join('')}
+                          </select>
+                        </div>`
+                      : ''
+                  }
+                </div>
               </div>
             `;
           })
@@ -3049,7 +3104,8 @@
                   document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`)
                 ).map((el) => el.value);
             const vehicleEl = document.querySelector(`[data-task-vehicle="${cardKey}"]`);
-            const vehicle = isNone || checkedMembers.length === 0 ? '' : (vehicleEl?.value.trim() || '');
+            const hasInternal = checkedMembers.some((m) => !EXTERNAL_LABELS.has(m));
+            const vehicle = isNone || !hasInternal ? '' : (vehicleEl?.value.trim() || '');
 
             assignments[dept.key][task.key] = {
               none: isNone,
@@ -3260,14 +3316,18 @@
         const card = document.querySelector(`[data-task-card="${cardKey}"]`);
         if (card) {
           const noneInput = card.querySelector(`[data-task-none="${cardKey}"]`);
-          const anyChecked = card.querySelectorAll(`input[data-task-member="${cardKey}"]:checked`).length > 0;
+          const checkedVals = Array.from(
+            card.querySelectorAll(`input[data-task-member="${cardKey}"]:checked`)
+          ).map((el) => el.value);
+          const anyChecked = checkedVals.length > 0;
+          const hasInternal = checkedVals.some((v) => !EXTERNAL_LABELS.has(v));
           if (anyChecked && noneInput) noneInput.checked = false;
 
           const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
           const vInp = card.querySelector(`[data-task-vehicle="${cardKey}"]`);
           if (vWrap) {
-            vWrap.classList.toggle('hidden', !anyChecked);
-            if (!anyChecked && vInp) vInp.value = '';
+            vWrap.classList.toggle('hidden', !hasInternal);
+            if (!hasInternal && vInp) vInp.value = '';
           }
         }
         return;
