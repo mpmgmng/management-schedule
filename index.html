@@ -919,6 +919,7 @@
       transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
     .mgr-pill input { margin: 0; }
+    .mgr-pill.toggle-pill { position: relative; }
     .mgr-pill.toggle-pill input {
       position: absolute;
       opacity: 0;
@@ -952,6 +953,7 @@
 
     /* 부서별 업무 배정 UI */
     .dept-tabs {
+      width: 100%;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 4px;
@@ -972,6 +974,8 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
       transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
     }
     .dept-tab-btn.active {
@@ -989,6 +993,7 @@
       vertical-align: middle;
     }
     .dept-panel {
+      width: 100%;
       display: flex;
       flex-direction: column;
       border: 1px solid #e2e8f0;
@@ -1177,21 +1182,21 @@
       .cal-cell { height: 58px; padding: 5px; border-radius: 8px; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
-      .modal-backdrop { align-items: flex-end; padding: 0; }
       .modal, .modal.modal-schedule-wide {
         border-radius: 20px 20px 0 0;
-        max-height: 92vh;
+        max-height: 88vh;
+        max-height: 88dvh;
         max-width: 100%;
-        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+        padding: 0 16px calc(16px + env(safe-area-inset-bottom));
       }
       .modal-head {
         position: sticky;
-        top: -16px;
+        top: 0;
         background: #ffffff;
-        padding: 12px 0 10px;
-        margin: -12px 0 12px;
+        padding: 16px 0 12px;
+        margin: 0 0 12px;
         border-bottom: 1px solid #f1f5f9;
-        z-index: 2;
+        z-index: 5;
       }
       .modal-head h3 { font-size: 15.5px; letter-spacing: -0.02em; }
       .modal .field { margin-bottom: 12px; }
@@ -1431,7 +1436,6 @@
     <div class="modal modal-schedule-wide">
       <div class="modal-head">
         <h3 id="scheduleModalTitle">일정 상세</h3>
-        <button class="btn btn-sm" data-close="scheduleModal">닫기</button>
       </div>
       <form id="scheduleForm">
         <input type="hidden" id="schId" />
@@ -1461,7 +1465,7 @@
             </div>
             <div class="field" id="schManagersField">
               <label>담당자 배정</label>
-              <div id="schManagersBox" class="mgr-check-grid"></div>
+              <div id="schManagersBox"></div>
             </div>
           </div>
           <div class="modal-col-right">
@@ -2978,6 +2982,7 @@
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
       openModal('scheduleModal');
+      document.querySelector('#scheduleModal .modal').scrollTop = 0;
 
       const memoEl = $('schMemo');
       memoEl.style.height = 'auto';
@@ -3599,14 +3604,14 @@
       floatingTip.classList.add('hidden');
     }
 
-    document.addEventListener('mouseover', (e) => {
-      if (window.matchMedia('(hover: none)').matches) return;
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
       const chip = e.target.closest('[data-dept-tip]');
       if (chip) showDeptTooltip(chip);
     });
 
-    document.addEventListener('mouseout', (e) => {
-      if (window.matchMedia('(hover: none)').matches) return;
+    document.addEventListener('pointerout', (e) => {
+      if (e.pointerType !== 'mouse') return;
       if (e.target.closest('[data-dept-tip]')) hideDeptTooltip();
     });
 
