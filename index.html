@@ -1348,7 +1348,8 @@
       viewMode: 'list',
       year: new Date().getFullYear(),
       month: new Date().getMonth() + 1,
-      selectedDate: new Date().toISOString().slice(0, 10),
+      selectedDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      listBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       filters: {
         unassignedOnly: false,
         conflictOnly: false,
@@ -1745,7 +1746,22 @@
 
     function renderSchedulesTab() {
       const ym = ymKey(state.year, state.month);
-      $('monthLabel').textContent = `${state.year}년 ${state.month}월`;
+      const todayStr = getTodayKstStr();
+
+      if (state.viewMode === 'list') {
+        const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
+        const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+        const mm = pad2(d.getMonth() + 1);
+        const dd = pad2(d.getDate());
+        const isToday = state.listBaseDate === todayStr;
+        $('monthLabel').textContent = `${mm}.${dd} (${dow}) ~`;
+        $('btnPrevMonth').textContent = isToday ? '◀ 어제' : '◀ 전날';
+        $('btnNextMonth').textContent = isToday ? '내일 ▶' : '다음날 ▶';
+      } else {
+        $('monthLabel').textContent = `${state.year}년 ${state.month}월`;
+        $('btnPrevMonth').textContent = '◀';
+        $('btnNextMonth').textContent = '▶';
+      }
 
       const visible = getVisibleSchedules();
       const monthItems = visible.filter((s) => (s.date || '').startsWith(ym));
@@ -1762,6 +1778,7 @@
 
       const filtered = monthItems
         .filter((s) => {
+          if (state.viewMode === 'list' && s.date < state.listBaseDate) return false;
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || (s.managers || []).length > 0) return false;
           }
@@ -2384,31 +2401,47 @@
       }
     }
 
-    $('btnPrevMonth').addEventListener('click', () => handleMonthChange(-1));
-    $('btnNextMonth').addEventListener('click', () => handleMonthChange(1));
-    function scrollToTodayInList() {
-      if (state.activeTab !== 'schedules' || state.viewMode !== 'list') return;
-      const todayStr = getTodayKstStr();
-      const targets = Array.from(document.querySelectorAll('#listViewContainer [data-row-date]'));
-      const target = targets.find((el) => el.dataset.rowDate >= todayStr);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    $('btnThisMonth').addEventListener('click', () => {
-      const now = new Date();
+    function handleDateShift(deltaDays) {
+      const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
+      d.setDate(d.getDate() + deltaDays);
+      const nextStr = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
       const prevYear = state.year;
-      state.year = now.getFullYear();
-      state.month = now.getMonth() + 1;
-      state.selectedDate = getTodayKstStr();
+      state.listBaseDate = nextStr;
+      state.selectedDate = nextStr;
+      state.year = d.getFullYear();
+      state.month = d.getMonth() + 1;
 
       if (state.year !== prevYear) {
         subscribeSchedulesForYear(state.year);
       } else {
         renderActiveTab();
       }
-      setTimeout(scrollToTodayInList, 60);
+    }
+
+    $('btnPrevMonth').addEventListener('click', () => {
+      if (state.viewMode === 'list') handleDateShift(-1);
+      else handleMonthChange(-1);
+    });
+
+    $('btnNextMonth').addEventListener('click', () => {
+      if (state.viewMode === 'list') handleDateShift(1);
+      else handleMonthChange(1);
+    });
+
+    $('btnThisMonth').addEventListener('click', () => {
+      const todayStr = getTodayKstStr();
+      const [y, m] = todayStr.split('-').map(Number);
+      const prevYear = state.year;
+      state.year = y;
+      state.month = m;
+      state.selectedDate = todayStr;
+      state.listBaseDate = todayStr;
+
+      if (state.year !== prevYear) {
+        subscribeSchedulesForYear(state.year);
+      } else {
+        renderActiveTab();
+      }
     });
 
     $('btnResetFilters').addEventListener('click', () => {
