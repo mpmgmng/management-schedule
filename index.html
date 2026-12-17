@@ -23,6 +23,8 @@
       --ok-bg: #f0fdf4;
       --radius: 12px;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --topbar-h: 55px;
+      --sched-sticky-h: 96px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1182,6 +1184,97 @@
       line-height: 1.45;
     }
 
+    /* 스케줄 상단 고정 컨트롤 바 */
+    .sched-sticky-bar {
+      position: sticky;
+      top: var(--topbar-h, 55px);
+      z-index: 22;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      margin: -16px -16px 12px;
+      padding: 12px 16px 10px;
+      border-radius: 11px 11px 0 0;
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 0.16s ease, border-radius 0.16s ease;
+    }
+    .sched-sticky-bar.is-stuck {
+      border-radius: 0;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .sched-sticky-bar .quick-chips {
+      margin-bottom: 0;
+    }
+    .toolbar-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toolbar-btn-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    /* 커스텀 확인/입력/알림 다이얼로그 (MPMG MUSIC Schedule) */
+    #appDialogModal {
+      z-index: 95;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.modal-app-dialog {
+      max-width: 400px;
+      width: 100%;
+      padding: 20px 22px 18px;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      animation: tabFadeIn 0.16s ease-out;
+    }
+    .dialog-brand-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dialog-brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .dialog-message {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #334155;
+      white-space: pre-line;
+      word-break: keep-all;
+      margin: 0;
+    }
+    .dialog-input-wrap {
+      margin-top: 12px;
+    }
+    .dialog-error {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+      min-height: 16px;
+    }
+    .dialog-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -1890,8 +1983,8 @@
       width: 100%;
     }
 
-    /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
-    .table-wrap { overflow-x: auto; }
+    /* 데스크톱 표: 고정 레이아웃 + 스티키 헤더 + 파스텔 톤 */
+    .table-wrap { overflow-x: clip; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -1911,6 +2004,13 @@
       background: #f8fafc;
       font-weight: 700;
       white-space: nowrap;
+    }
+    .table-wrap thead th {
+      position: sticky;
+      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px));
+      z-index: 15;
+      background: #f8fafc;
+      box-shadow: inset 0 -1px 0 var(--border);
     }
     tr.schedule-row {
       cursor: pointer;
@@ -2009,8 +2109,8 @@
     .cal-side-col {
       min-width: 0;
       position: sticky;
-      top: 68px;
-      max-height: calc(100vh - 86px);
+      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) + 12px);
+      max-height: calc(100vh - var(--topbar-h, 55px) - var(--sched-sticky-h, 96px) - 24px);
       overflow-y: auto;
       scrollbar-width: thin;
     }
@@ -2869,17 +2969,36 @@
       .mobile-list { display: block; }
       .mobile-nav { display: block; }
       .fab { display: flex; align-items: center; justify-content: center; }
-      #btnAddScheduleTop { display: none !important; }
+      #btnAddScheduleTop, .toolbar-btn-divider { display: none !important; }
       .topbar { padding: calc(10px + env(safe-area-inset-top)) 12px 10px; gap: 8px; }
       .top-actions { width: 100%; justify-content: flex-end; }
       .main { padding: 12px 12px 136px; }
       .panel { padding: 14px 12px; }
+      .sched-sticky-bar {
+        margin: -14px -12px 10px;
+        padding: 10px 12px 8px;
+      }
+      .sched-sticky-bar .toolbar {
+        margin-bottom: 8px;
+        gap: 8px;
+      }
       .toast-banner { bottom: 80px; }
       .my-summary-grid { grid-template-columns: 1fr; gap: 8px; }
       .m-tab { font-size: 11px; letter-spacing: -0.03em; padding: 0 2px; white-space: nowrap; }
       .modal-backdrop {
         align-items: flex-end;
         padding: 0;
+      }
+      #appDialogModal {
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal.modal-app-dialog {
+        border-radius: 18px;
+        max-height: 80dvh;
+        padding: 20px 20px 18px;
+        animation: tabFadeIn 0.16s ease-out;
       }
       .sheet-handle {
         display: block;
@@ -3007,8 +3126,8 @@
 
       <form id="loginForm">
         <div class="field">
-          <label for="loginEmail">회사 이메일</label>
-          <input id="loginEmail" class="input" type="email" required placeholder="name@company.com" autocomplete="email" />
+          <label for="loginEmail">회사 이메일 (ID@mpmg.co.kr)</label>
+          <input id="loginEmail" class="input" type="email" required placeholder="ID@mpmg.co.kr" autocomplete="email" />
         </div>
         <div class="field">
           <label for="loginPassword">비밀번호</label>
@@ -3032,7 +3151,6 @@
       </div>
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip" title="내 정보 및 비밀번호 변경"></button>
-        <button id="btnAddScheduleTop" class="btn btn-primary btn-sm">+ 일정 등록</button>
         <button id="btnActivityLog" class="btn btn-sm">활동 로그</button>
         <button id="btnLogout" class="btn btn-sm">로그아웃</button>
       </div>
@@ -3058,33 +3176,37 @@
       <!-- 탭 1: 스케줄 분배표 -->
       <section id="tab-schedules">
         <div class="panel">
-          <div class="toolbar">
-            <div class="month-nav">
-              <button id="btnPrevMonthJump" class="btn nav-arrow" aria-label="이전 달" title="이전 달">«</button>
-              <button id="btnPrevMonth" class="btn nav-arrow" aria-label="이전">‹</button>
-              <div id="monthLabel" class="month-label"></div>
-              <button id="btnNextMonth" class="btn nav-arrow" aria-label="다음">›</button>
-              <button id="btnNextMonthJump" class="btn nav-arrow" aria-label="다음 달" title="다음 달">»</button>
-              <button id="btnThisMonth" class="btn nav-today">오늘</button>
+          <div id="schedStickyBar" class="sched-sticky-bar">
+            <div class="toolbar">
+              <div class="month-nav">
+                <button id="btnPrevMonthJump" class="btn nav-arrow" aria-label="이전 달" title="이전 달">«</button>
+                <button id="btnPrevMonth" class="btn nav-arrow" aria-label="이전">‹</button>
+                <div id="monthLabel" class="month-label"></div>
+                <button id="btnNextMonth" class="btn nav-arrow" aria-label="다음">›</button>
+                <button id="btnNextMonthJump" class="btn nav-arrow" aria-label="다음 달" title="다음 달">»</button>
+                <button id="btnThisMonth" class="btn nav-today">오늘</button>
+              </div>
+              <div class="toolbar-right-actions">
+                <button id="btnViewList" class="btn btn-sm btn-primary">목록</button>
+                <button id="btnViewCal" class="btn btn-sm">캘린더</button>
+                <button id="btnToggleFilters" class="btn btn-sm">상세 필터</button>
+                <span id="toolbarAddDivider" class="toolbar-btn-divider"></span>
+                <button id="btnAddScheduleTop" class="btn btn-primary btn-sm">+ 일정 등록</button>
+              </div>
             </div>
-            <div style="display:flex;gap:6px;">
-              <button id="btnViewList" class="btn btn-sm btn-primary">목록</button>
-              <button id="btnViewCal" class="btn btn-sm">캘린더</button>
-              <button id="btnToggleFilters" class="btn btn-sm">상세 필터</button>
+
+            <div class="quick-chips">
+              <button id="chipMyOnly" class="chip">내 일정</button>
+              <button id="chipUnassigned" class="chip warn">미배정</button>
+              <button id="chipConflict" class="chip danger">충돌</button>
+              <span id="chipAdminDivider" class="chip-divider"></span>
+              <button id="chipHideAttendance" class="toggle-chip is-on" title="근태 일정 표시 ON/OFF"><span>근태</span><span class="tc-track"></span></button>
+              <button id="chipHideInfoOnly" class="toggle-chip is-on" title="참고 일정(합주·섭외 등) 표시 ON/OFF"><span>참고일정</span><span class="tc-track"></span></button>
+              <button id="chipHideCancelled" class="toggle-chip is-on is-danger-on" title="다우 취소/삭제 일정 표시 ON/OFF"><span>취소일정</span><span class="tc-track"></span></button>
             </div>
           </div>
 
           <div id="adminPulseBar" class="admin-pulse-bar hidden"></div>
-
-          <div class="quick-chips">
-            <button id="chipMyOnly" class="chip">내 일정만</button>
-            <button id="chipUnassigned" class="chip warn">미배정만</button>
-            <button id="chipConflict" class="chip danger">충돌만</button>
-            <span id="chipAdminDivider" class="chip-divider"></span>
-            <button id="chipHideAttendance" class="toggle-chip is-on" title="근태 일정 표시 ON/OFF"><span>근태</span><span class="tc-track"></span></button>
-            <button id="chipHideInfoOnly" class="toggle-chip is-on" title="참고 일정(합주·섭외 등) 표시 ON/OFF"><span>참고일정</span><span class="tc-track"></span></button>
-            <button id="chipHideCancelled" class="toggle-chip is-on is-danger-on" title="다우 취소/삭제 일정 표시 ON/OFF"><span>취소일정</span><span class="tc-track"></span></button>
-          </div>
 
           <div id="filtersBox" class="filters-grid hidden">
             <div class="filter-item">
@@ -3630,6 +3752,28 @@
     </div>
   </div>
 
+  <!-- 커스텀 확인/입력/알림 다이얼로그 -->
+  <div id="appDialogModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+    <div class="modal modal-app-dialog">
+      <div class="dialog-brand-head">
+        <div class="dialog-brand-title">
+          <span class="sync-dot"></span>
+          <span id="appDialogTitle">MPMG MUSIC Schedule</span>
+        </div>
+        <button type="button" id="appDialogCloseX" class="modal-close-icon" aria-label="닫기" style="width:28px;height:28px;font-size:16px;">×</button>
+      </div>
+      <p id="appDialogMessage" class="dialog-message"></p>
+      <div id="appDialogInputWrap" class="dialog-input-wrap hidden">
+        <input id="appDialogInput" class="input" type="text" autocomplete="off" />
+        <div id="appDialogError" class="dialog-error"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="appDialogCancel" class="btn btn-sm">취소</button>
+        <button type="button" id="appDialogOk" class="btn btn-primary btn-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
@@ -3822,6 +3966,18 @@
 
     function isAdminRole(role) {
       return role === 'admin' || role === 'subadmin';
+    }
+
+    function isLeadOrAbove(role) {
+      return isAdminRole(role) || role === 'lead' || role === 'manager';
+    }
+
+    function canDeleteScheduleItem(item, user) {
+      if (!item || !user?.canDelete) return false;
+      if (item.source === 'daouoffice') {
+        return isLeadOrAbove(user.role);
+      }
+      return true;
     }
 
     const ROLE_PRESETS = {
@@ -4564,6 +4720,7 @@
       chipEl.classList.toggle('has-role', Boolean(roleBadgeHtml));
       chipEl.innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
+      $('toolbarAddDivider')?.classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
       $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
       $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
@@ -4589,6 +4746,7 @@
       ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'settings'].forEach((t) => {
         $(`tab-${t}`).classList.toggle('hidden', state.activeTab !== t);
       });
+      if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
     }
 
     function renderActiveTab() {
@@ -4799,6 +4957,7 @@
       } else {
         renderCalendarView(filtered, conflicts);
       }
+      if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
     }
 
     function cancelledBadgeHtml(s) {
@@ -5259,14 +5418,21 @@
         detailPanel.innerHTML = '';
       }
 
-      const teamOrder = [
-        { key: 'all', label: '전체 팀' },
+      const baseTeams = [
         { key: 'management', label: '매니지먼트' },
         { key: 'creative', label: '크리에이티브' },
         { key: 'marketing', label: '마케팅' },
         { key: 'anr', label: 'A&R' },
         { key: 'none', label: '소속 없음' },
       ];
+      const myTeamKey = curUser?.team && curUser.team !== 'none' ? curUser.team : '';
+      const orderedTeams = myTeamKey
+        ? [
+            ...baseTeams.filter((t) => t.key === myTeamKey),
+            ...baseTeams.filter((t) => t.key !== myTeamKey),
+          ]
+        : baseTeams;
+      const teamOrder = [{ key: 'all', label: '전체 팀' }, ...orderedTeams];
 
       $('managerTeamChips').innerHTML = teamOrder.map((t) => {
         const count = t.key === 'all'
@@ -5775,7 +5941,97 @@
       }
     }
 
-    let ignoringPopstateForBack = false;
+    let ignoringPopstateCount = 0;
+    let activeDialogResolver = null;
+    let activeDialogCancelVal = null;
+    let activeDialogExpectedText = null;
+
+    function resolveAppDialog(value) {
+      if (!activeDialogResolver) return;
+      const resolve = activeDialogResolver;
+      activeDialogResolver = null;
+      activeDialogCancelVal = null;
+      activeDialogExpectedText = null;
+      resolve(value);
+    }
+
+    function openAppDialog(opts = {}) {
+      if (activeDialogResolver) resolveAppDialog(activeDialogCancelVal);
+      const {
+        title = 'MPMG MUSIC Schedule',
+        message = '',
+        mode = 'confirm',
+        okText = '확인',
+        cancelText = '취소',
+        danger = false,
+        placeholder = '',
+        expectedText = null,
+      } = opts;
+
+      $('appDialogTitle').textContent = title;
+      $('appDialogMessage').textContent = message;
+      const okBtn = $('appDialogOk');
+      okBtn.textContent = okText;
+      okBtn.className = `btn btn-sm ${danger ? 'btn-danger' : 'btn-primary'}`;
+
+      const cancelBtn = $('appDialogCancel');
+      cancelBtn.textContent = cancelText;
+      cancelBtn.classList.toggle('hidden', mode === 'alert');
+
+      const inputWrap = $('appDialogInputWrap');
+      const inputEl = $('appDialogInput');
+      const errEl = $('appDialogError');
+      errEl.textContent = '';
+
+      if (mode === 'prompt') {
+        inputWrap.classList.remove('hidden');
+        inputEl.value = '';
+        inputEl.placeholder = placeholder;
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+
+      activeDialogCancelVal = mode === 'prompt' ? null : mode === 'confirm' ? false : undefined;
+      activeDialogExpectedText = mode === 'prompt' ? expectedText : null;
+
+      return new Promise((resolve) => {
+        activeDialogResolver = resolve;
+        openModal('appDialogModal');
+        setTimeout(() => {
+          if (mode === 'prompt') inputEl.focus();
+          else if (danger) cancelBtn.focus();
+          else okBtn.focus();
+        }, 30);
+      });
+    }
+
+    function showAppAlert(message, title = 'MPMG MUSIC Schedule') {
+      return openAppDialog({ title, message, mode: 'alert', okText: '확인' });
+    }
+
+    function showAppConfirm(message, opts = {}) {
+      return openAppDialog({
+        title: opts.title || 'MPMG MUSIC Schedule',
+        message,
+        mode: 'confirm',
+        okText: opts.okText || '확인',
+        cancelText: opts.cancelText || '취소',
+        danger: Boolean(opts.danger),
+      });
+    }
+
+    function showAppPrompt(message, opts = {}) {
+      return openAppDialog({
+        title: opts.title || 'MPMG MUSIC Schedule',
+        message,
+        mode: 'prompt',
+        okText: opts.okText || '확인',
+        cancelText: opts.cancelText || '취소',
+        danger: Boolean(opts.danger),
+        placeholder: opts.placeholder || '',
+        expectedText: opts.expectedText ?? null,
+      });
+    }
 
     function getTopOpenModal() {
       const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
@@ -5803,8 +6059,11 @@
       el.classList.add('hidden');
       syncBodyScrollLock();
       if (!fromPopstate && history.state?.modalId === id) {
-        ignoringPopstateForBack = true;
+        ignoringPopstateCount++;
         history.back();
+      }
+      if (id === 'appDialogModal' && activeDialogResolver) {
+        resolveAppDialog(activeDialogCancelVal);
       }
     }
 
@@ -6085,7 +6344,7 @@
       $('schMemo').disabled = !canModifyMemo;
 
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
-      $('btnDeleteSchedule').classList.toggle('hidden', isNew || !user?.canDelete);
+      $('btnDeleteSchedule').classList.toggle('hidden', isNew || !canDeleteScheduleItem(item, user));
       openModal('scheduleModal');
       document.querySelector('#scheduleModal .modal').scrollTop = 0;
 
@@ -6104,7 +6363,7 @@
       const user = getEffectiveUser();
       const existing = email ? state.staffList.find((s) => s.email.toLowerCase() === email.toLowerCase()) : null;
       if (existing?.role === 'admin' && user?.role !== 'admin') {
-        alert('총괄 관리자의 권한은 수정할 수 없습니다.');
+        showAppAlert('총괄 관리자의 권한은 수정할 수 없습니다.');
         return;
       }
 
@@ -6485,6 +6744,78 @@
     $('btnCalDayAdd').addEventListener('click', () => {
       if (state.calDayModalDate) openScheduleModal(null, state.calDayModalDate);
     });
+
+    // 커스텀 다이얼로그 버튼 및 Enter 이벤트
+    const submitAppDialog = () => {
+      if (!activeDialogResolver) return;
+      const inputWrapHidden = $('appDialogInputWrap').classList.contains('hidden');
+      const resolve = activeDialogResolver;
+      if (!inputWrapHidden) {
+        const val = $('appDialogInput').value;
+        if (activeDialogExpectedText !== null && val.trim() !== activeDialogExpectedText) {
+          $('appDialogError').textContent = `"${activeDialogExpectedText}"를 정확히 입력해 주세요.`;
+          $('appDialogInput').focus();
+          return;
+        }
+        activeDialogResolver = null;
+        activeDialogCancelVal = null;
+        activeDialogExpectedText = null;
+        closeModal('appDialogModal');
+        resolve(val);
+        return;
+      }
+      const isAlert = $('appDialogCancel').classList.contains('hidden');
+      activeDialogResolver = null;
+      activeDialogCancelVal = null;
+      activeDialogExpectedText = null;
+      closeModal('appDialogModal');
+      resolve(isAlert ? undefined : true);
+    };
+
+    $('appDialogOk').addEventListener('click', submitAppDialog);
+    $('appDialogCancel').addEventListener('click', () => closeModal('appDialogModal'));
+    $('appDialogCloseX').addEventListener('click', () => closeModal('appDialogModal'));
+    $('appDialogInput').addEventListener('input', () => {
+      $('appDialogError').textContent = '';
+    });
+    $('appDialogInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAppDialog();
+      }
+    });
+
+    // 상단 헤더 & 스케줄 고정 바 실제 높이 동적 계산 (스티키 정렬 오차 방지)
+    function updateStickyBarStuck() {
+      const bar = $('schedStickyBar');
+      const topbar = document.querySelector('.topbar');
+      if (!bar || !topbar || bar.offsetHeight === 0) return;
+      const topbarH = Math.floor(topbar.getBoundingClientRect().height);
+      const isStuck = bar.getBoundingClientRect().top <= topbarH + 1;
+      bar.classList.toggle('is-stuck', isStuck);
+    }
+
+    function updateStickyOffsets() {
+      const topbar = document.querySelector('.topbar');
+      if (topbar && topbar.offsetHeight > 0) {
+        document.documentElement.style.setProperty('--topbar-h', `${Math.floor(topbar.getBoundingClientRect().height)}px`);
+      }
+      const bar = $('schedStickyBar');
+      if (bar && bar.offsetHeight > 0) {
+        document.documentElement.style.setProperty('--sched-sticky-h', `${Math.floor(bar.getBoundingClientRect().height)}px`);
+      }
+      updateStickyBarStuck();
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const stickyRO = new ResizeObserver(updateStickyOffsets);
+      const topbarEl = document.querySelector('.topbar');
+      const schedBarEl = $('schedStickyBar');
+      if (topbarEl) stickyRO.observe(topbarEl);
+      if (schedBarEl) stickyRO.observe(schedBarEl);
+    }
+    window.addEventListener('scroll', updateStickyBarStuck, { passive: true });
+    window.addEventListener('resize', updateStickyOffsets);
 
     function normalizeBulkTeam(raw) {
       const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -6957,8 +7288,20 @@
 
     $('btnDeleteSchedule').addEventListener('click', async () => {
       const id = $('schId').value;
-      if (!id || !confirm('이 스케줄을 삭제할까요?')) return;
+      if (!id) return;
+      const item = state.schedules.find((s) => s.id === id);
+      if (!canDeleteScheduleItem(item, getEffectiveUser())) {
+        showToast('다우오피스 연동 일정은 팀장 이상만 삭제할 수 있습니다.', 'warn');
+        return;
+      }
+      const isDaou = item?.source === 'daouoffice';
       const title = $('schTitle').value;
+      const msg = isDaou
+        ? `"${title}" 일정을 삭제할까요?
+다우오피스에 일정이 남아 있으면 다음 동기화 시 다시 불러올 수 있습니다.`
+        : `"${title}" 스케줄을 삭제할까요?`;
+      const ok = await showAppConfirm(msg, { okText: '삭제', cancelText: '취소', danger: true });
+      if (!ok) return;
       await deleteDoc(doc(db, 'schedules', id));
       await writeLog('일정 삭제', title);
       closeModal('scheduleModal');
@@ -7049,7 +7392,13 @@
 
     $('btnDeleteStaff').addEventListener('click', async () => {
       const email = $('stfOrigEmail').value.toLowerCase();
-      if (!email || !confirm('이 직원을 권한 목록에서 제거할까요?')) return;
+      if (!email) return;
+      const ok = await showAppConfirm(`${email} 직원을 권한 목록에서 제거할까요?`, {
+        okText: '삭제',
+        cancelText: '취소',
+        danger: true,
+      });
+      if (!ok) return;
       const nextList = state.staffList.filter((s) => s.email.toLowerCase() !== email);
       await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
       await writeLog('직원 삭제', email);
@@ -7097,17 +7446,20 @@
 
       const ym = ymKey(state.year, state.month);
       const scopeLabel = scope === 'all' ? '전체 기간 모든 스케줄' : `${state.year}년 ${state.month}월 스케줄`;
-      const confirmInput = prompt(
+      const confirmInput = await showAppPrompt(
         `[${scopeLabel}]의 담당자·차량 배정 내역을 모두 초기화합니다.
 (일정 제목·날짜·메모는 유지됩니다.)
 
-계속하려면 아래에 "초기화"를 입력해 주세요.`
+계속하려면 아래에 "초기화"를 입력해 주세요.`,
+        {
+          okText: '초기화 실행',
+          cancelText: '취소',
+          danger: true,
+          placeholder: '초기화 입력',
+          expectedText: '초기화',
+        }
       );
       if (confirmInput === null) return;
-      if (confirmInput.trim() !== '초기화') {
-        showToast('"초기화"를 정확히 입력하지 않아 취소되었습니다.', 'warn');
-        return;
-      }
 
       const btnMonth = $('btnResetMonthAssign');
       const btnAll = $('btnResetAllAssign');
@@ -7885,8 +8237,8 @@
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
     window.addEventListener('popstate', (e) => {
-      if (ignoringPopstateForBack) {
-        ignoringPopstateForBack = false;
+      if (ignoringPopstateCount > 0) {
+        ignoringPopstateCount--;
         return;
       }
       const topModal = getTopOpenModal();
@@ -7963,6 +8315,7 @@
         );
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
+        if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
         startRealtimeListeners(user);
       } else {
         stopRealtimeListeners();
