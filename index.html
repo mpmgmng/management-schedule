@@ -72,8 +72,23 @@
       padding: 28px 24px;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
     }
-    .auth-card h1 { margin: 0 0 6px; font-size: 20px; }
-    .auth-card p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+    .auth-brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+    }
+    .auth-brand-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+    }
+    .auth-card h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.02em; }
+    .auth-card p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
     .config-alert {
       background: var(--warn-bg);
       border: 1px solid #fcd34d;
@@ -621,6 +636,196 @@
       flex-wrap: wrap;
       flex: 1.4;
     }
+    /* 토스트 알림 */
+    .toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 120;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-banner.is-warn { background: rgba(180, 83, 9, 0.95); }
+    .toast-banner.is-danger { background: rgba(185, 28, 28, 0.95); }
+
+    /* 관리자 운영 펄스 스트립 */
+    .admin-pulse-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid #e2e8f0;
+    }
+    .pulse-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
+    }
+    .pulse-item:hover { border-color: #cbd5e1; }
+    .pulse-item:active { transform: scale(0.97); }
+    .pulse-item.is-warn { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+    .pulse-item.is-danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    .pulse-item.is-ok { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+    .pulse-item.is-active { box-shadow: 0 0 0 2px var(--primary); }
+    .pulse-num {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 직원용 내 배정 일정 요약 배너 */
+    .my-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .my-summary-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .my-summary-card.is-highlight {
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 100%);
+      border-color: #bfdbfe;
+    }
+    .my-summary-card.is-comp {
+      background: linear-gradient(135deg, #fffbeb 0%, #fffdf5 100%);
+      border-color: #fde68a;
+    }
+    .my-sum-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .my-sum-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .my-sum-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 메모 있음 미니 인디케이터 & D-Day 배지 */
+    .memo-indicator {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      margin-left: 5px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.06);
+      color: #475569;
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+      letter-spacing: -0.01em;
+    }
+    .dday-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 10.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .dday-pill.is-soon {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    /* 빠른 배정 1클릭 없음 버튼 */
+    .btn-qa-none {
+      min-height: 34px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .btn-qa-none:hover {
+      background: #475569;
+      border-color: #475569;
+      color: #ffffff;
+    }
+
+    /* 카드 호버 & 탭 촉감 개선 */
+    button.stat-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+    }
+    @media (hover: hover) {
+      button.stat-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+      }
+    }
+    button.stat-card:active,
+    .schedule-card:active,
+    .grouped-item-row:active {
+      transform: scale(0.99);
+    }
+
+    /* 모바일 바텀시트 슬라이드업 애니메이션 & 드래그 핸들 */
+    @keyframes sheetSlideUp {
+      from { transform: translateY(28px); opacity: 0.75; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-handle {
+      display: none;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -2076,8 +2281,23 @@
       #btnAddScheduleTop { display: none !important; }
       .topbar { padding: calc(10px + env(safe-area-inset-top)) 12px 10px; gap: 8px; }
       .top-actions { width: 100%; justify-content: flex-end; }
-      .main { padding: 12px 12px 92px; }
+      .main { padding: 12px 12px 136px; }
       .panel { padding: 14px 12px; }
+      .toast-banner { bottom: 80px; }
+      .my-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+      .m-tab { font-size: 11px; letter-spacing: -0.03em; padding: 0 2px; white-space: nowrap; }
+      .modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .sheet-handle {
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        margin: 8px auto 0;
+      }
       .quick-chips {
         flex-wrap: nowrap;
         overflow-x: auto;
@@ -2091,11 +2311,12 @@
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
       .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined {
-        border-radius: 20px 20px 0 0;
-        max-height: 88vh;
-        max-height: 88dvh;
+        border-radius: 22px 22px 0 0;
+        max-height: 90vh;
+        max-height: 90dvh;
         max-width: 100%;
         padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+        animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .modal-head {
         position: sticky;
@@ -2172,8 +2393,12 @@
   <!-- 로그인 화면 -->
   <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
-      <h1>매니지먼트 스케줄표</h1>
-      <p>Firebase 실시간 동기화 · 다우오피스 연동</p>
+      <div class="auth-brand-row">
+        <span class="sync-dot"></span>
+        <span class="auth-brand-eyebrow">MPMG MUSIC</span>
+      </div>
+      <h1>스케줄 업무 분배표</h1>
+      <p>실시간 스케줄 동기화 · 부서별 담당자 배정</p>
 
       <div id="configWarning" class="config-alert hidden">
         <strong>Firebase 설정 필요:</strong> 코드 상단의 <code>firebaseConfig</code>에 Firebase 콘솔에서 발급받은 키 6개를 먼저 입력해 주세요.
@@ -2248,7 +2473,10 @@
             </div>
           </div>
 
+          <div id="adminPulseBar" class="admin-pulse-bar hidden"></div>
+
           <div class="quick-chips">
+            <button id="chipMyOnly" class="chip">내 일정만</button>
             <button id="chipUnassigned" class="chip warn">미배정만</button>
             <button id="chipConflict" class="chip danger">충돌만</button>
             <span id="chipAdminDivider" class="chip-divider"></span>
@@ -2323,6 +2551,7 @@
               <button type="button" class="btn nav-today" data-month-today>이번 달</button>
             </div>
           </div>
+          <div id="mySummaryStrip" class="my-summary-grid"></div>
           <div id="mySchedulesList"></div>
         </div>
       </section>
@@ -2331,8 +2560,16 @@
       <section id="tab-managers" class="hidden">
         <div id="managerDetailPanel" class="panel hidden"></div>
         <div id="managerBalancePanel" class="panel">
-          <div class="toolbar">
-            <strong>팀별·직원별 배정 현황</strong>
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
+              <strong>팀별·직원별 배정 현황</strong>
+            </div>
+            <div class="month-nav">
+              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+              <div class="month-label" data-month-label></div>
+              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+            </div>
           </div>
           <div id="managerStatsGrid"></div>
           <div class="bottom-team-filter-bar">
@@ -2425,8 +2662,10 @@
   <!-- 일정 등록/수정 모달 -->
   <div id="scheduleModal" class="modal-backdrop hidden">
     <div class="modal modal-schedule-wide">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <h3 id="scheduleModalTitle">일정 상세</h3>
+        <button type="button" class="modal-close-icon" data-close="scheduleModal" aria-label="닫기">×</button>
       </div>
       <form id="scheduleForm">
         <input type="hidden" id="schId" />
@@ -2481,6 +2720,7 @@
   <!-- 직원 추가/수정 모달 (새 등록 / 권한 수정 분리 디자인) -->
   <div id="staffModal" class="modal-backdrop hidden">
     <div class="modal modal-staff-refined">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <div>
           <span id="staffModalModeBadge" class="staff-mode-badge is-new">NEW MEMBER</span>
@@ -2676,6 +2916,9 @@
       </form>
     </div>
   </div>
+
+  <!-- 전역 토스트 알림 -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
@@ -2947,6 +3190,7 @@
       staffTeamFilter: 'all',
       staffSearch: '',
       filters: {
+        myOnly: false,
         unassignedOnly: false,
         conflictOnly: false,
         hideCancelled: false,
@@ -2959,6 +3203,7 @@
     };
 
     const CHIP_FILTER_KEYS = [
+      'myOnly',
       'unassignedOnly',
       'conflictOnly',
       'hideCancelled',
@@ -3077,6 +3322,40 @@
       return `<span class="month-badge">${year}년 ${month}월</span>`;
     }
 
+    let toastTimer = null;
+    function showToast(message, tone = 'default') {
+      const el = $('toastBanner');
+      if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = message;
+      el.className = `toast-banner ${tone === 'warn' ? 'is-warn' : tone === 'danger' ? 'is-danger' : ''} show`;
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2200);
+    }
+
+    function memoIndicatorHtml(s) {
+      if (!s || !String(s.memo || '').trim()) return '';
+      return '<span class="memo-indicator" title="전달사항 메모 있음">메모</span>';
+    }
+
+    function getDdayDiff(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date(`${getTodayKstStr()}T00:00:00+09:00`);
+      const target = new Date(`${dateStr}T00:00:00+09:00`);
+      if (isNaN(target.getTime())) return null;
+      return Math.round((target - today) / 86400000);
+    }
+
+    function ddayPillHtml(dateStr) {
+      const diff = getDdayDiff(dateStr);
+      if (diff === null || diff < 0) return '';
+      if (diff === 0) return '<span class="date-today-pill">오늘</span>';
+      if (diff === 1) return '<span class="dday-pill is-soon">내일</span>';
+      if (diff <= 7) return `<span class="dday-pill">D-${diff}</span>`;
+      return '';
+    }
+
     function monthNavHtml(year, month) {
       return `
         <div class="month-nav">
@@ -3113,7 +3392,7 @@
             <button type="button" class="grouped-item-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
               <div class="inline-detail-left">
                 <span class="inline-detail-date">${esc(timeLabel(s))}</span>
-                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}</span>
+                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
               </div>
               <div>${managerCellHtml(s)}</div>
             </button>
@@ -3124,7 +3403,7 @@
           <div class="grouped-date-block">
             <div class="grouped-date-head">
               ${dateBadgeHtml(dateStr, true)}
-              ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+              ${ddayPillHtml(dateStr)}
               <span class="date-count-text">${group.length}건</span>
             </div>
             <div class="grouped-date-items">${itemRows}</div>
@@ -3576,8 +3855,12 @@
         activeDetailCount > 0 ? `상세 필터 (${activeDetailCount})` : '상세 필터';
       $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
 
+      const curUserForFilter = getEffectiveUser();
       const baseFiltered = monthItems
         .filter((s) => {
+          if (state.filters.myOnly && curUserForFilter?.name) {
+            if (!(s.managers || []).includes(curUserForFilter.name)) return false;
+          }
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || hasAnyAssignment(s)) return false;
           }
@@ -3605,10 +3888,39 @@
       const curUser = getEffectiveUser();
       const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
       const canSeeCancelledChip = isAdminRole(curUser?.role);
+      const isViewer = curUser?.role === 'viewer';
 
+      // 관리자·팀장용 운영 펄스 스트립 렌더링
+      const pulseEl = $('adminPulseBar');
+      if (pulseEl) {
+        if (canSeeAdminChips) {
+          const todayStr = getTodayKstStr();
+          const activeMonthItems = monthItems.filter((s) => s.status !== 'cancelled');
+          const todayCount = activeMonthItems.filter((s) => s.date === todayStr).length;
+          const unassignedCount = activeMonthItems.filter((s) => !isInfoOnly(s) && !hasAnyAssignment(s)).length;
+          const conflictCount = conflicts.size;
+          const myCount = curUser?.name
+            ? activeMonthItems.filter((s) => (s.managers || []).includes(curUser.name)).length
+            : 0;
+
+          pulseEl.classList.remove('hidden');
+          pulseEl.innerHTML = `
+            <button type="button" class="pulse-item" data-pulse-action="today">오늘 일정 <span class="pulse-num">${todayCount}건</span></button>
+            <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned">미배정 <span class="pulse-num">${unassignedCount}건</span></button>
+            <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict">충돌 <span class="pulse-num">${conflictCount}건</span></button>
+            <button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly">내 배정 <span class="pulse-num">${myCount}건</span></button>
+          `;
+        } else {
+          pulseEl.classList.add('hidden');
+          pulseEl.innerHTML = '';
+        }
+      }
+
+      $('chipMyOnly').classList.toggle('hidden', isViewer);
+      $('chipMyOnly').classList.toggle('active', state.filters.myOnly);
       $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
       $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
-      $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips);
+      $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips && isViewer);
       $('chipHideCancelled').classList.toggle('hidden', !canSeeCancelledChip);
 
       $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
@@ -3741,7 +4053,7 @@
                   ${esc(timeLabel(s))}
                 </td>
                 <td>
-                  <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}</div>
+                  <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
                   ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
                 </td>
                 <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
@@ -3772,7 +4084,7 @@
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
                 </div>
               </div>
-              <div class="card-title">${esc(displayTitle)}</div>
+              <div class="card-title">${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
               <div class="card-bottom">
                 <div class="card-meta">
                   ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
@@ -3946,7 +4258,7 @@
                   ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
                 </div>
               </div>
-              <div class="card-title">${esc(displayTitle)}</div>
+              <div class="card-title">${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
               <div class="card-bottom">
                 <div class="card-meta">
                   ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
@@ -3978,6 +4290,48 @@
         .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && (s.managers || []).includes(user.name))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
+      const todayStr = getTodayKstStr();
+      const upcoming = mine.find((s) => s.date >= todayStr);
+      const weekendDays = new Set(
+        mine
+          .map((s) => s.date)
+          .filter((ds) => {
+            const d = new Date(`${ds}T00:00:00+09:00`).getDay();
+            return d === 0 || d === 6;
+          })
+      ).size;
+
+      const nextDdayDiff = upcoming ? getDdayDiff(upcoming.date) : null;
+      const nextDdayLabel =
+        nextDdayDiff === 0
+          ? '오늘 일정'
+          : nextDdayDiff === 1
+            ? '내일 (D-1)'
+            : nextDdayDiff !== null
+              ? `D-${nextDdayDiff}`
+              : '예정 일정 없음';
+
+      const stripEl = $('mySummaryStrip');
+      if (stripEl) {
+        stripEl.innerHTML = `
+          <div class="my-summary-card is-highlight">
+            <span class="my-sum-label">다가오는 내 일정</span>
+            <span class="my-sum-value">${esc(nextDdayLabel)}</span>
+            <span class="my-sum-sub">${upcoming ? esc(getDisplayTitle(upcoming)) : '이번 달 남은 배정 없음'}</span>
+          </div>
+          <div class="my-summary-card">
+            <span class="my-sum-label">${state.month}월 총 배정</span>
+            <span class="my-sum-value">${mine.length}건</span>
+            <span class="my-sum-sub">평일 ${mine.filter((s) => { const d = new Date(`${s.date}T00:00:00+09:00`).getDay(); return d !== 0 && d !== 6; }).length}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
+          </div>
+          <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
+            <span class="my-sum-label">주말 근무 · 보상</span>
+            <span class="my-sum-value">${weekendDays > 0 ? `주말 ${weekendDays}일` : '주말 근무 없음'}</span>
+            <span class="my-sum-sub">${weekendDays > 0 ? `대체휴무 ${weekendDays}일 발생` : '평일 일정만 배정됨'}</span>
+          </div>
+        `;
+      }
+
       $('mySchedulesCountBadge').textContent = `${mine.length}건`;
       $('mySchedulesList').innerHTML = renderGroupedDetailList(mine);
     }
@@ -3985,6 +4339,7 @@
     function renderManagersTab() {
       const curUser = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
+      syncAllMonthLabels();
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
 
 
@@ -4173,7 +4528,32 @@
         return;
       }
 
-      const options = [...managers, ...(activeTask.external ? [activeTask.external] : [])];
+      const deptMembers = state.staffList
+        .filter((st) => st.name && st.team === activeDept.key)
+        .map((st) => st.name)
+        .sort((a, b) => a.localeCompare(b, 'ko'));
+      const otherMembers = state.staffList
+        .filter((st) => st.name && st.team !== activeDept.key)
+        .map((st) => st.name)
+        .sort((a, b) => a.localeCompare(b, 'ko'));
+
+      const buildOptionGroupsHtml = () => {
+        let out = '<option value="">담당자 선택</option>';
+        if (deptMembers.length > 0) {
+          out += `<optgroup label="${esc(activeDept.label)} 팀원">${deptMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
+        }
+        if (otherMembers.length > 0) {
+          out += `<optgroup label="타 부서">${otherMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
+        }
+        if (activeTask.external) {
+          out += `<optgroup label="외부"><option value="${esc(activeTask.external)}">${esc(activeTask.external)}</option></optgroup>`;
+        }
+        if (deptMembers.length === 0 && otherMembers.length === 0 && managers.length > 0) {
+          out += managers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        }
+        return out;
+      };
+      const optHtml = buildOptionGroupsHtml();
 
       $('quickAssignList').innerHTML = `<div class="quick-assign-list">${unassignedForTask
         .map((s) => {
@@ -4182,13 +4562,13 @@
             <div class="quick-assign-item" style="--accent:${theme.accent};--row-bg:${theme.bg};">
               <div class="quick-assign-info">
                 ${dateBadgeHtml(s.date, true)}
-                <span class="quick-assign-title">${esc(getDisplayTitle(s))}</span>
+                <span class="quick-assign-title">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
               </div>
               <div class="qa-actions-right">
                 <select class="select quick-assign-select" data-quick-assign="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(activeTask.key)}">
-                  <option value="">담당자 선택</option>
-                  ${options.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}
+                  ${optHtml}
                 </select>
+                <button type="button" class="btn btn-sm btn-qa-none" data-qa-mark-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(activeTask.key)}" title="해당 업무 배정 불필요(없음)로 처리">없음</button>
                 <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
               </div>
             </div>
@@ -5015,6 +5395,7 @@
       }
     });
 
+    $('chipMyOnly').addEventListener('click', () => { state.filters.myOnly = !state.filters.myOnly; saveUserChipFilters(); renderSchedulesTab(); });
     $('chipUnassigned').addEventListener('click', () => { state.filters.unassignedOnly = !state.filters.unassignedOnly; saveUserChipFilters(); renderSchedulesTab(); });
     $('chipConflict').addEventListener('click', () => { state.filters.conflictOnly = !state.filters.conflictOnly; saveUserChipFilters(); renderSchedulesTab(); });
     $('chipHideCancelled').addEventListener('click', () => { state.filters.hideCancelled = !state.filters.hideCancelled; saveUserChipFilters(); renderSchedulesTab(); });
@@ -5220,6 +5601,7 @@
         await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
       }
       closeModal('scheduleModal');
+      showToast(id ? '일정이 저장되었습니다.' : '새 일정이 등록되었습니다.');
     });
 
     $('btnDeleteSchedule').addEventListener('click', async () => {
@@ -5229,6 +5611,7 @@
       await deleteDoc(doc(db, 'schedules', id));
       await writeLog('일정 삭제', title);
       closeModal('scheduleModal');
+      showToast('일정이 삭제되었습니다.', 'danger');
     });
 
     // 직원 등록 및 권한 저장
@@ -5304,6 +5687,7 @@
         await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
         await writeLog(isEdit ? '권한 변경' : '직원 등록', `${entry.name} (${entry.role})`);
         closeModal('staffModal');
+        showToast(isEdit ? `${entry.name} 권한이 저장되었습니다.` : `${entry.name} 계정이 등록되었습니다.`);
       } catch (err) {
         msgEl.style.color = 'var(--danger)';
         msgEl.textContent = `저장 실패: ${err?.message || '알 수 없는 오류'}`;
@@ -5319,6 +5703,7 @@
       await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
       await writeLog('직원 삭제', email);
       closeModal('staffModal');
+      showToast('직원이 목록에서 삭제되었습니다.', 'danger');
     });
 
     // CSV / JSON 내보내기
@@ -5469,6 +5854,57 @@
       if (qaTaskBtn) {
         state.quickAssignTask = qaTaskBtn.dataset.qaTask;
         renderQuickAssignTab();
+        return;
+      }
+
+      const qaNoneBtn = e.target.closest('[data-qa-mark-none]');
+      if (qaNoneBtn) {
+        const schId = qaNoneBtn.dataset.qaMarkNone;
+        const deptKey = qaNoneBtn.dataset.qaDeptKey || 'management';
+        const taskKey = qaNoneBtn.dataset.qaTaskKey || 'field';
+        const targetSch = state.schedules.find((s) => s.id === schId);
+        const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+        const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
+        const nextAssignments = JSON.parse(JSON.stringify(targetSch?.assignments || {}));
+        if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+        nextAssignments[deptKey][taskKey] = {
+          none: true,
+          members: [],
+          ...(taskDef?.vehicle ? { vehicle: '' } : {}),
+        };
+        updateDoc(doc(db, 'schedules', schId), {
+          assignments: nextAssignments,
+          updatedAt: serverTimestamp(),
+        }).then(() => {
+          writeLog('빠른 배정(없음)', `${targetSch?.date || ''} ${getDisplayTitle(targetSch)} (${deptDef?.label || deptKey}·${taskDef?.label || taskKey}: 없음)`);
+          showToast(`${taskDef?.label || '해당 업무'} 배정 없음 처리됨`);
+        });
+        return;
+      }
+
+      const pulseBtn = e.target.closest('[data-pulse-action]');
+      if (pulseBtn) {
+        const act = pulseBtn.dataset.pulseAction;
+        if (act === 'today') {
+          const todayStr = getTodayKstStr();
+          const [y, m] = todayStr.split('-').map(Number);
+          if (state.viewMode === 'list') state.listBaseDate = todayStr;
+          else { state.year = y; state.month = m; state.selectedDate = todayStr; }
+          if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+          else renderSchedulesTab();
+        } else if (act === 'unassigned') {
+          state.filters.unassignedOnly = !state.filters.unassignedOnly;
+          saveUserChipFilters();
+          renderSchedulesTab();
+        } else if (act === 'conflict') {
+          state.filters.conflictOnly = !state.filters.conflictOnly;
+          saveUserChipFilters();
+          renderSchedulesTab();
+        } else if (act === 'myonly') {
+          state.filters.myOnly = !state.filters.myOnly;
+          saveUserChipFilters();
+          renderSchedulesTab();
+        }
         return;
       }
 
@@ -5643,6 +6079,7 @@
         updatedAt: serverTimestamp(),
       });
       await writeLog('빠른 배정', `${schLabel} (${deptDef?.label || deptKey}·${taskDef?.label || taskKey}: ${mgr})`);
+      showToast(`${mgr} · ${taskDef?.label || ''} 배정 완료`);
     });
 
     // PC 호버 & 모바일 탭 공용 부서 칩 툴팁
@@ -5768,6 +6205,15 @@
         } else {
           renderActiveTab();
         }
+      }
+    });
+
+    // ESC 키로 열려 있는 모달 닫기
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
+      if (openModals.length > 0) {
+        closeModal(openModals[openModals.length - 1].id);
       }
     });
 
