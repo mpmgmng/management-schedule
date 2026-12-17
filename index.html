@@ -24,6 +24,8 @@
       --radius: 12px;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
       --topbar-h: 55px;
+      --tabs-h: 0px;
+      --nav-h: 55px;
       --sched-sticky-h: 96px;
       --thead-h: 40px;
     }
@@ -1185,26 +1187,57 @@
       line-height: 1.45;
     }
 
-    /* 스케줄 상단 고정 컨트롤 바 */
-    .sched-sticky-bar {
+    /* 전 탭 공통 상단 고정 컨트롤 바 */
+    .sched-sticky-bar,
+    .tab-sticky-head {
       position: sticky;
-      top: calc(var(--topbar-h, 55px) - 1px);
+      top: calc(var(--nav-h, 55px) - 1px);
       z-index: 22;
       background: rgba(255, 255, 255, 0.97);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      margin: -16px -16px 12px;
+      margin: -16px -16px 14px;
       padding: 12px 16px 10px;
       border-radius: 11px 11px 0 0;
       border-bottom: 1px solid var(--border);
       box-shadow: 0 -1px 0 #ffffff;
       transition: box-shadow 0.16s ease, border-radius 0.16s ease;
     }
-    .sched-sticky-bar.is-stuck {
+    .sched-sticky-bar.is-stuck,
+    .tab-sticky-head.is-stuck {
       border-radius: 0;
       box-shadow: 0 -1px 0 #ffffff, 0 4px 14px rgba(15, 23, 42, 0.06);
     }
-    .sched-sticky-bar .quick-chips {
+    .sched-sticky-bar .quick-chips,
+    .tab-sticky-head .quick-chips {
+      margin-bottom: 0;
+    }
+    .tab-sticky-head .panel-head-stack {
+      margin-bottom: 0;
+    }
+    .tab-sticky-head .panel-head-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-sticky-head .panel-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-sticky-head .qa-top-bar {
+      margin-top: 10px;
+      margin-bottom: 0;
+      padding: 8px 10px;
+    }
+    .tab-sticky-head .staff-toolbar-bar {
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+    .tab-sticky-head .toolbar {
       margin-bottom: 0;
     }
     .toolbar-right-actions {
@@ -1466,14 +1499,27 @@
       font-size: 13px;
     }
 
-    /* 데스크톱 탭 (모던 언더라인 스타일) */
+    /* 데스크톱 탭 (모던 언더라인 · 상단 고정) */
+    .desktop-tabs-bar {
+      position: sticky;
+      top: calc(var(--topbar-h, 55px) - 1px);
+      z-index: 26;
+      background: rgba(244, 246, 249, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .desktop-tabs-bar.is-stuck {
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
     .desktop-tabs {
       display: flex;
       gap: 8px;
-      padding: 10px 16px 0;
+      padding: 4px 16px 0;
       max-width: 1400px;
       margin: 0 auto;
-      border-bottom: 1px solid var(--border);
     }
     .tab-btn {
       position: relative;
@@ -1608,7 +1654,7 @@
     /* 데스크톱 목록 일자별 구분 헤더 (스크롤 시 현재 날짜 고정) */
     tr.date-divider-row td {
       position: sticky;
-      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) + var(--thead-h, 40px) - 2px);
+      top: calc(var(--nav-h, 55px) + var(--sched-sticky-h, 96px) + var(--thead-h, 40px) - 3px);
       z-index: 12;
       background: #f8fafc;
       padding: 8px 14px;
@@ -2014,7 +2060,7 @@
     }
     .table-wrap thead th {
       position: sticky;
-      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) - 1px);
+      top: calc(var(--nav-h, 55px) + var(--sched-sticky-h, 96px) - 2px);
       z-index: 16;
       background: #f8fafc;
       border-bottom: none;
@@ -2055,7 +2101,7 @@
     }
     .date-group-header {
       position: sticky;
-      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) - 1px);
+      top: calc(var(--nav-h, 55px) + var(--sched-sticky-h, 96px) - 2px);
       z-index: 14;
       display: flex;
       align-items: center;
@@ -2133,8 +2179,8 @@
     .cal-side-col {
       min-width: 0;
       position: sticky;
-      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) + 12px);
-      max-height: calc(100vh - var(--topbar-h, 55px) - var(--sched-sticky-h, 96px) - 24px);
+      top: calc(var(--nav-h, 55px) + var(--sched-sticky-h, 96px) + 12px);
+      max-height: calc(100vh - var(--nav-h, 55px) - var(--sched-sticky-h, 96px) - 24px);
       overflow-y: auto;
       scrollbar-width: thin;
     }
@@ -2988,7 +3034,7 @@
     }
 
     @media (max-width: 960px) {
-      .desktop-tabs { display: none; }
+      .desktop-tabs-bar, .desktop-tabs { display: none; }
       .table-wrap { display: none; }
       .mobile-list { display: block; }
       .mobile-nav { display: block; }
@@ -2998,13 +3044,19 @@
       .top-actions { width: 100%; justify-content: flex-end; }
       .main { padding: 12px 12px 136px; }
       .panel { padding: 14px 12px; }
-      .sched-sticky-bar {
+      .sched-sticky-bar,
+      .tab-sticky-head {
         margin: -14px -12px 10px;
         padding: 10px 12px 8px;
       }
       .sched-sticky-bar .toolbar {
         margin-bottom: 8px;
         gap: 8px;
+      }
+      .tab-sticky-head .qa-top-bar {
+        margin-top: 8px;
+        padding: 7px 9px;
+        gap: 6px;
       }
       .toast-banner { bottom: 80px; }
       .my-summary-grid { grid-template-columns: 1fr; gap: 8px; }
@@ -3187,14 +3239,16 @@
     </div>
 
     <!-- 데스크톱 탭 -->
-    <nav class="desktop-tabs" id="desktopTabs">
-      <button class="tab-btn active" data-tab="schedules">스케줄</button>
-      <button class="tab-btn" data-tab="myschedules">내 배정 일정</button>
-      <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
-      <button class="tab-btn" data-tab="quickassign">빠른 배정</button>
-      <button class="tab-btn" data-tab="artists">아티스트 요약</button>
-      <button class="tab-btn" data-tab="settings">인원·권한 관리</button>
-    </nav>
+    <div id="desktopTabsBar" class="desktop-tabs-bar">
+      <nav class="desktop-tabs" id="desktopTabs">
+        <button class="tab-btn active" data-tab="schedules">스케줄</button>
+        <button class="tab-btn" data-tab="myschedules">내 배정 일정</button>
+        <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
+        <button class="tab-btn" data-tab="quickassign">빠른 배정</button>
+        <button class="tab-btn" data-tab="artists">아티스트 요약</button>
+        <button class="tab-btn" data-tab="settings">인원·권한 관리</button>
+      </nav>
+    </div>
 
     <main class="main">
       <!-- 탭 1: 스케줄 분배표 -->
@@ -3288,18 +3342,18 @@
       <!-- 탭 1-2: 팀원용 내 배정 일정 -->
       <section id="tab-myschedules" class="hidden">
         <div class="panel">
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div id="mySchedulesTitle" style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;">내 배정 일정</div>
                 <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
               </div>
-            </div>
-            <div class="month-nav">
-              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-              <div class="month-label" data-month-label></div>
-              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="month-nav">
+                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                <div class="month-label" data-month-label></div>
+                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              </div>
             </div>
           </div>
           <div id="mySummaryStrip" class="my-summary-grid"></div>
@@ -3311,15 +3365,15 @@
       <section id="tab-managers" class="hidden">
         <div id="managerDetailPanel" class="panel hidden"></div>
         <div id="managerBalancePanel" class="panel">
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <strong>팀별·직원별 배정 현황</strong>
-            </div>
-            <div class="month-nav">
-              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-              <div class="month-label" data-month-label></div>
-              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="month-nav">
+                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                <div class="month-label" data-month-label></div>
+                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              </div>
             </div>
           </div>
           <div id="managerStatsGrid"></div>
@@ -3332,18 +3386,18 @@
       <!-- 탭 3: 빠른 배정 (별도 탭) -->
       <section id="tab-quickassign" class="hidden">
         <div class="panel">
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <strong>부서·업무별 빠른 배정</strong>
+              <div class="month-nav">
+                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                <div class="month-label" data-month-label></div>
+                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              </div>
             </div>
-            <div class="month-nav">
-              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-              <div class="month-label" data-month-label></div>
-              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
-            </div>
+            <div id="quickAssignSelectorBar" class="qa-selector-bar"></div>
           </div>
-          <div id="quickAssignSelectorBar" class="qa-selector-bar"></div>
           <div id="quickAssignList"></div>
         </div>
       </section>
@@ -3352,15 +3406,15 @@
       <section id="tab-artists" class="hidden">
         <div id="artistDetailPanel" class="panel hidden"></div>
         <div class="panel">
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <strong>아티스트·구분별 활동 요약</strong>
-            </div>
-            <div class="month-nav">
-              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-              <div class="month-label" data-month-label></div>
-              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="month-nav">
+                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                <div class="month-label" data-month-label></div>
+                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              </div>
             </div>
           </div>
           <div id="artistStatsGrid" class="stat-card-grid"></div>
@@ -3370,20 +3424,22 @@
       <!-- 탭 4: 인원·권한 및 데이터 관리 -->
       <section id="tab-settings" class="hidden">
         <div class="panel">
-          <div class="toolbar">
-            <strong>직원 및 세부 권한 관리</strong>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button id="btnBulkAddStaff" class="btn btn-sm">일괄 등록</button>
-              <button id="btnAddStaff" class="btn btn-primary btn-sm">+ 직원 추가</button>
+          <div class="tab-sticky-head">
+            <div class="toolbar">
+              <strong>직원 및 세부 권한 관리</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btnBulkAddStaff" class="btn btn-sm">일괄 등록</button>
+                <button id="btnAddStaff" class="btn btn-primary btn-sm">+ 직원 추가</button>
+              </div>
+            </div>
+            <div class="staff-toolbar-bar">
+              <div id="staffTeamChips" class="quick-chips" style="margin-bottom:0;"></div>
+              <input id="staffSearchInput" class="input" type="search" placeholder="이름·이메일 검색" style="max-width:220px;min-height:34px;font-size:13px;" />
             </div>
           </div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
             새 직원을 등록하면 로그인 계정과 권한이 함께 생성됩니다. 직원은 로그인 후 상단 본인 이름 메뉴에서 비밀번호를 변경할 수 있습니다.
           </p>
-          <div class="staff-toolbar-bar">
-            <div id="staffTeamChips" class="quick-chips" style="margin-bottom:0;"></div>
-            <input id="staffSearchInput" class="input" type="search" placeholder="이름·이메일 검색" style="max-width:220px;min-height:34px;font-size:13px;" />
-          </div>
           <div id="staffList"></div>
         </div>
 
@@ -5459,16 +5515,18 @@
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 ${tTeamHtml}
                 <strong>${esc(targetName)} 님 배정 스케줄</strong>
                 <span class="badge badge-artist">${mine.length}건</span>
               </div>
-              <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
+              <div class="panel-head-actions">
+                ${monthNavHtml(state.year, state.month)}
+                <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
+              </div>
             </div>
-            ${monthNavHtml(state.year, state.month)}
           </div>
           ${renderGroupedDetailList(mine)}
         `;
@@ -5775,15 +5833,17 @@
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
-          <div class="panel-head-stack">
-            <div class="panel-head-top">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <strong>${esc(displayName)} 스케줄</strong>
                 <span class="badge badge-artist">${artistItems.length}건</span>
               </div>
-              <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+              <div class="panel-head-actions">
+                ${monthNavHtml(state.year, state.month)}
+                <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+              </div>
             </div>
-            ${monthNavHtml(state.year, state.month)}
           </div>
           ${renderGroupedDetailList(artistItems)}
         `;
@@ -5966,7 +6026,7 @@
         .map((btn) => btn.dataset.tab);
     }
 
-    function switchTab(nextTab, pushHistory = true) {
+    function switchTab(nextTab, pushHistory = true, dirHint = null) {
       if (!nextTab) return;
       if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
       if (state.activeTab === nextTab) {
@@ -5977,11 +6037,15 @@
       const prevIdx = order.indexOf(state.activeTab);
       const nextIdx = order.indexOf(nextTab);
       const animClass =
-        prevIdx !== -1 && nextIdx !== -1
-          ? nextIdx > prevIdx
-            ? 'tab-enter-right'
-            : 'tab-enter-left'
-          : 'tab-enter-fade';
+        dirHint === 'next'
+          ? 'tab-enter-right'
+          : dirHint === 'prev'
+            ? 'tab-enter-left'
+            : prevIdx !== -1 && nextIdx !== -1
+              ? nextIdx > prevIdx
+                ? 'tab-enter-right'
+                : 'tab-enter-left'
+              : 'tab-enter-fade';
 
       state.activeTab = nextTab;
       renderAppShell();
@@ -5995,6 +6059,7 @@
       }
 
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
       if (pushHistory) {
         history.pushState({ tab: nextTab }, '');
       }
@@ -6850,21 +6915,36 @@
       }
     });
 
-    // 상단 헤더 & 스케줄 고정 바 실제 높이 동적 계산 (스티키 정렬 오차 방지)
+    // 상단 헤더 · 데스크톱 탭 바 · 각 탭 고정 헤더 실제 높이 동적 계산
     function updateStickyBarStuck() {
-      const bar = $('schedStickyBar');
       const topbar = document.querySelector('.topbar');
-      if (!bar || !topbar || bar.offsetHeight === 0) return;
-      const topbarH = Math.floor(topbar.getBoundingClientRect().height);
-      const isStuck = bar.getBoundingClientRect().top <= topbarH + 1;
-      bar.classList.toggle('is-stuck', isStuck);
+      const tabsBar = $('desktopTabsBar');
+      const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
+      const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
+      const navH = topbarH + tabsH;
+
+      if (tabsBar && tabsH > 0) {
+        tabsBar.classList.toggle('is-stuck', tabsBar.getBoundingClientRect().top <= topbarH + 1);
+      }
+
+      document.querySelectorAll('.sched-sticky-bar, .tab-sticky-head').forEach((el) => {
+        if (el.offsetHeight === 0) return;
+        el.classList.toggle('is-stuck', el.getBoundingClientRect().top <= navH + 1);
+      });
     }
 
     function updateStickyOffsets() {
       const topbar = document.querySelector('.topbar');
-      if (topbar && topbar.offsetHeight > 0) {
-        document.documentElement.style.setProperty('--topbar-h', `${Math.round(topbar.getBoundingClientRect().height)}px`);
+      const tabsBar = $('desktopTabsBar');
+      const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
+      const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
+
+      if (topbarH > 0) {
+        document.documentElement.style.setProperty('--topbar-h', `${topbarH}px`);
       }
+      document.documentElement.style.setProperty('--tabs-h', `${tabsH}px`);
+      document.documentElement.style.setProperty('--nav-h', `${topbarH + tabsH}px`);
+
       const bar = $('schedStickyBar');
       if (bar && bar.offsetHeight > 0) {
         document.documentElement.style.setProperty('--sched-sticky-h', `${Math.round(bar.getBoundingClientRect().height)}px`);
@@ -6879,9 +6959,11 @@
     if (typeof ResizeObserver !== 'undefined') {
       const stickyRO = new ResizeObserver(updateStickyOffsets);
       const topbarEl = document.querySelector('.topbar');
+      const tabsBarEl = $('desktopTabsBar');
       const schedBarEl = $('schedStickyBar');
       const theadEl = document.querySelector('#scheduleTable thead');
       if (topbarEl) stickyRO.observe(topbarEl);
+      if (tabsBarEl) stickyRO.observe(tabsBarEl);
       if (schedBarEl) stickyRO.observe(schedBarEl);
       if (theadEl) stickyRO.observe(theadEl);
     }
@@ -8302,12 +8384,15 @@
       const dy = e.changedTouches[0].clientY - swipeStartY;
       if (dt < 700 && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         const order = getVisibleTabOrder();
+        if (order.length <= 1) return;
         const idx = order.indexOf(state.activeTab);
         if (idx === -1) return;
-        if (dx < 0 && idx < order.length - 1) {
-          switchTab(order[idx + 1]);
-        } else if (dx > 0 && idx > 0) {
-          switchTab(order[idx - 1]);
+        if (dx < 0) {
+          const nextIdx = (idx + 1) % order.length;
+          switchTab(order[nextIdx], true, 'next');
+        } else {
+          const prevIdx = (idx - 1 + order.length) % order.length;
+          switchTab(order[prevIdx], true, 'prev');
         }
       }
     }, { passive: true });
