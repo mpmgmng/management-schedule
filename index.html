@@ -1733,6 +1733,162 @@
       color: #cbd5e1;
       font-weight: 500;
     }
+    .floating-tooltip.is-cal-preview {
+      max-width: 340px;
+      min-width: 248px;
+      padding: 11px 12px;
+      gap: 0;
+      background: rgba(15, 23, 42, 0.96);
+    }
+    .cal-tip-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-bottom: 8px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .cal-tip-date {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+    .cal-tip-date.is-sun { color: #fca5a5; }
+    .cal-tip-date.is-sat { color: #93c5fd; }
+    .cal-tip-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-tip-dday {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.25);
+      color: #bfdbfe;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .cal-tip-dday.is-today {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .cal-tip-dday.is-soon {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+    }
+    .cal-tip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cal-tip-item {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border-left: 3px solid var(--tip-accent, #60a5fa);
+      background: rgba(255, 255, 255, 0.055);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cal-tip-item.is-cancelled {
+      background: rgba(239, 68, 68, 0.12);
+      border-left-color: #f87171;
+      opacity: 0.8;
+    }
+    .cal-tip-item.is-cancelled .cal-tip-title {
+      text-decoration: line-through;
+      color: #fca5a5;
+    }
+    .cal-tip-item-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .cal-tip-time {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-tip-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 5px;
+      height: 15px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+    .cal-tip-tag.is-cancel { background: rgba(239, 68, 68, 0.28); color: #fecaca; }
+    .cal-tip-tag.is-priv { background: rgba(139, 92, 246, 0.3); color: #ddd6fe; }
+    .cal-tip-tag.is-conf { background: rgba(239, 68, 68, 0.32); color: #fecaca; }
+    .cal-tip-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    .cal-tip-meta {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #93c5fd;
+      line-height: 1.3;
+    }
+    .cal-tip-meta.is-unassigned { color: #fcd34d; }
+    .cal-tip-meta.is-info { color: #94a3b8; font-weight: 500; }
+    .cal-tip-more {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    /* 모바일 날짜 일정 바텀시트 전용 스타일 */
+    #scheduleModal { z-index: 65; }
+    .modal.modal-cal-day {
+      max-width: 520px;
+    }
+    .cal-day-modal-head {
+      align-items: center;
+    }
+    .cal-day-sheet-body {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .cal-day-sheet-body .grouped-item-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 11px 12px;
+    }
+    .cal-day-sheet-body .inline-detail-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      width: 100%;
+    }
+    .cal-day-sheet-body .inline-detail-title {
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .cal-day-sheet-body .grouped-item-right {
+      width: 100%;
+    }
 
     /* 데스크톱 표: 고정 레이아웃 + 파스텔 톤 */
     .table-wrap { overflow-x: auto; }
@@ -1835,11 +1991,85 @@
       justify-content: flex-end;
     }
 
-    /* 캘린더 뷰 */
+    /* 캘린더 뷰 (PC 좌우 2단 분할 · 모바일 하단 스택) */
     #calViewContainer {
       width: 100%;
       max-width: 100%;
-      overflow: hidden;
+      overflow-x: clip;
+    }
+    .cal-split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(310px, 390px);
+      gap: 16px;
+      align-items: start;
+    }
+    .cal-main-col {
+      min-width: 0;
+    }
+    .cal-side-col {
+      min-width: 0;
+      position: sticky;
+      top: 68px;
+      max-height: calc(100vh - 86px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    .cal-side-col .grouped-item-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 11px 12px;
+    }
+    .cal-side-col .inline-detail-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      width: 100%;
+    }
+    .cal-side-col .inline-detail-title {
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .cal-side-col .grouped-item-right {
+      width: 100%;
+    }
+    .grouped-item-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .inline-detail-loc {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    .inline-detail-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .cal-date-add-btn {
+      margin-left: auto;
+      min-height: 26px;
+      height: 26px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .grouped-empty-state {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 28px 16px;
+      text-align: center;
     }
     .cal-grid {
       display: grid;
@@ -2667,11 +2897,14 @@
         padding-bottom: 2px;
       }
       .quick-chips::-webkit-scrollbar { display: none; }
+      .cal-split-layout { grid-template-columns: 1fr; gap: 0; }
+      .cal-side-col { display: none; }
       .cal-grid { gap: 4px; }
-      .cal-cell { height: 58px; padding: 5px; border-radius: 8px; }
+      .cal-cell { height: 64px; padding: 6px 5px; border-radius: 9px; }
+      .cal-cell:not(.other):active { background: #eff6ff; border-color: #93c5fd; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
-      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff {
+      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff, .modal.modal-cal-day {
         border-radius: 22px 22px 0 0;
         max-height: 90vh;
         max-height: 90dvh;
@@ -2896,8 +3129,12 @@
 
           <!-- 캘린더 뷰 -->
           <div id="calViewContainer" class="hidden">
-            <div class="cal-grid" id="calendarGrid"></div>
-            <div id="calendarAgenda" style="margin-top:16px;"></div>
+            <div class="cal-split-layout">
+              <div class="cal-main-col">
+                <div class="cal-grid" id="calendarGrid"></div>
+              </div>
+              <aside class="cal-side-col" id="calendarAgenda" aria-label="선택 날짜 일정"></aside>
+            </div>
           </div>
         </div>
       </section>
@@ -3038,6 +3275,21 @@
         <button class="m-tab" data-tab="settings">관리</button>
       </div>
     </nav>
+  </div>
+
+  <!-- 모바일 캘린더 날짜 일정 바텀시트 -->
+  <div id="calDayModal" class="modal-backdrop hidden">
+    <div class="modal modal-cal-day">
+      <div class="sheet-handle"></div>
+      <div class="modal-head cal-day-modal-head">
+        <div id="calDayModalHeadLeft" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;"></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnCalDayAdd" class="btn btn-primary btn-sm cal-date-add-btn hidden">+ 등록</button>
+          <button type="button" class="modal-close-icon" data-close="calDayModal" aria-label="닫기">×</button>
+        </div>
+      </div>
+      <div id="calDayModalBody" class="cal-day-sheet-body"></div>
+    </div>
   </div>
 
   <!-- 일정 등록/수정 모달 -->
@@ -3650,6 +3902,9 @@
       quickAssignDept: '',
       quickAssignFilter: 'pending',
       qaTouchedIds: new Set(),
+      calDayMap: new Map(),
+      calConflictsMap: new Map(),
+      calDayModalDate: '',
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
       staffSearch: '',
@@ -3838,9 +4093,55 @@
       });
     }
 
+    function renderDateGroupItemsHtml(group, options = {}) {
+      const { conflicts = null, emptyText = '등록된 일정이 없습니다.', showLocation = false } = options;
+      if (!group || group.length === 0) {
+        return `<div class="grouped-empty-state">${esc(emptyText)}</div>`;
+      }
+      return group.map((s) => {
+        const theme = getArtistTheme(s);
+        const conf = conflicts ? conflicts.get(s.id) : null;
+        const confBadge = conf
+          ? `<span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
+          : '';
+        const locHtml = showLocation && s.location
+          ? `<span class="inline-detail-loc">${esc(s.location)}</span>`
+          : '';
+        return `
+          <button type="button" class="grouped-item-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+            <div class="inline-detail-left">
+              <span class="inline-detail-date">${esc(timeLabel(s))}</span>
+              <div class="inline-detail-title-wrap">
+                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+                ${locHtml}
+              </div>
+            </div>
+            <div class="grouped-item-right">${managerCellHtml(s)}${confBadge}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDateGroupBlock(dateStr, group, options = {}) {
+      const { headerRightHtml = '' } = options;
+      const bodyHtml = renderDateGroupItemsHtml(group, options);
+
+      return `
+        <div class="grouped-date-block">
+          <div class="grouped-date-head">
+            ${dateBadgeHtml(dateStr, true)}
+            ${ddayPillHtml(dateStr)}
+            <span class="date-count-text">${group ? group.length : 0}건</span>
+            ${headerRightHtml}
+          </div>
+          <div class="grouped-date-items">${bodyHtml}</div>
+        </div>
+      `;
+    }
+
     function renderGroupedDetailList(items) {
       if (!items || items.length === 0) {
-        return '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">선택 월에 등록된 일정이 없습니다.</div>';
+        return '<div class="grouped-empty-state">선택 월에 등록된 일정이 없습니다.</div>';
       }
       const grouped = new Map();
       for (const s of items) {
@@ -3849,30 +4150,7 @@
       }
       const blocks = [];
       for (const [dateStr, group] of grouped.entries()) {
-        const isToday = dateStr === getTodayKstStr();
-        const itemRows = group.map((s) => {
-          const theme = getArtistTheme(s);
-          return `
-            <button type="button" class="grouped-item-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-              <div class="inline-detail-left">
-                <span class="inline-detail-date">${esc(timeLabel(s))}</span>
-                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
-              </div>
-              <div>${managerCellHtml(s)}</div>
-            </button>
-          `;
-        }).join('');
-
-        blocks.push(`
-          <div class="grouped-date-block">
-            <div class="grouped-date-head">
-              ${dateBadgeHtml(dateStr, true)}
-              ${ddayPillHtml(dateStr)}
-              <span class="date-count-text">${group.length}건</span>
-            </div>
-            <div class="grouped-date-items">${itemRows}</div>
-          </div>
-        `);
+        blocks.push(renderDateGroupBlock(dateStr, group));
       }
       return `<div class="grouped-detail-list">${blocks.join('')}</div>`;
     }
@@ -4792,7 +5070,7 @@
             const theme = getArtistTheme(s);
             const isUnassigned = !infoOnly && s.status !== 'cancelled' && !hasAnyAssignment(s);
             return `
-              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" title="${esc(displayTitle)}">
+              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
                 ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
                 <span class="cal-item-mini-text">${esc(displayTitle)}</span>
               </div>
@@ -4825,43 +5103,58 @@
 
       const user = getEffectiveUser();
       const selectedItems = byDate.get(state.selectedDate) || [];
-      const agendaHtml = [
-        `<div class="toolbar" style="margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:8px;">${dateBadgeHtml(state.selectedDate)}<strong>일정 (${selectedItems.length}건)</strong></div>
-          ${user?.canCreate ? `<button type="button" class="btn btn-primary btn-sm" data-add-on-date="${esc(state.selectedDate)}">+ 이 날짜에 등록</button>` : ''}
-        </div>`,
-      ];
+      const addBtnHtml = user?.canCreate
+        ? `<button type="button" class="btn btn-primary btn-sm cal-date-add-btn" data-add-on-date="${esc(state.selectedDate)}">+ 등록</button>`
+        : '';
 
-      if (selectedItems.length === 0) {
-        agendaHtml.push('<div style="color:var(--muted);font-size:13px;padding:10px 0;">등록된 일정이 없습니다.</div>');
-      } else {
-        for (const s of selectedItems) {
-          const displayTitle = getDisplayTitle(s);
-          const theme = getArtistTheme(s);
-          const conf = conflicts.get(s.id);
-          agendaHtml.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-              <div class="card-top">
-                <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
-                <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                  ${cancelledBadgeHtml(s)}
-                  ${conf ? '<span class="badge badge-conflict">충돌</span>' : ''}
-                </div>
-              </div>
-              <div class="card-title">${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
-              <div class="card-bottom">
-                <div class="card-meta">
-                  ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
-                </div>
-                <div class="card-status-right">
-                  ${managerCellHtml(s)}
-                </div>
-              </div>
-            </button>
-          `);
-        }
+      state.calDayMap = byDate;
+      state.calConflictsMap = conflicts;
+      if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+
+      $('calendarAgenda').innerHTML = renderDateGroupBlock(state.selectedDate, selectedItems, {
+        conflicts,
+        headerRightHtml: addBtnHtml,
+        emptyText: '등록된 일정이 없습니다.',
+        showLocation: true,
+      });
+
+      if (!$('calDayModal').classList.contains('hidden') && state.calDayModalDate) {
+        renderCalDayModal(state.calDayModalDate);
       }
-      $('calendarAgenda').innerHTML = agendaHtml.join('');
+    }
+
+    function renderCalDayModal(dateStr) {
+      if (!dateStr) return;
+      const user = getEffectiveUser();
+      const dayItems = (state.calDayMap.get(dateStr) || [])
+        .slice()
+        .sort((a, b) => {
+          const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
+          if (rankA !== rankB) return rankA - rankB;
+          return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+        });
+
+      $('calDayModalHeadLeft').innerHTML = `
+        ${dateBadgeHtml(dateStr)}
+        ${ddayPillHtml(dateStr)}
+        <span class="date-count-text">${dayItems.length}건</span>
+      `;
+      $('btnCalDayAdd').classList.toggle('hidden', !user?.canCreate);
+      $('calDayModalBody').innerHTML = `<div class="grouped-date-items">${renderDateGroupItemsHtml(dayItems, {
+        conflicts: state.calConflictsMap,
+        emptyText: '등록된 일정이 없습니다.',
+        showLocation: true,
+      })}</div>`;
+    }
+
+    function openCalDayModal(dateStr) {
+      if (!dateStr) return;
+      state.calDayModalDate = dateStr;
+      renderCalDayModal(dateStr);
+      openModal('calDayModal');
+      const modalInner = document.querySelector('#calDayModal .modal');
+      if (modalInner) modalInner.scrollTop = 0;
     }
 
     function renderMySchedulesTab() {
@@ -5450,6 +5743,7 @@
 
     function switchTab(nextTab, pushHistory = true) {
       if (!nextTab) return;
+      if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
       if (state.activeTab === nextTab) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -5481,9 +5775,22 @@
       }
     }
 
+    let ignoringPopstateForBack = false;
+
+    function getTopOpenModal() {
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+      if (openModals.length === 0) return null;
+      return openModals.sort((a, b) => {
+        const za = parseInt(getComputedStyle(a).zIndex, 10) || 0;
+        const zb = parseInt(getComputedStyle(b).zIndex, 10) || 0;
+        return za - zb;
+      })[openModals.length - 1];
+    }
+
     function openModal(id) {
       const el = $(id);
       if (!el || !el.classList.contains('hidden')) return;
+      if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
       el.classList.remove('hidden');
       syncBodyScrollLock();
       history.pushState({ modalId: id, tab: state.activeTab }, '');
@@ -5492,9 +5799,11 @@
     function closeModal(id, fromPopstate = false) {
       const el = $(id);
       if (!el || el.classList.contains('hidden')) return;
+      if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
       el.classList.add('hidden');
       syncBodyScrollLock();
       if (!fromPopstate && history.state?.modalId === id) {
+        ignoringPopstateForBack = true;
         history.back();
       }
     }
@@ -6010,6 +6319,11 @@
       state.month += delta;
       if (state.month < 1) { state.month = 12; state.year--; }
       if (state.month > 12) { state.month = 1; state.year++; }
+      const nextYm = ymKey(state.year, state.month);
+      const todayStr = getTodayKstStr();
+      if (!state.selectedDate || !state.selectedDate.startsWith(nextYm)) {
+        state.selectedDate = nextYm === todayStr.slice(0, 7) ? todayStr : `${nextYm}-01`;
+      }
       state.qaTouchedIds.clear();
       pushNavHistory();
 
@@ -6074,12 +6388,11 @@
     $('btnThisMonth').addEventListener('click', () => {
       const todayStr = getTodayKstStr();
       const [y, m] = todayStr.split('-').map(Number);
+      state.year = y;
+      state.month = m;
+      state.selectedDate = todayStr;
       if (state.viewMode === 'list') {
         state.listBaseDate = todayStr;
-      } else {
-        state.year = y;
-        state.month = m;
-        state.selectedDate = todayStr;
       }
       pushNavHistory();
 
@@ -6107,6 +6420,11 @@
     });
     $('btnViewCal').addEventListener('click', () => {
       state.viewMode = 'calendar';
+      const activeYm = ymKey(state.year, state.month);
+      const todayStr = getTodayKstStr();
+      if (!state.selectedDate || !state.selectedDate.startsWith(activeYm)) {
+        state.selectedDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
+      }
       if (state.subscribedYear !== state.year) subscribeSchedulesForYear(state.year);
       else renderSchedulesTab();
     });
@@ -6164,6 +6482,9 @@
     $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
     $('fabAdd').addEventListener('click', () => openScheduleModal());
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
+    $('btnCalDayAdd').addEventListener('click', () => {
+      if (state.calDayModalDate) openScheduleModal(null, state.calDayModalDate);
+    });
 
     function normalizeBulkTeam(raw) {
       const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -6450,9 +6771,13 @@
 
     let lastIsMobile = window.innerWidth <= 960;
     window.addEventListener('resize', () => {
+      if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
       const nowIsMobile = window.innerWidth <= 960;
       if (nowIsMobile !== lastIsMobile) {
         lastIsMobile = nowIsMobile;
+        if (!nowIsMobile && !$('calDayModal').classList.contains('hidden')) {
+          closeModal('calDayModal');
+        }
         if (state.activeTab === 'schedules' && state.viewMode === 'list') {
           renderSchedulesTab();
         }
@@ -6903,8 +7228,13 @@
 
       const selDate = e.target.closest('[data-select-date]');
       if (selDate) {
-        state.selectedDate = selDate.dataset.selectDate;
+        hideDeptTooltip();
+        const ds = selDate.dataset.selectDate;
+        state.selectedDate = ds;
         renderSchedulesTab();
+        if (window.innerWidth <= 960) {
+          openCalDayModal(ds);
+        }
         return;
       }
 
@@ -7285,15 +7615,62 @@
       showToast(vehicleVal ? `차량 ${vehicleVal} 배정됨` : '차량 배정 해제됨');
     });
 
-    // PC 호버 & 모바일 탭 공용 부서 칩 툴팁
+    // PC 호버 & 모바일 탭 공용 플로팅 툴팁 (부서 칩 + 캘린더 일자 미리보기)
     const floatingTip = document.createElement('div');
     floatingTip.className = 'floating-tooltip hidden';
     document.body.appendChild(floatingTip);
     let activeTipChip = null;
+    let activeCalTipCell = null;
+    let pendingCalTipCell = null;
+    let calTipTimer = null;
+
+    function clearCalTipTimer() {
+      if (calTipTimer) {
+        clearTimeout(calTipTimer);
+        calTipTimer = null;
+      }
+      pendingCalTipCell = null;
+    }
+
+    function formatCalTipAssignSummary(s) {
+      if (s.assignments) {
+        const names = new Set();
+        for (const dept of DEPT_TASKS) {
+          const dData = s.assignments[dept.key];
+          if (!dData) continue;
+          for (const task of dept.tasks) {
+            const td = dData[task.key];
+            if (td && !td.none && Array.isArray(td.members)) {
+              for (const m of td.members) names.add(m);
+            }
+          }
+        }
+        if (names.size > 0) {
+          const arr = Array.from(names);
+          const text = arr.length > 3 ? `${arr.slice(0, 3).join(', ')} 외 ${arr.length - 3}명` : arr.join(', ');
+          return { text, cls: '' };
+        }
+      }
+      if ((s.managers || []).length > 0) {
+        const arr = s.managers;
+        const text = arr.length > 3 ? `${arr.slice(0, 3).join(', ')} 외 ${arr.length - 3}명` : arr.join(', ');
+        return { text, cls: '' };
+      }
+      if (s.visibility === 'private') {
+        return { text: `${s.createdByName || '개인'} · 비공개`, cls: 'is-info' };
+      }
+      if (isInfoOnly(s)) {
+        return { text: '정보 확인용', cls: 'is-info' };
+      }
+      return { text: '미배정', cls: 'is-unassigned' };
+    }
 
     function showDeptTooltip(chip) {
       if (!chip) return;
+      clearCalTipTimer();
+      activeCalTipCell = null;
       activeTipChip = chip;
+      floatingTip.classList.remove('is-cal-preview');
       try {
         const rows = JSON.parse(chip.dataset.deptTip || '[]');
         floatingTip.innerHTML = rows
@@ -7326,20 +7703,143 @@
       floatingTip.style.left = `${left}px`;
     }
 
-    function hideDeptTooltip() {
+    function showCalDayTooltip(cell) {
+      if (!cell || window.innerWidth <= 960 || document.body.classList.contains('modal-open')) return;
+      const dateStr = cell.dataset.selectDate;
+      if (!dateStr) return;
+      const rawItems = state.calDayMap.get(dateStr) || [];
+      if (rawItems.length === 0) return;
+
+      const sorted = [...rawItems].sort((a, b) => {
+        const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
+        const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
+        if (rankA !== rankB) return rankA - rankB;
+        return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+      });
+
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
+      const dow = dowIdx >= 0 ? ` (${dowNames[dowIdx]})` : '';
+      const dowCls = dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+      const [, mm, dd] = dateStr.split('-');
+      const diff = getDdayDiff(dateStr);
+      const ddayHtml = diff === 0
+        ? '<span class="cal-tip-dday is-today">오늘</span>'
+        : diff === 1
+          ? '<span class="cal-tip-dday is-soon">내일</span>'
+          : diff !== null && diff > 1 && diff <= 7
+            ? `<span class="cal-tip-dday">D-${diff}</span>`
+            : '';
+
+      const MAX_TIP_ITEMS = 10;
+      const shown = sorted.slice(0, MAX_TIP_ITEMS);
+      const remain = sorted.length - shown.length;
+
+      const listHtml = shown.map((s) => {
+        const theme = getArtistTheme(s);
+        const conf = state.calConflictsMap.get(s.id);
+        const assign = formatCalTipAssignSummary(s);
+        const tags = [];
+        if (s.status === 'cancelled') tags.push(`<span class="cal-tip-tag is-cancel">${s.daouDeleted ? '다우 취소' : '취소'}</span>`);
+        if (s.visibility === 'private') tags.push('<span class="cal-tip-tag is-priv">비공개</span>');
+        if (conf) tags.push(`<span class="cal-tip-tag is-conf">충돌 ${conf.length}</span>`);
+        if (String(s.memo || '').trim()) tags.push('<span class="cal-tip-tag">메모</span>');
+        return `
+          <div class="cal-tip-item ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--tip-accent:${theme.accent};">
+            <div class="cal-tip-item-top">
+              <span class="cal-tip-time">${esc(timeLabel(s))}</span>
+              ${tags.join('')}
+            </div>
+            <div class="cal-tip-title">${esc(getDisplayTitle(s))}</div>
+            <div class="cal-tip-meta ${assign.cls}">${esc(assign.text)}</div>
+          </div>
+        `;
+      }).join('');
+
       activeTipChip = null;
+      activeCalTipCell = cell;
+      floatingTip.classList.add('is-cal-preview');
+      floatingTip.innerHTML = `
+        <div class="cal-tip-head">
+          <span class="cal-tip-date ${dowCls}">${Number(mm)}.${pad2(Number(dd))}${dow}</span>
+          ${ddayHtml}
+          <span class="cal-tip-count">${sorted.length}건</span>
+        </div>
+        <div class="cal-tip-list">${listHtml}</div>
+        ${remain > 0 ? `<div class="cal-tip-more">+${remain}건 더 있음 · 클릭하여 전체 보기</div>` : ''}
+      `;
+      floatingTip.classList.remove('hidden');
+
+      const rect = cell.getBoundingClientRect();
+      const tipRect = floatingTip.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 10;
+
+      let left;
+      if (rect.right + 10 + tipRect.width <= vw - margin) {
+        left = rect.right + 10;
+      } else if (rect.left - 10 - tipRect.width >= margin) {
+        left = rect.left - 10 - tipRect.width;
+      } else {
+        left = Math.min(Math.max(margin, rect.left + (rect.width - tipRect.width) / 2), vw - tipRect.width - margin);
+      }
+
+      const top = Math.min(
+        Math.max(margin, rect.top - 4),
+        Math.max(margin, vh - tipRect.height - margin)
+      );
+      floatingTip.style.top = `${top}px`;
+      floatingTip.style.left = `${left}px`;
+    }
+
+    function hideDeptTooltip() {
+      clearCalTipTimer();
+      activeTipChip = null;
+      activeCalTipCell = null;
       floatingTip.classList.add('hidden');
+      floatingTip.classList.remove('is-cal-preview');
     }
 
     document.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
       const chip = e.target.closest('[data-dept-tip]');
-      if (chip) showDeptTooltip(chip);
+      if (chip) {
+        showDeptTooltip(chip);
+        return;
+      }
+      const calCell = e.target.closest('.cal-cell[data-select-date]');
+      if (calCell && window.innerWidth > 960 && !document.body.classList.contains('modal-open')) {
+        if (activeCalTipCell === calCell || pendingCalTipCell === calCell) return;
+        const ds = calCell.dataset.selectDate;
+        if ((state.calDayMap.get(ds) || []).length === 0) {
+          hideDeptTooltip();
+          return;
+        }
+        hideDeptTooltip();
+        pendingCalTipCell = calCell;
+        calTipTimer = setTimeout(() => {
+          calTipTimer = null;
+          pendingCalTipCell = null;
+          showCalDayTooltip(calCell);
+        }, 160);
+      }
     });
 
     document.addEventListener('pointerout', (e) => {
       if (e.pointerType !== 'mouse') return;
-      if (e.target.closest('[data-dept-tip]')) hideDeptTooltip();
+      const chip = e.target.closest('[data-dept-tip]');
+      if (chip) {
+        const relChip = e.relatedTarget?.closest?.('[data-dept-tip]');
+        if (relChip !== chip) hideDeptTooltip();
+        return;
+      }
+      const calCell = e.target.closest('.cal-cell[data-select-date]');
+      if (calCell) {
+        const relCell = e.relatedTarget?.closest?.('.cal-cell[data-select-date]');
+        if (relCell !== calCell) hideDeptTooltip();
+      }
     });
 
     window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
@@ -7385,9 +7885,12 @@
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
     window.addEventListener('popstate', (e) => {
-      const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
-      if (openModals.length > 0) {
-        const topModal = openModals[openModals.length - 1];
+      if (ignoringPopstateForBack) {
+        ignoringPopstateForBack = false;
+        return;
+      }
+      const topModal = getTopOpenModal();
+      if (topModal) {
         closeModal(topModal.id, true);
         return;
       }
@@ -7419,12 +7922,26 @@
       }
     }, { passive: false });
 
-    // ESC 키로 열려 있는 모달 닫기
+    // 키보드 단축키: ESC 모달 닫기 · 캘린더 날짜 셀 Enter/Space 선택
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const calCell = e.target.closest?.('[data-select-date]');
+        if (calCell) {
+          e.preventDefault();
+          hideDeptTooltip();
+          const ds = calCell.dataset.selectDate;
+          state.selectedDate = ds;
+          renderSchedulesTab();
+          if (window.innerWidth <= 960) {
+            openCalDayModal(ds);
+          }
+          return;
+        }
+      }
       if (e.key !== 'Escape') return;
-      const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
-      if (openModals.length > 0) {
-        closeModal(openModals[openModals.length - 1].id);
+      const topModal = getTopOpenModal();
+      if (topModal) {
+        closeModal(topModal.id);
       }
     });
 
