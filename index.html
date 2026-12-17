@@ -930,6 +930,60 @@
       color: #475569;
     }
 
+    /* 공개 범위 세그먼트 컨트롤 & 비공개 배지 */
+    .vis-seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: #f1f5f9;
+    }
+    .vis-seg-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+    }
+    .vis-seg-btn input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .vis-seg-btn:has(input:checked) {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .vis-seg-btn.is-private-opt:has(input:checked) {
+      color: #6d28d9;
+    }
+    .vis-seg-btn:has(input:disabled) {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .vis-hint-text {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .badge-private {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -2591,7 +2645,7 @@
 
           <div id="filtersBox" class="filters-grid hidden">
             <div class="filter-item">
-              <label for="filterArtist">아티스트 / 구분</label>
+              <label for="filterArtist">아티스트</label>
               <select id="filterArtist" class="select"></select>
             </div>
             <div class="filter-item">
@@ -2799,6 +2853,20 @@
             <div class="field">
               <label for="schLocation">장소</label>
               <input id="schLocation" class="input" />
+            </div>
+            <div class="field" id="schVisibilityField">
+              <label>공개 범위</label>
+              <div class="vis-seg-group">
+                <label class="vis-seg-btn is-private-opt">
+                  <input type="radio" name="schVisibility" id="schVisPrivate" value="private" />
+                  <span>본인 · 부서장만</span>
+                </label>
+                <label class="vis-seg-btn">
+                  <input type="radio" name="schVisibility" id="schVisPublic" value="public" checked />
+                  <span>전체 공개</span>
+                </label>
+              </div>
+              <div id="schVisHint" class="vis-hint-text"></div>
             </div>
             <div class="field" id="schManagersField">
               <label id="schManagersLabel">담당자 배정</label>
@@ -3761,16 +3829,42 @@
       return map;
     }
 
+    function isMyPrivateSchedule(s, user) {
+      if (!s || !user || s.visibility !== 'private') return false;
+      const uEmail = (user.email || '').toLowerCase();
+      if (s.createdByEmail && uEmail && s.createdByEmail.toLowerCase() === uEmail) return true;
+      if (!s.createdByEmail && s.createdByName && s.createdByName === user.name) return true;
+      return false;
+    }
+
+    function canUserSeeSchedule(s, user) {
+      if (!s || !user) return false;
+      if (s.visibility !== 'private') return true;
+      if (isMyPrivateSchedule(s, user)) return true;
+      if ((s.managers || []).includes(user.name)) return true;
+      const isDeptHead =
+        (user.role === 'lead' || user.role === 'manager') &&
+        user.team &&
+        user.team !== 'none' &&
+        s.createdByTeam &&
+        user.team === s.createdByTeam;
+      if (isDeptHead) return true;
+      // 소속 팀이 없는 직원의 비공개 일정은 관리자가 부서장 역할로 열람
+      if ((!s.createdByTeam || s.createdByTeam === 'none') && isAdminRole(user.role)) return true;
+      return false;
+    }
+
     function getVisibleSchedules() {
       const user = getEffectiveUser();
       if (!user) return [];
       const canSeeCancelled = isAdminRole(user.role);
-      const base = canSeeCancelled
-        ? state.schedules
-        : state.schedules.filter((s) => s.status !== 'cancelled' && !s.daouDeleted);
+      const base = state.schedules.filter((s) => {
+        if (!canSeeCancelled && (s.status === 'cancelled' || s.daouDeleted)) return false;
+        return canUserSeeSchedule(s, user);
+      });
       const scope = user.viewScope || (user.role === 'viewer' ? 'own' : 'all');
       if (scope === 'own') {
-        return base.filter((s) => (s.managers || []).includes(user.name));
+        return base.filter((s) => (s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user));
       }
       return base;
     }
@@ -3826,6 +3920,10 @@
             assignments: data.assignments || null,
             status: data.status || 'confirmed',
             daouDeleted: Boolean(data.daouDeleted),
+            visibility: data.visibility || 'public',
+            createdByEmail: data.createdByEmail || '',
+            createdByName: data.createdByName || '',
+            createdByTeam: data.createdByTeam || 'none',
           };
         });
         renderAppShell();
@@ -3979,17 +4077,56 @@
       }
     }
 
+    function getTeamSortedMembers(teamKey) {
+      return state.staffList
+        .filter((s) => s.name && (s.team || 'none') === teamKey)
+        .sort((a, b) => {
+          const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
+          const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
+          if (aLead !== bLead) return aLead - bLead;
+          return a.name.localeCompare(b.name, 'ko');
+        })
+        .map((s) => s.name);
+    }
+
     function populateFilterOptions() {
       const artists = getAllArtists();
-      const managers = getManagerNames();
 
       $('filterArtist').innerHTML =
-        '<option value="">전체 아티스트 / 구분</option>' +
+        '<option value="">전체 아티스트</option>' +
         artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
 
-      $('filterManager').innerHTML =
-        '<option value="">전체 담당자</option>' +
-        managers.map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`).join('');
+      const teamDefs = [
+        { key: 'management', label: '매니지먼트' },
+        { key: 'creative', label: '크리에이티브' },
+        { key: 'marketing', label: '마케팅' },
+        { key: 'anr', label: 'A&R' },
+        { key: 'none', label: '소속 없음' },
+      ];
+
+      let mgrHtml = '<option value="">전체 담당자</option>';
+      const activeTeams = teamDefs.filter((t) => t.key !== 'none');
+      mgrHtml +=
+        '<optgroup label="팀별 필터">' +
+        activeTeams
+          .map((t) => {
+            const val = `__team__:${t.key}`;
+            return `<option value="${val}" ${state.filters.manager === val ? 'selected' : ''}>${esc(t.label)} 팀 전체</option>`;
+          })
+          .join('') +
+        '</optgroup>';
+
+      for (const t of teamDefs) {
+        const names = getTeamSortedMembers(t.key);
+        if (names.length === 0) continue;
+        mgrHtml +=
+          `<optgroup label="${esc(t.label)}">` +
+          names
+            .map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`)
+            .join('') +
+          '</optgroup>';
+      }
+      $('filterManager').innerHTML = mgrHtml;
     }
 
     function renderSchedulesTab() {
@@ -4028,17 +4165,33 @@
       const baseFiltered = monthItems
         .filter((s) => {
           if (state.filters.myOnly && curUserForFilter?.name) {
-            if (!(s.managers || []).includes(curUserForFilter.name)) return false;
+            const isMine = (s.managers || []).includes(curUserForFilter.name) || isMyPrivateSchedule(s, curUserForFilter);
+            if (!isMine) return false;
           }
           if (state.filters.unassignedOnly) {
-            if (isInfoOnly(s) || s.status === 'cancelled' || hasAnyAssignment(s)) return false;
+            if (isInfoOnly(s) || s.status === 'cancelled' || s.visibility === 'private' || hasAnyAssignment(s)) return false;
           }
           if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
           if (state.filters.hideCancelled && s.status === 'cancelled') return false;
           if (state.filters.hideAttendance && s.artist === '근태') return false;
           if (state.filters.hideInfoOnly && isInfoOnly(s)) return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
-          if (state.filters.manager && !(s.managers || []).includes(state.filters.manager)) return false;
+          if (state.filters.manager) {
+            if (state.filters.manager.startsWith('__team__:')) {
+              const tKey = state.filters.manager.slice(9);
+              const deptData = s.assignments?.[tKey];
+              const hasDeptAssign = Boolean(
+                deptData &&
+                Object.values(deptData).some((td) => td && !td.none && Array.isArray(td.members) && td.members.length > 0)
+              );
+              const teamNames = new Set(getTeamSortedMembers(tKey));
+              const hasTeamMgr = (s.managers || []).some((m) => teamNames.has(m));
+              const isTeamPrivate = s.visibility === 'private' && s.createdByTeam === tKey;
+              if (!hasDeptAssign && !hasTeamMgr && !isTeamPrivate) return false;
+            } else if (!(s.managers || []).includes(state.filters.manager) && !(s.visibility === 'private' && s.createdByName === state.filters.manager)) {
+              return false;
+            }
+          }
           if (searchLower) {
             const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${getArtistDisplayName(s.artist)} ${(s.managers || []).join(' ')}`.toLowerCase();
             if (!hay.includes(searchLower)) return false;
@@ -4066,7 +4219,7 @@
           const todayStr = getTodayKstStr();
           const activeMonthItems = monthItems.filter((s) => s.status !== 'cancelled');
           const todayCount = activeMonthItems.filter((s) => s.date === todayStr).length;
-          const unassignedCount = activeMonthItems.filter((s) => !isInfoOnly(s) && !hasAnyAssignment(s)).length;
+          const unassignedCount = activeMonthItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
           const conflictCount = conflicts.size;
           const myCount = curUser?.name
             ? activeMonthItems.filter((s) => (s.managers || []).includes(curUser.name)).length
@@ -4112,8 +4265,14 @@
     }
 
     function cancelledBadgeHtml(s) {
-      if (s.status !== 'cancelled') return '';
-      return `<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`;
+      const parts = [];
+      if (s.status === 'cancelled') {
+        parts.push(`<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`);
+      }
+      if (s.visibility === 'private') {
+        parts.push('<span class="badge badge-private" style="margin-right:4px;">본인·부서장</span>');
+      }
+      return parts.join('');
     }
 
     function managerCellHtml(s) {
@@ -4149,6 +4308,9 @@
       }
       if ((s.managers || []).length > 0) {
         return `<span class="badge badge-assigned">${esc(s.managers.join(', '))}</span>`;
+      }
+      if (s.visibility === 'private') {
+        return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
       }
       if (isInfoOnly(s)) {
         return '<span class="badge badge-info">정보 확인용</span>';
@@ -4456,7 +4618,7 @@
       $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
 
       const mine = getVisibleSchedules()
-        .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && (s.managers || []).includes(user.name))
+        .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       const todayStr = getTodayKstStr();
@@ -4642,7 +4804,7 @@
     function renderQuickAssignTab() {
       const user = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
-      const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && !isInfoOnly(s));
+      const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s));
       const managers = getManagerNames();
 
       syncAllMonthLabels();
@@ -4697,28 +4859,15 @@
         return;
       }
 
-      const deptMembers = state.staffList
-        .filter((st) => st.name && st.team === activeDept.key)
-        .map((st) => st.name)
-        .sort((a, b) => a.localeCompare(b, 'ko'));
-      const otherMembers = state.staffList
-        .filter((st) => st.name && st.team !== activeDept.key)
-        .map((st) => st.name)
-        .sort((a, b) => a.localeCompare(b, 'ko'));
+      const deptMembers = getTeamSortedMembers(activeDept.key);
 
       const buildOptionGroupsHtml = () => {
         let out = '<option value="">담당자 선택</option>';
         if (deptMembers.length > 0) {
-          out += `<optgroup label="${esc(activeDept.label)} 팀원">${deptMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
-        }
-        if (otherMembers.length > 0) {
-          out += `<optgroup label="타 부서">${otherMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
+          out += `<optgroup label="${esc(activeDept.label)}">${deptMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
         }
         if (activeTask.external) {
           out += `<optgroup label="외부"><option value="${esc(activeTask.external)}">${esc(activeTask.external)}</option></optgroup>`;
-        }
-        if (deptMembers.length === 0 && otherMembers.length === 0 && managers.length > 0) {
-          out += managers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
         }
         return out;
       };
@@ -5072,7 +5221,6 @@
       const defaultDeptKey =
         isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
 
-      const managers = getManagerNames();
       const saved = item?.assignments || {};
       const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
 
@@ -5089,6 +5237,7 @@
 
       const panelsHtml = DEPT_TASKS.map((dept) => {
         const deptData = saved[dept.key] || {};
+        const deptManagers = getTeamSortedMembers(dept.key);
         const canModifyThisDept =
           canModifyManagers && (!isTeamLeadOnly || dept.key === user.team);
         const tasksHtml = dept.tasks
@@ -5103,7 +5252,11 @@
                   : []
             );
             const vehicleVal = td.vehicle || '';
-            const options = [...managers, ...(task.external ? [task.external] : [])];
+            // 해당 부서 소속 직원만 표시 (기존에 이미 배정된 인원이 타 부서인 경우만 보존)
+            const extraSaved = Array.from(selected).filter(
+              (m) => m !== task.external && !deptManagers.includes(m)
+            );
+            const options = [...deptManagers, ...extraSaved, ...(task.external ? [task.external] : [])];
             const inputType = task.multiple ? 'checkbox' : 'radio';
             const inputName = `assign_${dept.key}_${task.key}`;
 
@@ -5177,6 +5330,19 @@
       box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
     }
 
+    function updateVisibilityHint(vis, teamKey) {
+      const el = $('schVisHint');
+      if (!el) return;
+      if (vis === 'private') {
+        const tMeta = TEAM_META[teamKey];
+        el.textContent = tMeta
+          ? `작성자 본인과 ${tMeta.label} 부서장(팀장)에게만 표시됩니다.`
+          : '작성자 본인과 관리자에게만 표시됩니다.';
+      } else {
+        el.textContent = '모든 직원에게 공개되는 일정입니다.';
+      }
+    }
+
     function openScheduleModal(scheduleId = null, presetDate = '') {
       const user = getEffectiveUser();
       const item = scheduleId ? state.schedules.find((s) => s.id === scheduleId) : null;
@@ -5220,6 +5386,21 @@
       ['schDate', 'schStart', 'schEnd', 'schLocation'].forEach((id) => {
         $(id).disabled = isDaou || !canModifyFields;
       });
+
+      const visField = $('schVisibilityField');
+      if (isDaou) {
+        visField.classList.add('hidden');
+      } else {
+        visField.classList.remove('hidden');
+        const defaultVis = isNew
+          ? (user?.role === 'member' || user?.role === 'viewer' ? 'private' : 'public')
+          : (item?.visibility === 'private' ? 'private' : 'public');
+        $('schVisPrivate').checked = defaultVis === 'private';
+        $('schVisPublic').checked = defaultVis !== 'private';
+        $('schVisPrivate').disabled = !canModifyFields;
+        $('schVisPublic').disabled = !canModifyFields;
+        updateVisibilityHint(defaultVis, item?.createdByTeam || user?.team);
+      }
       const isAssignedToMe = Boolean(item && (item.managers || []).includes(user?.name));
       const canModifyMemo = canModifyFields || (user?.role === 'member' && isAssignedToMe);
       $('schMemo').disabled = !canModifyMemo;
@@ -5586,6 +5767,15 @@
     });
 
     
+
+    document.querySelectorAll('input[name="schVisibility"]').forEach((r) => {
+      r.addEventListener('change', (e) => {
+        const user = getEffectiveUser();
+        const id = $('schId').value;
+        const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
+        updateVisibilityHint(e.target.value, existingItem?.createdByTeam || user?.team);
+      });
+    });
 
     $('schMemo').addEventListener('input', (e) => {
       const el = e.target;
@@ -5983,6 +6173,11 @@
         : (existingItem?.assignments || null);
       const user = userForPerm;
 
+      const isDaouItem = existingItem?.source === 'daouoffice';
+      const selectedVis = isDaouItem
+        ? 'public'
+        : ($('schVisPrivate')?.checked ? 'private' : 'public');
+
       const payload = {
         artist: artistVal,
         title: $('schTitle').value.trim(),
@@ -5994,6 +6189,10 @@
         memo: $('schMemo').value.trim(),
         managers,
         assignments: finalAssignments,
+        visibility: selectedVis,
+        createdByEmail: existingItem?.createdByEmail || (user?.email || '').toLowerCase(),
+        createdByName: existingItem?.createdByName || user?.name || '',
+        createdByTeam: existingItem?.createdByTeam || user?.team || 'none',
         updatedAt: serverTimestamp(),
       };
 
