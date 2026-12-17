@@ -25,6 +25,7 @@
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
       --topbar-h: 55px;
       --sched-sticky-h: 96px;
+      --thead-h: 40px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1187,20 +1188,21 @@
     /* 스케줄 상단 고정 컨트롤 바 */
     .sched-sticky-bar {
       position: sticky;
-      top: var(--topbar-h, 55px);
+      top: calc(var(--topbar-h, 55px) - 1px);
       z-index: 22;
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.97);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       margin: -16px -16px 12px;
       padding: 12px 16px 10px;
       border-radius: 11px 11px 0 0;
       border-bottom: 1px solid var(--border);
+      box-shadow: 0 -1px 0 #ffffff;
       transition: box-shadow 0.16s ease, border-radius 0.16s ease;
     }
     .sched-sticky-bar.is-stuck {
       border-radius: 0;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 -1px 0 #ffffff, 0 4px 14px rgba(15, 23, 42, 0.06);
     }
     .sched-sticky-bar .quick-chips {
       margin-bottom: 0;
@@ -1603,18 +1605,22 @@
       background: #eff6ff;
     }
 
-    /* 데스크톱 목록 일자별 구분 헤더 */
+    /* 데스크톱 목록 일자별 구분 헤더 (스크롤 시 현재 날짜 고정) */
     tr.date-divider-row td {
+      position: sticky;
+      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) + var(--thead-h, 40px) - 2px);
+      z-index: 12;
       background: #f8fafc;
       padding: 8px 14px;
-      border-top: 1px solid #e2e8f0;
-      border-bottom: 1px solid #e2e8f0;
+      border-top: none;
+      border-bottom: none;
+      box-shadow: inset 0 1px 0 #e2e8f0, inset 0 -1px 0 #e2e8f0;
       font-size: 12.5px;
       font-weight: 800;
       color: #334155;
     }
-    tr.date-divider-row:first-child td {
-      border-top: none;
+    tbody.date-group-tbody:first-of-type tr.date-divider-row td {
+      box-shadow: inset 0 -1px 0 #e2e8f0;
     }
     .date-divider-inner {
       display: flex;
@@ -1987,7 +1993,8 @@
     .table-wrap { overflow-x: clip; }
     table {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       table-layout: fixed;
     }
     th, td {
@@ -2007,9 +2014,10 @@
     }
     .table-wrap thead th {
       position: sticky;
-      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px));
-      z-index: 15;
+      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) - 1px);
+      z-index: 16;
       background: #f8fafc;
+      border-bottom: none;
       box-shadow: inset 0 -1px 0 var(--border);
     }
     tr.schedule-row {
@@ -2037,14 +2045,30 @@
     tr.is-cancelled td { opacity: 0.65; }
     tr.is-cancelled .title-text { text-decoration: line-through; color: var(--danger); }
 
-    /* 모바일 카드 리스트 */
+    /* 모바일 카드 리스트 (스크롤 시 현재 날짜 고정) */
     .mobile-list { display: none; }
+    .mobile-date-group {
+      margin-bottom: 12px;
+    }
+    .mobile-date-group:last-child {
+      margin-bottom: 0;
+    }
     .date-group-header {
+      position: sticky;
+      top: calc(var(--topbar-h, 55px) + var(--sched-sticky-h, 96px) - 1px);
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
       font-weight: 800;
       color: var(--muted);
-      margin: 14px 0 8px;
-      padding-left: 4px;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      margin: 0 -12px 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
     }
     .schedule-card {
       width: 100%;
@@ -3229,7 +3253,7 @@
           <!-- 목록 뷰 -->
           <div id="listViewContainer">
             <div class="table-wrap">
-              <table>
+              <table id="scheduleTable">
                 <colgroup>
                   <col style="width: 120px;" />
                   <col />
@@ -3835,6 +3859,10 @@
       return secondaryAuthInstance;
     }
 
+    const ATTENDANCE_CATEGORIES = new Set(['근태']);
+    const ATTENDANCE_CALENDARS = new Set(['스태프 근태']);
+    const REF_ONLY_CATEGORIES = new Set(['합주', '섭외']);
+    const REF_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외']);
     const INFO_ONLY_CATEGORIES = new Set(['합주', '섭외', '근태']);
     const INFO_ONLY_CALENDARS = new Set(['뮤지션 녹음, 합주', '아티스트 섭외', '스태프 근태']);
 
@@ -3931,7 +3959,7 @@
 
     function getArtistTheme(s) {
       if (!s) return { accent: '#cbd5e1', bg: '#ffffff' };
-      if (s.status === 'cancelled') return { accent: '#f87171', bg: '#fff5f5' };
+      if (isCancelledSchedule(s)) return { accent: '#f87171', bg: '#fff5f5' };
       if (ARTIST_THEMES[s.artist]) return ARTIST_THEMES[s.artist];
       const prefix = getDisplayTitle(s).replace(/^\([^)]+\)\s*/, '').split(/[\s-(]/)[0].trim();
       if (ARTIST_THEMES[prefix]) return ARTIST_THEMES[prefix];
@@ -4264,7 +4292,7 @@
           ? `<span class="inline-detail-loc">${esc(s.location)}</span>`
           : '';
         return `
-          <button type="button" class="grouped-item-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+          <button type="button" class="grouped-item-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
             <div class="inline-detail-left">
               <span class="inline-detail-date">${esc(timeLabel(s))}</span>
               <div class="inline-detail-title-wrap">
@@ -4320,14 +4348,28 @@
       return String(s?.title || '(제목 없음)').trim();
     }
 
-    function isInfoOnly(s) {
-      if (!s) return false;
-      if (s.status === 'cancelled' || s.daouDeleted) return true;
+    function isCancelledSchedule(s) {
+      return Boolean(s && (s.status === 'cancelled' || s.daouDeleted));
+    }
+
+    function isAttendanceSchedule(s) {
+      if (!s || isCancelledSchedule(s)) return false;
       const artist = String(s.artist || '').trim();
       const calName = String(s.calendarName || '').trim();
-      if (INFO_ONLY_CATEGORIES.has(artist) || INFO_ONLY_CALENDARS.has(calName)) return true;
+      return ATTENDANCE_CATEGORIES.has(artist) || ATTENDANCE_CALENDARS.has(calName);
+    }
+
+    function isReferenceSchedule(s) {
+      if (!s || isCancelledSchedule(s) || isAttendanceSchedule(s)) return false;
+      const artist = String(s.artist || '').trim();
+      const calName = String(s.calendarName || '').trim();
+      if (REF_ONLY_CATEGORIES.has(artist) || REF_ONLY_CALENDARS.has(calName)) return true;
       const title = String(s.title || '');
       return /취소|진행안함|개인일정/.test(title);
+    }
+
+    function isInfoOnly(s) {
+      return isCancelledSchedule(s) || isAttendanceSchedule(s) || isReferenceSchedule(s);
     }
 
     function isAllDaySchedule(s) {
@@ -4441,7 +4483,7 @@
       const byDate = new Map();
 
       for (const s of list) {
-        if (s.status === 'cancelled') continue;
+        if (isCancelledSchedule(s)) continue;
         const cMgrs = getConflictManagers(s);
         const cVehs = getAssignedVehicles(s);
         if (cMgrs.length === 0 && cVehs.length === 0) continue;
@@ -4522,11 +4564,7 @@
     function getVisibleSchedules() {
       const user = getEffectiveUser();
       if (!user) return [];
-      const canSeeCancelled = isAdminRole(user.role);
-      const base = state.schedules.filter((s) => {
-        if (!canSeeCancelled && (s.status === 'cancelled' || s.daouDeleted)) return false;
-        return canUserSeeSchedule(s, user);
-      });
+      const base = state.schedules.filter((s) => canUserSeeSchedule(s, user));
       const scope = user.viewScope || (user.role === 'viewer' ? 'own' : 'all');
       if (scope === 'own') {
         return base.filter((s) => (s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user));
@@ -4852,19 +4890,25 @@
       $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
 
       const curUserForFilter = getEffectiveUser();
+      const passesCategoryToggles = (s) => {
+        const explicitArtistMatch = Boolean(state.filters.artist && s.artist === state.filters.artist);
+        if (state.filters.hideCancelled && isCancelledSchedule(s)) return false;
+        if (!explicitArtistMatch && state.filters.hideAttendance && isAttendanceSchedule(s)) return false;
+        if (!explicitArtistMatch && state.filters.hideInfoOnly && isReferenceSchedule(s)) return false;
+        return true;
+      };
+
       const baseFiltered = monthItems
         .filter((s) => {
+          if (!passesCategoryToggles(s)) return false;
           if (state.filters.myOnly && curUserForFilter?.name) {
             const isMine = (s.managers || []).includes(curUserForFilter.name) || isMyPrivateSchedule(s, curUserForFilter);
             if (!isMine) return false;
           }
           if (state.filters.unassignedOnly) {
-            if (isInfoOnly(s) || s.status === 'cancelled' || s.visibility === 'private' || hasAnyAssignment(s)) return false;
+            if (isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private' || hasAnyAssignment(s)) return false;
           }
           if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
-          if (state.filters.hideCancelled && s.status === 'cancelled') return false;
-          if (state.filters.hideAttendance && s.artist === '근태') return false;
-          if (state.filters.hideInfoOnly && isInfoOnly(s)) return false;
           if (state.filters.artist && s.artist !== state.filters.artist) return false;
           if (state.filters.manager) {
             if (state.filters.manager.startsWith('__team__:')) {
@@ -4899,7 +4943,6 @@
 
       const curUser = getEffectiveUser();
       const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
-      const canSeeCancelledChip = isAdminRole(curUser?.role);
       const isViewer = curUser?.role === 'viewer';
       const isSuperAdmin = curUser?.role === 'admin';
       const hideMyFilter = isViewer || isSuperAdmin;
@@ -4912,12 +4955,12 @@
       if (pulseEl) {
         if (canSeeAdminChips) {
           const todayStr = getTodayKstStr();
-          const activeMonthItems = monthItems.filter((s) => s.status !== 'cancelled');
-          const todayCount = activeMonthItems.filter((s) => s.date === todayStr).length;
+          const activeMonthItems = monthItems.filter((s) => !isCancelledSchedule(s));
+          const todayCount = monthItems.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
           const unassignedCount = activeMonthItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
           const conflictCount = conflicts.size;
           const myCount = curUser?.name
-            ? activeMonthItems.filter((s) => (s.managers || []).includes(curUser.name)).length
+            ? activeMonthItems.filter((s) => (s.managers || []).includes(curUser.name) || isMyPrivateSchedule(s, curUser)).length
             : 0;
 
           pulseEl.classList.remove('hidden');
@@ -4938,7 +4981,7 @@
       $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
       $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
       $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips && isViewer);
-      $('chipHideCancelled').classList.toggle('hidden', !canSeeCancelledChip);
+      $('chipHideCancelled').classList.remove('hidden');
 
       $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
       $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
@@ -4957,12 +5000,12 @@
       } else {
         renderCalendarView(filtered, conflicts);
       }
-      if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
+      if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
     }
 
     function cancelledBadgeHtml(s) {
       const parts = [];
-      if (s.status === 'cancelled') {
+      if (isCancelledSchedule(s)) {
         parts.push(`<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`);
       }
       if (s.visibility === 'private') {
@@ -5008,6 +5051,9 @@
       if (s.visibility === 'private') {
         return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
       }
+      if (isAttendanceSchedule(s)) {
+        return '<span class="badge badge-info">근태</span>';
+      }
       if (isInfoOnly(s)) {
         return '<span class="badge badge-info">정보 확인용</span>';
       }
@@ -5020,17 +5066,23 @@
     }
 
     function renderScheduleTableAndCards(items, conflicts) {
-      const tbody = $('scheduleTableBody');
+      const table = $('scheduleTable');
       const mList = $('mobileScheduleList');
       const isMobile = window.innerWidth <= 960;
 
+      const replaceTableBodies = (bodiesHtml) => {
+        if (!table) return;
+        table.querySelectorAll('tbody').forEach((el) => el.remove());
+        table.insertAdjacentHTML('beforeend', bodiesHtml);
+      };
+
       if (items.length === 0) {
         if (isMobile) {
-          tbody.innerHTML = '';
+          replaceTableBodies('<tbody></tbody>');
           mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
         } else {
           mList.innerHTML = '';
-          tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr>';
+          replaceTableBodies('<tbody><tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr></tbody>');
         }
         return;
       }
@@ -5040,21 +5092,14 @@
         if (!grouped.has(s.date)) grouped.set(s.date, []);
         grouped.get(s.date).push(s);
       }
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
       const todayStr = getTodayKstStr();
 
       if (!isMobile) {
         mList.innerHTML = '';
-        const rows = [];
+        const bodies = [];
         for (const [dateStr, group] of grouped.entries()) {
-          const d = new Date(`${dateStr}T00:00:00+09:00`);
-          const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
-          const dow = dowIdx >= 0 ? `(${dowNames[dowIdx]})` : '';
-          const dowColor = dowIdx === 0 ? 'color:var(--danger);' : dowIdx === 6 ? 'color:var(--primary);' : '';
-          const [, mStr, dStr] = dateStr.split('-');
           const isToday = dateStr === todayStr;
-
-          rows.push(`
+          const rows = [`
             <tr class="date-divider-row" data-row-date="${esc(dateStr)}">
               <td colspan="3">
                 <div class="date-divider-inner">
@@ -5064,18 +5109,19 @@
                 </div>
               </td>
             </tr>
-          `);
+          `];
 
           for (const s of group) {
             const displayTitle = getDisplayTitle(s);
             const theme = getArtistTheme(s);
+            const isCancelled = isCancelledSchedule(s);
             const conf = conflicts.get(s.id);
             const confHtml = conf
               ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
               : '';
 
             rows.push(`
-              <tr class="schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+              <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
                 <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
                   ${esc(timeLabel(s))}
                 </td>
@@ -5087,23 +5133,24 @@
               </tr>
             `);
           }
+          bodies.push(`<tbody class="date-group-tbody" data-date-group="${esc(dateStr)}">${rows.join('')}</tbody>`);
         }
-        tbody.innerHTML = rows.join('');
+        replaceTableBodies(bodies.join(''));
         return;
       }
 
-      tbody.innerHTML = '';
-      const parts = [];
+      replaceTableBodies('<tbody></tbody>');
+      const groupsHtml = [];
       for (const [dateStr, group] of grouped.entries()) {
-        const d = new Date(`${dateStr}T00:00:00+09:00`);
-        const dow = isNaN(d.getTime()) ? '' : ` (${dowNames[d.getDay()]})`;
-        parts.push(`<div class="date-group-header" data-row-date="${esc(dateStr)}" style="display:flex;align-items:center;gap:8px;">${dateBadgeHtml(dateStr)}<span class="date-count-text">${group.length}건</span></div>`);
+        const isToday = dateStr === todayStr;
+        const cardsHtml = [];
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
           const theme = getArtistTheme(s);
+          const isCancelled = isCancelledSchedule(s);
           const conf = conflicts.get(s.id);
-          parts.push(`
-            <button type="button" class="schedule-card ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+          cardsHtml.push(`
+            <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
               <div class="card-top">
                 <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -5123,8 +5170,18 @@
             </button>
           `);
         }
+        groupsHtml.push(`
+          <div class="mobile-date-group" data-date-group="${esc(dateStr)}">
+            <div class="date-group-header" data-row-date="${esc(dateStr)}">
+              ${dateBadgeHtml(dateStr)}
+              ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+              <span class="date-count-text">${group.length}건</span>
+            </div>
+            ${cardsHtml.join('')}
+          </div>
+        `);
       }
-      mList.innerHTML = parts.join('');
+      mList.innerHTML = groupsHtml.join('');
     }
 
     function renderPastSchedules(pastItems, activeYm) {
@@ -5144,11 +5201,13 @@
         const theme = getArtistTheme(s);
         const mgrText = (s.managers || []).length > 0
           ? s.managers.join(', ')
-          : isInfoOnly(s)
-            ? '참고용'
-            : '미배정';
+          : isAttendanceSchedule(s)
+            ? '근태'
+            : isInfoOnly(s)
+              ? '참고용'
+              : '미배정';
         return `
-          <button type="button" class="past-schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
+          <button type="button" class="past-schedule-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
             ${dateBadgeHtml(s.date, true)}
             <span class="past-title">${esc(getDisplayTitle(s))}</span>
             <span class="past-mgr">${esc(mgrText)}</span>
@@ -5201,8 +5260,8 @@
 
         const dayItems = byDate.get(ds) || [];
         const prioritized = [...dayItems].sort((a, b) => {
-          const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
-          const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
+          const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
           return rankA - rankB;
         });
 
@@ -5210,7 +5269,7 @@
           .slice(0, 6)
           .map((s) => {
             const cls =
-              s.status === 'cancelled'
+              isCancelledSchedule(s)
                 ? 'cancelled'
                 : isInfoOnly(s)
                   ? 'info'
@@ -5227,9 +5286,9 @@
             const displayTitle = getDisplayTitle(s);
             const infoOnly = isInfoOnly(s);
             const theme = getArtistTheme(s);
-            const isUnassigned = !infoOnly && s.status !== 'cancelled' && !hasAnyAssignment(s);
+            const isUnassigned = !infoOnly && !isCancelledSchedule(s) && !hasAnyAssignment(s);
             return `
-              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${s.status === 'cancelled' ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+              <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${isCancelledSchedule(s) ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
                 ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
                 <span class="cal-item-mini-text">${esc(displayTitle)}</span>
               </div>
@@ -5288,8 +5347,8 @@
       const dayItems = (state.calDayMap.get(dateStr) || [])
         .slice()
         .sort((a, b) => {
-          const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
-          const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
+          const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
           if (rankA !== rankB) return rankA - rankB;
           return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
         });
@@ -5329,7 +5388,7 @@
       $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
 
       const mine = getVisibleSchedules()
-        .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
+        .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       const todayStr = getTodayKstStr();
@@ -5382,7 +5441,7 @@
       const curUser = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
       syncAllMonthLabels();
-      const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
+      const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
 
 
 
@@ -5537,7 +5596,7 @@
       const user = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules()
-        .filter((s) => s.status !== 'cancelled' && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s))
+        .filter((s) => !isCancelledSchedule(s) && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       syncAllMonthLabels();
@@ -5740,7 +5799,7 @@
 
       const cards = orderedKeys.map((artist) => {
         const list = map.get(artist) || [];
-        const active = list.filter((s) => s.status !== 'cancelled');
+        const active = list.filter((s) => !isCancelledSchedule(s));
         const cancelled = list.length - active.length;
         const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
         const assignable = active.filter((s) => !isInfoOnly(s));
@@ -6660,6 +6719,7 @@
       } else {
         renderActiveTab();
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     $('btnResetFilters').addEventListener('click', () => {
@@ -6673,6 +6733,11 @@
 
     $('btnViewList').addEventListener('click', () => {
       state.viewMode = 'list';
+      const activeYm = ymKey(state.year, state.month);
+      const todayStr = getTodayKstStr();
+      if (!state.listBaseDate || !state.listBaseDate.startsWith(activeYm)) {
+        state.listBaseDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
+      }
       const listYear = Number(state.listBaseDate.slice(0, 4));
       if (state.subscribedYear !== listYear) subscribeSchedulesForYear(listYear);
       else renderSchedulesTab();
@@ -6798,11 +6863,15 @@
     function updateStickyOffsets() {
       const topbar = document.querySelector('.topbar');
       if (topbar && topbar.offsetHeight > 0) {
-        document.documentElement.style.setProperty('--topbar-h', `${Math.floor(topbar.getBoundingClientRect().height)}px`);
+        document.documentElement.style.setProperty('--topbar-h', `${Math.round(topbar.getBoundingClientRect().height)}px`);
       }
       const bar = $('schedStickyBar');
       if (bar && bar.offsetHeight > 0) {
-        document.documentElement.style.setProperty('--sched-sticky-h', `${Math.floor(bar.getBoundingClientRect().height)}px`);
+        document.documentElement.style.setProperty('--sched-sticky-h', `${Math.round(bar.getBoundingClientRect().height)}px`);
+      }
+      const thead = document.querySelector('#scheduleTable thead');
+      if (thead && thead.offsetHeight > 0) {
+        document.documentElement.style.setProperty('--thead-h', `${Math.round(thead.getBoundingClientRect().height)}px`);
       }
       updateStickyBarStuck();
     }
@@ -6811,8 +6880,10 @@
       const stickyRO = new ResizeObserver(updateStickyOffsets);
       const topbarEl = document.querySelector('.topbar');
       const schedBarEl = $('schedStickyBar');
+      const theadEl = document.querySelector('#scheduleTable thead');
       if (topbarEl) stickyRO.observe(topbarEl);
       if (schedBarEl) stickyRO.observe(schedBarEl);
+      if (theadEl) stickyRO.observe(theadEl);
     }
     window.addEventListener('scroll', updateStickyBarStuck, { passive: true });
     window.addEventListener('resize', updateStickyOffsets);
@@ -7791,10 +7862,13 @@
         if (act === 'today') {
           const todayStr = getTodayKstStr();
           const [y, m] = todayStr.split('-').map(Number);
-          if (state.viewMode === 'list') state.listBaseDate = todayStr;
-          else { state.year = y; state.month = m; state.selectedDate = todayStr; }
+          state.year = y;
+          state.month = m;
+          state.selectedDate = todayStr;
+          state.listBaseDate = todayStr;
           if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
           else renderSchedulesTab();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (act === 'unassigned') {
           state.filters.unassignedOnly = !state.filters.unassignedOnly;
           saveUserChipFilters();
@@ -8011,6 +8085,9 @@
       if (s.visibility === 'private') {
         return { text: `${s.createdByName || '개인'} · 비공개`, cls: 'is-info' };
       }
+      if (isAttendanceSchedule(s)) {
+        return { text: '근태', cls: 'is-info' };
+      }
       if (isInfoOnly(s)) {
         return { text: '정보 확인용', cls: 'is-info' };
       }
@@ -8063,8 +8140,8 @@
       if (rawItems.length === 0) return;
 
       const sorted = [...rawItems].sort((a, b) => {
-        const rankA = a.artist === '근태' ? 2 : isInfoOnly(a) ? 1 : 0;
-        const rankB = b.artist === '근태' ? 2 : isInfoOnly(b) ? 1 : 0;
+        const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+        const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
         if (rankA !== rankB) return rankA - rankB;
         return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
       });
@@ -8093,12 +8170,12 @@
         const conf = state.calConflictsMap.get(s.id);
         const assign = formatCalTipAssignSummary(s);
         const tags = [];
-        if (s.status === 'cancelled') tags.push(`<span class="cal-tip-tag is-cancel">${s.daouDeleted ? '다우 취소' : '취소'}</span>`);
+        if (isCancelledSchedule(s)) tags.push(`<span class="cal-tip-tag is-cancel">${s.daouDeleted ? '다우 취소' : '취소'}</span>`);
         if (s.visibility === 'private') tags.push('<span class="cal-tip-tag is-priv">비공개</span>');
         if (conf) tags.push(`<span class="cal-tip-tag is-conf">충돌 ${conf.length}</span>`);
         if (String(s.memo || '').trim()) tags.push('<span class="cal-tip-tag">메모</span>');
         return `
-          <div class="cal-tip-item ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--tip-accent:${theme.accent};">
+          <div class="cal-tip-item ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--tip-accent:${theme.accent};">
             <div class="cal-tip-item-top">
               <span class="cal-tip-time">${esc(timeLabel(s))}</span>
               ${tags.join('')}
