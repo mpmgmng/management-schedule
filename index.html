@@ -344,7 +344,7 @@
     /* 데스크톱 탭 (모던 언더라인 스타일) */
     .desktop-tabs {
       display: flex;
-      gap: 4px;
+      gap: 8px;
       padding: 10px 16px 0;
       max-width: 1400px;
       margin: 0 auto;
@@ -352,12 +352,18 @@
     }
     .tab-btn {
       position: relative;
-      padding: 10px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 128px;
+      padding: 10px 18px;
       border: none;
       background: transparent;
       color: var(--muted);
       font-size: 13.5px;
       font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
       cursor: pointer;
       transition: color 0.15s;
     }
@@ -1236,7 +1242,7 @@
     /* 세부 권한 모던 토글 스위치 그리드 */
     .perm-switch-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
     .perm-switch-card {
@@ -1699,8 +1705,8 @@
     <!-- 데스크톱 탭 -->
     <nav class="desktop-tabs" id="desktopTabs">
       <button class="tab-btn active" data-tab="schedules">스케줄 분배표</button>
-      <button class="tab-btn" data-tab="managers">매니저 업무현황</button>
-      <button class="tab-btn" data-tab="artists">아티스트 요약</button>
+      <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
+      <button class="tab-btn" data-tab="artists">요약</button>
       <button class="tab-btn" data-tab="settings">인원·권한 관리</button>
     </nav>
 
@@ -1838,8 +1844,8 @@
     <nav class="mobile-nav">
       <div class="mobile-nav-inner" id="mobileTabs">
         <button class="m-tab active" data-tab="schedules">스케줄</button>
-        <button class="m-tab" data-tab="managers">매니저</button>
-        <button class="m-tab" data-tab="artists">아티스트</button>
+        <button class="m-tab" data-tab="managers">배정 현황</button>
+        <button class="m-tab" data-tab="artists">요약</button>
         <button class="m-tab" data-tab="settings">관리</button>
       </div>
     </nav>
@@ -2005,6 +2011,11 @@
               <span class="perm-switch-track"></span>
             </label>
             <label class="perm-switch-card">
+              <input type="checkbox" id="permAssignAllDepts" />
+              <span class="perm-switch-label">타 부서 배정</span>
+              <span class="perm-switch-track"></span>
+            </label>
+            <label class="perm-switch-card">
               <input type="checkbox" id="permDelete" />
               <span class="perm-switch-label">일정 삭제</span>
               <span class="perm-switch-track"></span>
@@ -2012,6 +2023,11 @@
             <label class="perm-switch-card">
               <input type="checkbox" id="permStats" />
               <span class="perm-switch-label">통계 열람</span>
+              <span class="perm-switch-track"></span>
+            </label>
+            <label class="perm-switch-card">
+              <input type="checkbox" id="permViewLogs" />
+              <span class="perm-switch-label">활동 로그</span>
               <span class="perm-switch-track"></span>
             </label>
             <label class="perm-switch-card">
@@ -2268,10 +2284,10 @@
     };
 
     const ROLE_DESCRIPTIONS = {
-      admin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·내보내기·직원 권한 관리가 가능합니다.',
-      subadmin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·내보내기·직원 권한 관리가 가능합니다.',
-      lead: '전체 일정 조회 및 일정 등록·수정·삭제와 소속 팀 담당자·차량 배정이 가능합니다. (통계·내보내기 제외)',
-      member: '전체 일정 조회 및 일정 등록·수정·삭제가 가능합니다. (담당자 배정·통계·내보내기 제외)',
+      admin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·활동 로그·내보내기·직원 권한 관리가 가능합니다.',
+      subadmin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·활동 로그·내보내기·직원 권한 관리가 가능합니다.',
+      lead: '전체 일정 조회 및 일정 등록·수정·삭제, 소속 팀 배정, 통계 열람이 가능합니다. (활동 로그·내보내기 제외)',
+      member: '전체 일정 조회 및 일정 등록·수정·삭제가 가능합니다. (배정·통계·활동 로그·내보내기 제외)',
       viewer: '전체 목록 대신 본인에게 배정된 일정만 필터링되어 열람할 수 있습니다.',
     };
 
@@ -2285,8 +2301,10 @@
         canCreate: true,
         canEdit: true,
         canAssign: true,
+        canAssignAllDepts: true,
         canDelete: true,
         canStats: true,
+        canViewLogs: true,
         canExport: true,
       },
       subadmin: {
@@ -2294,8 +2312,10 @@
         canCreate: true,
         canEdit: true,
         canAssign: true,
+        canAssignAllDepts: true,
         canDelete: true,
         canStats: true,
+        canViewLogs: true,
         canExport: true,
       },
       lead: {
@@ -2303,8 +2323,10 @@
         canCreate: true,
         canEdit: true,
         canAssign: true,
+        canAssignAllDepts: false,
         canDelete: true,
-        canStats: false,
+        canStats: true,
+        canViewLogs: false,
         canExport: false,
       },
       member: {
@@ -2312,8 +2334,10 @@
         canCreate: true,
         canEdit: true,
         canAssign: false,
+        canAssignAllDepts: false,
         canDelete: true,
         canStats: false,
+        canViewLogs: false,
         canExport: false,
       },
       viewer: {
@@ -2321,8 +2345,10 @@
         canCreate: false,
         canEdit: false,
         canAssign: false,
+        canAssignAllDepts: false,
         canDelete: false,
         canStats: false,
+        canViewLogs: false,
         canExport: false,
       },
     };
@@ -2803,6 +2829,7 @@
       $('currentUserChip').innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
+      $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
       $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
 
       const tabAllowed = {
@@ -2906,7 +2933,7 @@
       const filtered = state.viewMode === 'list'
         ? baseFiltered.filter((s) => s.date >= state.listBaseDate)
         : baseFiltered;
-      const pastItems = state.viewMode === 'list'
+      const pastItems = (state.viewMode === 'list' && Boolean(state.filters.artist))
         ? baseFiltered.filter((s) => s.date < state.listBaseDate)
         : [];
 
@@ -3415,8 +3442,10 @@
             { flag: s.canCreate, label: '등록' },
             { flag: s.canEdit, label: '수정' },
             { flag: s.canAssign, label: '배정' },
+            { flag: s.canAssignAllDepts, label: '타부서 배정' },
             { flag: s.canDelete, label: '삭제' },
             { flag: s.canStats, label: '통계' },
+            { flag: s.canViewLogs, label: '활동 로그' },
             { flag: s.canExport, label: '내보내기' },
           ].filter((p) => p.flag);
 
@@ -3504,7 +3533,10 @@
       }
 
       const user = getEffectiveUser();
-      const isTeamLeadOnly = (user?.role === 'lead' || user?.role === 'manager') && !isAdminRole(user?.role);
+      const isTeamLeadOnly =
+        !isAdminRole(user?.role) &&
+        !user?.canAssignAllDepts &&
+        (user?.role === 'lead' || user?.role === 'manager');
       const defaultDeptKey =
         isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
 
@@ -3731,8 +3763,14 @@
       $('permCreate').checked = Boolean(existing ? existing.canCreate : preset.canCreate);
       $('permEdit').checked = Boolean(existing ? existing.canEdit : preset.canEdit);
       $('permAssign').checked = Boolean(existing ? existing.canAssign : preset.canAssign);
+      $('permAssignAllDepts').checked = Boolean(
+        existing ? (existing.canAssignAllDepts ?? isAdminRole(normalizedRole)) : preset.canAssignAllDepts
+      );
       $('permDelete').checked = Boolean(existing ? existing.canDelete : preset.canDelete);
       $('permStats').checked = Boolean(existing ? existing.canStats : preset.canStats);
+      $('permViewLogs').checked = Boolean(
+        existing ? (existing.canViewLogs ?? isAdminRole(normalizedRole)) : preset.canViewLogs
+      );
       $('permExport').checked = Boolean(existing ? existing.canExport : preset.canExport);
 
       $('staffFormMsg').textContent = '';
@@ -4046,8 +4084,10 @@
       $('permCreate').checked = p.canCreate;
       $('permEdit').checked = p.canEdit;
       $('permAssign').checked = p.canAssign;
+      $('permAssignAllDepts').checked = p.canAssignAllDepts;
       $('permDelete').checked = p.canDelete;
       $('permStats').checked = p.canStats;
+      $('permViewLogs').checked = p.canViewLogs;
       $('permExport').checked = p.canExport;
     });
 
@@ -4143,11 +4183,12 @@
         });
         await writeLog('일정 등록', `${payload.date} ${payload.title}`);
       } else {
-        const isTeamLeadOnly = (user?.role === 'lead' || user?.role === 'manager') && !isAdminRole(user?.role);
-        let updateData;
-        if (user?.canEdit) {
-          updateData = payload;
-        } else if (isTeamLeadOnly && user.team && assignments[user.team]) {
+        const restrictToOwnTeam =
+          !isAdminRole(user?.role) &&
+          !user?.canAssignAllDepts &&
+          (user?.role === 'lead' || user?.role === 'manager');
+
+        const buildOwnTeamMerged = () => {
           const mergedAssignments = { ...(existingItem?.assignments || {}), [user.team]: assignments[user.team] };
           const mergedMgrSet = new Set();
           for (const d of DEPT_TASKS) {
@@ -4159,9 +4200,22 @@
               }
             }
           }
+          return { managers: Array.from(mergedMgrSet), assignments: mergedAssignments };
+        };
+
+        let updateData;
+        if (user?.canEdit) {
+          if (restrictToOwnTeam && user.team && assignments[user.team]) {
+            const merged = buildOwnTeamMerged();
+            updateData = { ...payload, managers: merged.managers, assignments: merged.assignments };
+          } else {
+            updateData = payload;
+          }
+        } else if (restrictToOwnTeam && user.team && assignments[user.team]) {
+          const merged = buildOwnTeamMerged();
           updateData = {
-            managers: Array.from(mergedMgrSet),
-            assignments: mergedAssignments,
+            managers: merged.managers,
+            assignments: merged.assignments,
             updatedAt: serverTimestamp(),
           };
         } else if (user?.role === 'member' && (existingItem?.managers || []).includes(user.name)) {
@@ -4245,8 +4299,10 @@
           canCreate: $('permCreate').checked,
           canEdit: $('permEdit').checked,
           canAssign: $('permAssign').checked,
+          canAssignAllDepts: $('permAssignAllDepts').checked,
           canDelete: $('permDelete').checked,
           canStats: $('permStats').checked,
+          canViewLogs: $('permViewLogs').checked,
           canExport: $('permExport').checked,
         };
 
