@@ -826,6 +826,110 @@
       display: none;
     }
 
+    /* 직원 일괄 등록 모달 스타일 */
+    .modal.modal-bulk-staff {
+      max-width: 640px;
+      padding: 24px;
+    }
+    .bulk-format-box {
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.55;
+    }
+    .bulk-format-box code {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .bulk-textarea {
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, "Pretendard", monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .bulk-preview-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .bulk-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      flex-wrap: wrap;
+    }
+    .bulk-preview-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .bulk-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .bulk-preview-row:last-child { border-bottom: none; }
+    .bulk-preview-row.is-error {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .bulk-preview-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .bulk-progress-wrap {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .bulk-progress-text {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .bulk-result-log {
+      margin-top: 8px;
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #475569;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -2310,7 +2414,7 @@
       .cal-cell { height: 58px; padding: 5px; border-radius: 8px; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
-      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined {
+      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff {
         border-radius: 22px 22px 0 0;
         max-height: 90vh;
         max-height: 90dvh;
@@ -2621,7 +2725,10 @@
         <div class="panel">
           <div class="toolbar">
             <strong>직원 및 세부 권한 관리</strong>
-            <button id="btnAddStaff" class="btn btn-primary btn-sm">+ 직원 추가</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnBulkAddStaff" class="btn btn-sm">일괄 등록</button>
+              <button id="btnAddStaff" class="btn btn-primary btn-sm">+ 직원 추가</button>
+            </div>
           </div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
             새 직원을 등록하면 로그인 계정과 권한이 함께 생성됩니다. 직원은 로그인 후 상단 본인 이름 메뉴에서 비밀번호를 변경할 수 있습니다.
@@ -2856,6 +2963,68 @@
           <div style="display:flex;gap:8px;margin-left:auto;">
             <button type="button" class="btn btn-sm" data-close="staffModal">취소</button>
             <button type="submit" id="btnSaveStaff" class="btn btn-primary btn-sm">직원 등록</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 직원 일괄 등록 모달 -->
+  <div id="bulkStaffModal" class="modal-backdrop hidden">
+    <div class="modal modal-bulk-staff">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <span class="staff-mode-badge is-new">BULK IMPORT</span>
+          <h3>직원 일괄 등록</h3>
+          <p class="staff-modal-sub">엑셀·구글 시트에서 복사한 명단을 붙여넣으면 계정 생성과 권한 부여가 한 번에 진행됩니다.</p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="bulkStaffModal" aria-label="닫기">×</button>
+      </div>
+
+      <div class="bulk-format-box">
+        <div><strong>입력 형식 (한 줄에 1명 · 탭 또는 쉼표 구분):</strong> <code>이름, 이메일, 소속팀, 권한등급</code></div>
+        <div style="margin-top:3px;color:var(--muted);">
+          소속팀: 매니지먼트 / 크리에이티브 / 마케팅 / A&amp;R / 없음 &nbsp;·&nbsp; 권한등급: 부관리자 / 팀장 / 팀원 / 열람자 (생략 시 팀원)
+        </div>
+      </div>
+
+      <form id="bulkStaffForm">
+        <div class="field">
+          <label for="bulkStaffInput">직원 명단 붙여넣기</label>
+          <textarea id="bulkStaffInput" class="textarea bulk-textarea" placeholder="김철수, cs.kim@mpmg.co.kr, 매니지먼트, 팀원&#10;이영희, yh.lee@mpmg.co.kr, 크리에이티브, 팀장&#10;박민수&#9;ms.park@mpmg.co.kr&#9;마케팅&#9;팀원"></textarea>
+        </div>
+
+        <div class="pw-setup-box" style="margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="bulkInitPassword">신규 계정 공통 초기 비밀번호 (6자 이상)</label>
+            <div class="pw-input-row">
+              <input id="bulkInitPassword" class="input" type="text" value="mpmg0014!" minlength="6" required placeholder="초기 비밀번호 입력" />
+              <button type="button" id="btnToggleBulkPw" class="btn btn-sm">숨김</button>
+            </div>
+            <div class="pw-hint-text">이미 가입된 이메일은 기존 비밀번호를 유지하며 권한·소속 정보만 업데이트됩니다.</div>
+          </div>
+        </div>
+
+        <div id="bulkPreviewWrap" class="bulk-preview-wrap hidden">
+          <div id="bulkPreviewHead" class="bulk-preview-head"></div>
+          <div id="bulkPreviewList" class="bulk-preview-list"></div>
+        </div>
+
+        <div id="bulkProgressWrap" class="bulk-progress-wrap hidden">
+          <div class="bulk-progress-text">
+            <span id="bulkProgressLabel">처리 준비 중...</span>
+            <span id="bulkProgressCount">0 / 0</span>
+          </div>
+          <div class="bar-track" style="margin-top:0;"><div id="bulkProgressBar" class="bar-fill" style="width:0%;"></div></div>
+          <div id="bulkResultLog" class="bulk-result-log"></div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" id="btnBulkClear" class="btn btn-sm">입력 비우기</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="btn btn-sm" data-close="bulkStaffModal">닫기</button>
+            <button type="submit" id="btnRunBulkImport" class="btn btn-primary btn-sm" disabled>일괄 등록 실행</button>
           </div>
         </div>
       </form>
@@ -4671,6 +4840,7 @@
       const user = getEffectiveUser();
       const isAdmin = isAdminRole(user?.role);
       $('btnAddStaff').classList.toggle('hidden', !isAdmin);
+      $('btnBulkAddStaff').classList.toggle('hidden', !isAdmin);
       $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
       $('btnExportJson').classList.toggle('hidden', !user?.canExport);
 
@@ -5426,6 +5596,287 @@
     $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
     $('fabAdd').addEventListener('click', () => openScheduleModal());
     $('btnAddStaff').addEventListener('click', () => openStaffModal());
+
+    function normalizeBulkTeam(raw) {
+      const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!v || v === '없음' || v === '소속없음' || v === 'none' || v === '-' || v === '기타') return 'none';
+      if (v.includes('매니지') || v === 'management' || v === 'mng') return 'management';
+      if (v.includes('크리에이') || v.includes('크리') || v === 'creative' || v.includes('영상') || v.includes('사진')) return 'creative';
+      if (v.includes('마케') || v === 'marketing' || v === 'mkt') return 'marketing';
+      if (v.includes('a&r') || v === 'anr' || v.includes('에이앤알') || v === 'md') return 'anr';
+      return 'none';
+    }
+
+    function normalizeBulkRole(raw, isSuperAdmin) {
+      const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!v || v.includes('팀원') || v === 'member' || v === '직원' || v === '사원' || v === '매니저') return 'member';
+      if (v.includes('총괄') || v === 'admin') return isSuperAdmin ? 'admin' : 'subadmin';
+      if (v.includes('부관리') || v === 'subadmin') return 'subadmin';
+      if (v.includes('팀장') || v.includes('리더') || v === 'lead' || v === 'leader') return 'lead';
+      if (v.includes('열람') || v.includes('뷰어') || v === 'viewer') return 'viewer';
+      return 'member';
+    }
+
+    function parseBulkStaffText(text) {
+      const user = getEffectiveUser();
+      const isSuperAdmin = user?.role === 'admin';
+      const existingByEmail = new Map(
+        state.staffList.map((s) => [s.email.toLowerCase(), s])
+      );
+      const seenEmails = new Set();
+      const lines = String(text || '').split(/
+?
+/);
+      const valid = [];
+      const errors = [];
+
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        const parts = line.includes('	')
+          ? line.split('	').map((p) => p.trim())
+          : line.split(',').map((p) => p.trim());
+
+        // 헤더 행 자동 건너뛰기
+        const firstLow = (parts[0] || '').toLowerCase();
+        const secondLow = (parts[1] || '').toLowerCase();
+        if (
+          idx === 0 &&
+          (firstLow === '이름' || firstLow === '성명' || firstLow === 'name') &&
+          (secondLow.includes('이메일') || secondLow.includes('email') || secondLow.includes('메일'))
+        ) {
+          return;
+        }
+
+        const name = (parts[0] || '').trim();
+        const email = (parts[1] || '').trim().toLowerCase();
+        const team = normalizeBulkTeam(parts[2]);
+        const role = normalizeBulkRole(parts[3], isSuperAdmin);
+
+        if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errors.push({ lineNo: idx + 1, raw: line, reason: '이름 또는 이메일 형식 오류' });
+          return;
+        }
+        if (seenEmails.has(email)) {
+          errors.push({ lineNo: idx + 1, raw: line, reason: '입력 목록 내 중복 이메일' });
+          return;
+        }
+        const existing = existingByEmail.get(email);
+        if (existing?.role === 'admin' && !isSuperAdmin) {
+          errors.push({ lineNo: idx + 1, raw: line, reason: '총괄 관리자 계정은 수정 불가' });
+          return;
+        }
+        seenEmails.add(email);
+        valid.push({
+          name,
+          email,
+          team,
+          role,
+          isUpdate: Boolean(existing),
+          existing,
+        });
+      });
+
+      return { valid, errors };
+    }
+
+    function renderBulkPreview() {
+      const text = $('bulkStaffInput').value;
+      const wrap = $('bulkPreviewWrap');
+      const head = $('bulkPreviewHead');
+      const listEl = $('bulkPreviewList');
+      const runBtn = $('btnRunBulkImport');
+
+      if (!text.trim()) {
+        wrap.classList.add('hidden');
+        runBtn.disabled = true;
+        runBtn.textContent = '일괄 등록 실행';
+        return;
+      }
+
+      const { valid, errors } = parseBulkStaffText(text);
+      const newCount = valid.filter((v) => !v.isUpdate).length;
+      const updCount = valid.filter((v) => v.isUpdate).length;
+
+      wrap.classList.remove('hidden');
+      head.innerHTML = `
+        <span>인식됨 <strong>${valid.length}명</strong> (신규 ${newCount} · 수정 ${updCount})</span>
+        ${errors.length > 0 ? `<span class="badge badge-cancelled">오류 ${errors.length}건</span>` : '<span class="badge badge-confirmed">형식 정상</span>'}
+      `;
+
+      const errRows = errors.map(
+        (er) => `
+          <div class="bulk-preview-row is-error">
+            <span class="bulk-preview-left"><strong>${er.lineNo}행</strong> · ${esc(er.reason)}</span>
+            <span style="font-size:11px;opacity:0.85;">${esc(er.raw.slice(0, 42))}</span>
+          </div>
+        `
+      );
+
+      const validRows = valid.map((v) => {
+        const teamMeta = TEAM_META[v.team];
+        const teamBadge = teamMeta
+          ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>`
+          : '<span class="badge badge-info">소속 없음</span>';
+        return `
+          <div class="bulk-preview-row">
+            <div class="bulk-preview-left">
+              ${teamBadge}
+              <strong>${esc(v.name)}</strong>
+              <span style="color:var(--muted);">${esc(v.email)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="badge badge-artist" style="font-size:10.5px;">${esc(ROLE_LABELS[v.role] || v.role)}</span>
+              <span class="badge ${v.isUpdate ? 'badge-info' : 'badge-confirmed'}" style="font-size:10.5px;">${v.isUpdate ? '업데이트' : '신규'}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      listEl.innerHTML = errRows.concat(validRows).join('') || '<div style="padding:12px;color:var(--muted);font-size:12px;">인식된 직원이 없습니다.</div>';
+      runBtn.disabled = valid.length === 0;
+      runBtn.textContent = valid.length > 0 ? `${valid.length}명 일괄 등록 실행` : '일괄 등록 실행';
+    }
+
+    function openBulkStaffModal() {
+      $('bulkStaffInput').value = '';
+      $('bulkInitPassword').value = 'mpmg0014!';
+      $('bulkInitPassword').type = 'text';
+      $('btnToggleBulkPw').textContent = '숨김';
+      $('bulkPreviewWrap').classList.add('hidden');
+      $('bulkProgressWrap').classList.add('hidden');
+      $('bulkResultLog').innerHTML = '';
+      $('btnRunBulkImport').disabled = true;
+      $('btnRunBulkImport').textContent = '일괄 등록 실행';
+      openModal('bulkStaffModal');
+    }
+
+    $('btnBulkAddStaff').addEventListener('click', openBulkStaffModal);
+    $('bulkStaffInput').addEventListener('input', renderBulkPreview);
+    $('btnBulkClear').addEventListener('click', () => {
+      $('bulkStaffInput').value = '';
+      $('bulkProgressWrap').classList.add('hidden');
+      renderBulkPreview();
+      $('bulkStaffInput').focus();
+    });
+    $('btnToggleBulkPw').addEventListener('click', () => {
+      const inp = $('bulkInitPassword');
+      const isText = inp.type === 'text';
+      inp.type = isText ? 'password' : 'text';
+      $('btnToggleBulkPw').textContent = isText ? '보기' : '숨김';
+    });
+
+    $('bulkStaffForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const initPw = $('bulkInitPassword').value;
+      if (!initPw || initPw.length < 6) {
+        showToast('초기 비밀번호는 6자 이상 입력해 주세요.', 'warn');
+        return;
+      }
+
+      const { valid } = parseBulkStaffText($('bulkStaffInput').value);
+      if (valid.length === 0) return;
+
+      const runBtn = $('btnRunBulkImport');
+      const clearBtn = $('btnBulkClear');
+      const progressWrap = $('bulkProgressWrap');
+      const progressLabel = $('bulkProgressLabel');
+      const progressCount = $('bulkProgressCount');
+      const progressBar = $('bulkProgressBar');
+      const resultLog = $('bulkResultLog');
+
+      runBtn.disabled = true;
+      clearBtn.disabled = true;
+      progressWrap.classList.remove('hidden');
+      resultLog.innerHTML = '';
+      progressBar.style.width = '0%';
+
+      const secAuth = getSecondaryAuth();
+      const memberMap = new Map(state.staffList.map((s) => [s.email.toLowerCase(), { ...s }]));
+      let createdAuthCount = 0;
+      let updatedCount = 0;
+      let failedCount = 0;
+      const logLines = [];
+
+      for (let i = 0; i < valid.length; i++) {
+        const item = valid[i];
+        progressLabel.textContent = `${item.name} (${item.email}) 처리 중...`;
+        progressCount.textContent = `${i + 1} / ${valid.length}`;
+        progressBar.style.width = `${Math.round(((i + 1) / valid.length) * 100)}%`;
+
+        let authStatus = '기존 계정 유지';
+        let authFailed = false;
+
+        if (!item.isUpdate) {
+          try {
+            await createUserWithEmailAndPassword(secAuth, item.email, initPw);
+            authStatus = '계정 생성 완료';
+            createdAuthCount++;
+          } catch (authErr) {
+            const code = authErr?.code || '';
+            if (code === 'auth/email-already-in-use') {
+              authStatus = '기존 계정 연동';
+            } else {
+              authFailed = true;
+              failedCount++;
+              logLines.push(`<div style="color:var(--danger);">실패 · ${esc(item.name)} (${esc(item.email)}): ${esc(code || authErr.message)}</div>`);
+            }
+          }
+          // Firebase Auth 연속 호출 안정화를 위한 미세 간격
+          await new Promise((r) => setTimeout(r, 120));
+        } else {
+          updatedCount++;
+        }
+
+        if (!authFailed) {
+          const preset = ROLE_PRESETS[item.role] || ROLE_PRESETS.member;
+          memberMap.set(item.email, {
+            name: item.name,
+            email: item.email,
+            team: item.team,
+            role: item.role,
+            viewScope: item.role === 'viewer' ? 'own' : 'all',
+            artists: Array.isArray(item.existing?.artists) ? item.existing.artists : [],
+            canCreate: preset.canCreate,
+            canEdit: preset.canEdit,
+            canAssign: preset.canAssign,
+            canAssignAllDepts: preset.canAssignAllDepts,
+            canDelete: preset.canDelete,
+            canStats: preset.canStats,
+            canViewLogs: preset.canViewLogs,
+            canExport: preset.canExport,
+          });
+          logLines.push(`<div>완료 · <strong>${esc(item.name)}</strong> (${esc(ROLE_LABELS[item.role] || item.role)} · ${authStatus})</div>`);
+        }
+        resultLog.innerHTML = logLines.join('');
+        resultLog.scrollTop = resultLog.scrollHeight;
+      }
+
+      try {
+        await signOut(secAuth);
+      } catch (_) {}
+
+      try {
+        const nextList = Array.from(memberMap.values());
+        await setDoc(doc(db, 'app_settings', 'staff'), {
+          members: nextList,
+          updatedAt: serverTimestamp(),
+        });
+        await writeLog(
+          '직원 일괄 등록',
+          `신규 계정 ${createdAuthCount}명 · 권한 반영 ${valid.length - failedCount}명${failedCount ? ` · 실패 ${failedCount}명` : ''}`
+        );
+        progressLabel.textContent = `일괄 등록 완료 (성공 ${valid.length - failedCount}명${failedCount ? ` · 실패 ${failedCount}명` : ''})`;
+        showToast(`${valid.length - failedCount}명 일괄 등록 완료!`);
+      } catch (err) {
+        progressLabel.textContent = `목록 저장 실패: ${err?.message || '오류'}`;
+        showToast('직원 목록 저장 중 오류가 발생했습니다.', 'danger');
+      } finally {
+        clearBtn.disabled = false;
+        runBtn.disabled = false;
+        renderBulkPreview();
+      }
+    });
     $('btnActivityLog').addEventListener('click', () => {
       renderLogs();
       openModal('logModal');
