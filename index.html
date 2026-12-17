@@ -312,6 +312,200 @@
       gap: 6px;
       flex-shrink: 0;
     }
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .date-badge.is-sun { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+    .date-badge.is-sat { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+    .date-badge.is-today { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .date-badge-sm {
+      padding: 2px 7px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 10px 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .toggle-chip:hover { border-color: #cbd5e1; color: var(--text); }
+    .toggle-chip .tc-track {
+      position: relative;
+      width: 26px;
+      height: 15px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: background-color 0.16s ease;
+    }
+    .toggle-chip .tc-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+      transition: transform 0.16s ease;
+    }
+    .toggle-chip.is-on {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .toggle-chip.is-on .tc-track {
+      background: var(--primary);
+    }
+    .toggle-chip.is-on .tc-track::after {
+      transform: translateX(11px);
+    }
+    .toggle-chip.is-on.is-danger-on {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+    .toggle-chip.is-on.is-danger-on .tc-track {
+      background: var(--danger);
+    }
+    .chip-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    .impersonate-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+    .impersonate-chips::-webkit-scrollbar { display: none; }
+    .imp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .imp-chip:hover { border-color: #94a3b8; color: #ffffff; }
+    .imp-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .team-section-group {
+      margin-bottom: 18px;
+    }
+    .team-section-group:last-child {
+      margin-bottom: 0;
+    }
+    .team-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .stat-card.is-me {
+      border-color: #93c5fd;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+    }
+    .me-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .staff-toolbar-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .staff-row-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .staff-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      flex-wrap: wrap;
+    }
+    .staff-row-item:last-child { border-bottom: none; }
+    .staff-row-item:hover { background: #f8fafc; }
+    .staff-row-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 220px;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .staff-row-perms {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      flex: 1.4;
+    }
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -1886,8 +2080,8 @@
 
     <!-- 관리자 전용 권한 미리보기 바 -->
     <div id="impersonateBar" class="impersonate-bar hidden">
-      <span>관리자 시점 전환(권한 테스트):</span>
-      <select id="impersonateSelect"></select>
+      <span style="white-space:nowrap;font-weight:700;">시점 전환</span>
+      <div id="impersonateChips" class="impersonate-chips"></div>
     </div>
 
     <!-- 데스크톱 탭 -->
@@ -1921,11 +2115,12 @@
           </div>
 
           <div class="quick-chips">
-            <button id="chipUnassigned" class="chip warn">미배정</button>
-            <button id="chipConflict" class="chip danger">충돌 일정</button>
-            <button id="chipHideCancelled" class="chip">취소 일정 숨기기</button>
-            <button id="chipHideAttendance" class="chip">근태 숨기기</button>
-            <button id="chipHideInfoOnly" class="chip">참고일정 숨기기</button>
+            <button id="chipUnassigned" class="chip warn">미배정만</button>
+            <button id="chipConflict" class="chip danger">충돌만</button>
+            <span id="chipAdminDivider" class="chip-divider"></span>
+            <button id="chipHideAttendance" class="toggle-chip is-on" title="근태 일정 표시 ON/OFF"><span>근태</span><span class="tc-track"></span></button>
+            <button id="chipHideInfoOnly" class="toggle-chip is-on" title="참고 일정(합주·섭외 등) 표시 ON/OFF"><span>참고일정</span><span class="tc-track"></span></button>
+            <button id="chipHideCancelled" class="toggle-chip is-on is-danger-on" title="다우 취소/삭제 일정 표시 ON/OFF"><span>취소일정</span><span class="tc-track"></span></button>
           </div>
 
           <div id="filtersBox" class="filters-grid hidden">
@@ -1981,8 +2176,16 @@
       <section id="tab-myschedules" class="hidden">
         <div class="panel">
           <div class="toolbar">
-            <strong id="mySchedulesTitle">내 배정 일정</strong>
-            <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div id="mySchedulesTitle" style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;">내 배정 일정</div>
+              <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
+            </div>
+            <div class="month-nav">
+              <button id="btnMyPrevMonth" class="btn nav-arrow" aria-label="이전 달">‹</button>
+              <div id="myMonthLabel" class="month-label"></div>
+              <button id="btnMyNextMonth" class="btn nav-arrow" aria-label="다음 달">›</button>
+              <button id="btnMyThisMonth" class="btn nav-today">이번 달</button>
+            </div>
           </div>
           <div id="mySchedulesList"></div>
         </div>
@@ -1993,9 +2196,10 @@
         <div id="managerDetailPanel" class="panel hidden"></div>
         <div id="managerBalancePanel" class="panel">
           <div class="toolbar">
-            <strong>직원별 배정 현황 (선택 월 기준 · 클릭 시 상세 목록)</strong>
+            <strong>팀별·직원별 배정 현황 (선택 월 · 클릭 시 상세 목록)</strong>
           </div>
-          <div id="managerStatsGrid" class="stat-card-grid"></div>
+          <div id="managerTeamChips" class="quick-chips" style="margin-bottom:14px;"></div>
+          <div id="managerStatsGrid"></div>
         </div>
       </section>
 
@@ -2004,7 +2208,6 @@
         <div class="panel">
           <div class="toolbar">
             <strong>부서·업무별 빠른 배정 (선택 월 · 정보 확인용 제외)</strong>
-            <span id="unassignedCountBadge" class="badge badge-unassigned">0건</span>
           </div>
           <div id="quickAssignSelectorBar" class="qa-selector-bar"></div>
           <div id="quickAssignList"></div>
@@ -2032,7 +2235,11 @@
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
             새 직원을 등록하면 로그인 계정과 권한이 함께 생성됩니다. 직원은 로그인 후 상단 본인 이름 메뉴에서 비밀번호를 변경할 수 있습니다.
           </p>
-          <div id="staffList" class="stat-card-grid"></div>
+          <div class="staff-toolbar-bar">
+            <div id="staffTeamChips" class="quick-chips" style="margin-bottom:0;"></div>
+            <input id="staffSearchInput" class="input" type="search" placeholder="이름·이메일 검색" style="max-width:220px;min-height:34px;font-size:13px;" />
+          </div>
+          <div id="staffList"></div>
         </div>
 
         <div class="panel">
@@ -2582,6 +2789,9 @@
       selectedManagerDetail: '',
       quickAssignDept: '',
       quickAssignTask: '',
+      managerTeamFilter: 'all',
+      staffTeamFilter: 'all',
+      staffSearch: '',
       filters: {
         unassignedOnly: false,
         conflictOnly: false,
@@ -2695,6 +2905,18 @@
 
     function ymKey(y, m) {
       return `${y}-${pad2(m)}`;
+    }
+
+    function dateBadgeHtml(dateStr, small = false) {
+      if (!dateStr) return '';
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
+      const dow = dowIdx >= 0 ? `(${dowNames[dowIdx]})` : '';
+      const [, mm, dd] = dateStr.split('-');
+      const isToday = dateStr === getTodayKstStr();
+      const cls = isToday ? 'is-today' : dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+      return `<span class="date-badge ${small ? 'date-badge-sm' : ''} ${cls}">${Number(mm)}.${pad2(Number(dd))} ${dow}</span>`;
     }
 
     function getTodayKstStr() {
@@ -2879,11 +3101,15 @@
     function getVisibleSchedules() {
       const user = getEffectiveUser();
       if (!user) return [];
+      const canSeeCancelled = isAdminRole(user.role);
+      const base = canSeeCancelled
+        ? state.schedules
+        : state.schedules.filter((s) => s.status !== 'cancelled' && !s.daouDeleted);
       const scope = user.viewScope || (user.role === 'viewer' ? 'own' : 'all');
       if (scope === 'own') {
-        return state.schedules.filter((s) => (s.managers || []).includes(user.name));
+        return base.filter((s) => (s.managers || []).includes(user.name));
       }
-      return state.schedules;
+      return base;
     }
 
     async function writeLog(action, detail) {
@@ -3016,16 +3242,19 @@
     function updateImpersonateOptions() {
       const real = getRealStaffProfile();
       if (!real || !isAdminRole(real.role)) return;
-      const sel = $('impersonateSelect');
-      const opts = ['<option value="">본인 계정(관리자)</option>'].concat(
+      const box = $('impersonateChips');
+      if (!box) return;
+      const chips = [
+        `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인(관리자)</button>`,
+      ].concat(
         state.staffList
           .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
           .map(
             (s) =>
-              `<option value="${esc(s.email)}" ${state.impersonateEmail === s.email ? 'selected' : ''}>${esc(s.name)} (${esc(s.role)}) 시점으로 보기</option>`
+              `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${esc(s.name)} (${esc(ROLE_LABELS[s.role] || s.role)})</button>`
           )
       );
-      sel.innerHTML = opts.join('');
+      box.innerHTML = chips.join('');
     }
 
     function renderAppShell() {
@@ -3158,11 +3387,20 @@
         ? baseFiltered.filter((s) => s.date < state.listBaseDate)
         : [];
 
+      const curUser = getEffectiveUser();
+      const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+      const canSeeCancelledChip = isAdminRole(curUser?.role);
+
+      $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
+      $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
+      $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips);
+      $('chipHideCancelled').classList.toggle('hidden', !canSeeCancelledChip);
+
       $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
       $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
-      $('chipHideCancelled').classList.toggle('active', state.filters.hideCancelled);
-      $('chipHideAttendance').classList.toggle('active', state.filters.hideAttendance);
-      $('chipHideInfoOnly').classList.toggle('active', state.filters.hideInfoOnly);
+      $('chipHideCancelled').classList.toggle('is-on', !state.filters.hideCancelled);
+      $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
+      $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
 
       $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
       $('btnViewCal').classList.toggle('btn-primary', state.viewMode === 'calendar');
@@ -3266,7 +3504,7 @@
             <tr class="date-divider-row" data-row-date="${esc(dateStr)}">
               <td colspan="3">
                 <div class="date-divider-inner">
-                  <span style="${dowColor}">${Number(mStr)}월 ${Number(dStr)}일 ${dow}</span>
+                  ${dateBadgeHtml(dateStr)}
                   ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
                   <span class="date-count-text">${group.length}건</span>
                 </div>
@@ -3305,7 +3543,7 @@
       for (const [dateStr, group] of grouped.entries()) {
         const d = new Date(`${dateStr}T00:00:00+09:00`);
         const dow = isNaN(d.getTime()) ? '' : ` (${dowNames[d.getDay()]})`;
-        parts.push(`<div class="date-group-header" data-row-date="${esc(dateStr)}">${esc(dateStr)}${dow} · ${group.length}건</div>`);
+        parts.push(`<div class="date-group-header" data-row-date="${esc(dateStr)}" style="display:flex;align-items:center;gap:8px;">${dateBadgeHtml(dateStr)}<span class="date-count-text">${group.length}건</span></div>`);
         for (const s of group) {
           const displayTitle = getDisplayTitle(s);
           const theme = getArtistTheme(s);
@@ -3357,7 +3595,7 @@
             : '미배정';
         return `
           <button type="button" class="past-schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
-            <span class="past-date">${Number(mm)}.${pad2(Number(dd))} ${dow}</span>
+            ${dateBadgeHtml(s.date, true)}
             <span class="past-title">${esc(getDisplayTitle(s))}</span>
             <span class="past-mgr">${esc(mgrText)}</span>
           </button>
@@ -3472,7 +3710,7 @@
       const selectedItems = byDate.get(state.selectedDate) || [];
       const agendaHtml = [
         `<div class="toolbar" style="margin-bottom:8px;">
-          <strong>${esc(state.selectedDate)} 일정 (${selectedItems.length}건)</strong>
+          <div style="display:flex;align-items:center;gap:8px;">${dateBadgeHtml(state.selectedDate)}<strong>일정 (${selectedItems.length}건)</strong></div>
           ${user?.canCreate ? `<button type="button" class="btn btn-primary btn-sm" data-add-on-date="${esc(state.selectedDate)}">+ 이 날짜에 등록</button>` : ''}
         </div>`,
       ];
@@ -3513,12 +3751,18 @@
       const user = getEffectiveUser();
       if (!user) return;
       const ym = ymKey(state.year, state.month);
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
-      const mine = state.schedules
+      $('myMonthLabel').textContent = `${state.year}년 ${state.month}월`;
+
+      const teamInfo = TEAM_META[user.team] || null;
+      const teamBadgeHtml = teamInfo
+        ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>`
+        : '';
+      $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
+
+      const mine = getVisibleSchedules()
         .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && (s.managers || []).includes(user.name))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
-      $('mySchedulesTitle').textContent = `${user.name} 배정 일정 (${state.year}년 ${state.month}월)`;
       $('mySchedulesCountBadge').textContent = `${mine.length}건`;
 
       if (mine.length === 0) {
@@ -3527,14 +3771,12 @@
       }
 
       $('mySchedulesList').innerHTML = `<div class="inline-detail-list">${mine.map((s) => {
-        const d = new Date(`${s.date}T00:00:00+09:00`);
-        const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
-        const [, mm, dd] = s.date.split('-');
         const theme = getArtistTheme(s);
         return `
           <button type="button" class="inline-detail-row" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
             <div class="inline-detail-left">
-              <span class="inline-detail-date">${Number(mm)}.${pad2(Number(dd))} ${dow} · ${esc(timeLabel(s))}</span>
+              ${dateBadgeHtml(s.date, true)}
+              <span class="inline-detail-date">${esc(timeLabel(s))}</span>
               <span class="inline-detail-title">${esc(getDisplayTitle(s))}</span>
             </div>
             <div>${managerCellHtml(s)}</div>
@@ -3544,16 +3786,19 @@
     }
 
     function renderManagersTab() {
+      const curUser = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
       const totalAssignments = visible.reduce((acc, s) => acc + (s.managers || []).length, 0) || 1;
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
 
       const staffEntries = state.staffList.filter((s) => s.name);
       const detailPanel = $('managerDetailPanel');
 
       if (state.selectedManagerDetail) {
         const targetName = state.selectedManagerDetail;
+        const targetStaff = staffEntries.find((st) => st.name === targetName);
+        const tTeam = targetStaff ? TEAM_META[targetStaff.team] : null;
+        const tTeamHtml = tTeam ? `<span class="uc-team ${tTeam.cls}">${esc(tTeam.label)}</span>` : '';
         const mine = visible
           .filter((s) => (s.managers || []).includes(targetName))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
@@ -3561,14 +3806,12 @@
         const rowsHtml = mine.length === 0
           ? '<div style="color:var(--muted);font-size:13px;padding:12px 0;">선택 월에 배정된 일정이 없습니다.</div>'
           : `<div class="inline-detail-list">${mine.map((s) => {
-              const d = new Date(`${s.date}T00:00:00+09:00`);
-              const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
-              const [, mm, dd] = s.date.split('-');
               const theme = getArtistTheme(s);
               return `
                 <button type="button" class="inline-detail-row" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
                   <div class="inline-detail-left">
-                    <span class="inline-detail-date">${Number(mm)}.${pad2(Number(dd))} ${dow} · ${esc(timeLabel(s))}</span>
+                    ${dateBadgeHtml(s.date, true)}
+                    <span class="inline-detail-date">${esc(timeLabel(s))}</span>
                     <span class="inline-detail-title">${esc(getDisplayTitle(s))}</span>
                   </div>
                   <div>${managerCellHtml(s)}</div>
@@ -3579,8 +3822,9 @@
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
           <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <strong>${esc(targetName)} 배정 스케줄 (${state.year}년 ${state.month}월)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${tTeamHtml}
+              <strong>${esc(targetName)} 님 배정 스케줄 (${state.year}년 ${state.month}월)</strong>
               <span class="badge badge-artist">${mine.length}건</span>
             </div>
             <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
@@ -3592,40 +3836,84 @@
         detailPanel.innerHTML = '';
       }
 
-      const cards = staffEntries.map((st) => {
-        const name = st.name;
-        const mine = visible.filter((s) => (s.managers || []).includes(name));
-        const uniqueDates = new Set(mine.map((s) => s.date));
-        const weekendDates = new Set(
-          mine
-            .map((s) => s.date)
-            .filter((ds) => {
-              const day = new Date(`${ds}T00:00:00+09:00`).getDay();
-              return day === 0 || day === 6;
-            })
-        );
-        const pct = Math.round((mine.length / totalAssignments) * 100);
-        const teamLabel = TEAM_META[st.team]?.label || '';
-        const isSelected = state.selectedManagerDetail === name;
-        return `
-          <button type="button" class="stat-card ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;" data-select-manager="${esc(name)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <strong>${esc(name)}</strong>
-                ${teamLabel ? `<span class="badge badge-info" style="font-size:10.5px;">${esc(teamLabel)}</span>` : ''}
+      const teamOrder = [
+        { key: 'all', label: '전체 팀' },
+        { key: 'management', label: '매니지먼트' },
+        { key: 'creative', label: '크리에이티브' },
+        { key: 'marketing', label: '마케팅' },
+        { key: 'anr', label: 'A&R' },
+        { key: 'none', label: '소속 없음' },
+      ];
+
+      $('managerTeamChips').innerHTML = teamOrder.map((t) => {
+        const count = t.key === 'all'
+          ? staffEntries.length
+          : staffEntries.filter((st) => (st.team || 'none') === t.key).length;
+        if (t.key !== 'all' && count === 0) return '';
+        return `<button type="button" class="chip ${state.managerTeamFilter === t.key ? 'active' : ''}" data-mgr-team-filter="${t.key}">${esc(t.label)} (${count})</button>`;
+      }).join('');
+
+      const groupsToRender = state.managerTeamFilter === 'all'
+        ? teamOrder.filter((t) => t.key !== 'all')
+        : teamOrder.filter((t) => t.key === state.managerTeamFilter);
+
+      const sectionsHtml = groupsToRender.map((grp) => {
+        const members = staffEntries
+          .filter((st) => (st.team || 'none') === grp.key)
+          .sort((a, b) => {
+            const aIsMe = curUser && a.email.toLowerCase() === curUser.email.toLowerCase() ? 0 : 1;
+            const bIsMe = curUser && b.email.toLowerCase() === curUser.email.toLowerCase() ? 0 : 1;
+            if (aIsMe !== bIsMe) return aIsMe - bIsMe;
+            return a.name.localeCompare(b.name, 'ko');
+          });
+        if (members.length === 0) return '';
+
+        const teamMeta = TEAM_META[grp.key];
+        const cards = members.map((st) => {
+          const name = st.name;
+          const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
+          const mine = visible.filter((s) => (s.managers || []).includes(name));
+          const uniqueDates = new Set(mine.map((s) => s.date));
+          const weekendDates = new Set(
+            mine
+              .map((s) => s.date)
+              .filter((ds) => {
+                const day = new Date(`${ds}T00:00:00+09:00`).getDay();
+                return day === 0 || day === 6;
+              })
+          );
+          const pct = Math.round((mine.length / totalAssignments) * 100);
+          const isSelected = state.selectedManagerDetail === name;
+          return `
+            <button type="button" class="stat-card ${isMe ? 'is-me' : ''} ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;" data-select-manager="${esc(name)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong>${esc(name)}</strong>
+                  ${isMe ? '<span class="me-badge">나</span>' : ''}
+                </div>
+                <span class="badge badge-artist">배정 ${mine.length}건</span>
               </div>
-              <span class="badge badge-artist">배정 ${mine.length}건</span>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
+                실근무 <strong>${uniqueDates.size}일</strong> · 주말 <strong>${weekendDates.size}일</strong> · 비중 <strong>${pct}%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="team-section-group">
+            <div class="team-section-head">
+              ${teamMeta ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>` : `<span class="badge badge-info">${esc(grp.label)}</span>`}
+              <span style="font-size:12px;font-weight:700;color:var(--muted);">${members.length}명</span>
             </div>
-            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
-              실근무 <strong>${uniqueDates.size}일</strong> · 주말 <strong>${weekendDates.size}일</strong> · 비중 <strong>${pct}%</strong>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
-          </button>
+            <div class="stat-card-grid">${cards}</div>
+          </div>
         `;
-      });
+      }).filter(Boolean).join('');
 
       $('managerStatsGrid').innerHTML =
-        cards.length > 0 ? cards.join('') : '<div style="color:var(--muted);">등록된 직원이 없습니다.</div>';
+        sectionsHtml || '<div style="color:var(--muted);padding:16px 0;">등록된 직원이 없습니다.</div>';
     }
 
     function renderQuickAssignTab() {
@@ -3679,8 +3967,6 @@
         return true;
       });
 
-      $('unassignedCountBadge').textContent = `${activeDept.label}·${activeTask.label} 미배정 ${unassignedForTask.length}건`;
-
       if (unassignedForTask.length === 0) {
         $('quickAssignList').innerHTML = `<div style="color:var(--muted);font-size:13px;">선택 월에 <strong>${esc(activeDept.label)} · ${esc(activeTask.label)}</strong> 미배정 일정이 없습니다.</div>`;
         return;
@@ -3694,7 +3980,7 @@
           return `
             <div class="quick-assign-item" style="--accent:${theme.accent};--row-bg:${theme.bg};">
               <div class="quick-assign-info">
-                <span class="quick-assign-date">${esc(s.date)}</span>
+                ${dateBadgeHtml(s.date, true)}
                 <span class="quick-assign-title">${esc(getDisplayTitle(s))}</span>
               </div>
               <div class="qa-actions-right">
@@ -3743,7 +4029,8 @@
               return `
                 <button type="button" class="inline-detail-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
                   <div class="inline-detail-left">
-                    <span class="inline-detail-date">${Number(mm)}.${pad2(Number(dd))} ${dow} · ${esc(timeLabel(s))}</span>
+                    ${dateBadgeHtml(s.date, true)}
+                    <span class="inline-detail-date">${esc(timeLabel(s))}</span>
                     <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}</span>
                   </div>
                   <div>${managerCellHtml(s)}</div>
@@ -3822,7 +4109,41 @@
       $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
       $('btnExportJson').classList.toggle('hidden', !user?.canExport);
 
-      $('staffList').innerHTML = state.staffList
+      const teamOrder = [
+        { key: 'all', label: '전체' },
+        { key: 'management', label: '매니지먼트' },
+        { key: 'creative', label: '크리에이티브' },
+        { key: 'marketing', label: '마케팅' },
+        { key: 'anr', label: 'A&R' },
+        { key: 'none', label: '소속 없음' },
+      ];
+
+      $('staffTeamChips').innerHTML = teamOrder.map((t) => {
+        const count = t.key === 'all'
+          ? state.staffList.length
+          : state.staffList.filter((s) => (s.team || 'none') === t.key).length;
+        if (t.key !== 'all' && count === 0) return '';
+        return `<button type="button" class="chip ${state.staffTeamFilter === t.key ? 'active' : ''}" data-staff-team-filter="${t.key}">${esc(t.label)} (${count})</button>`;
+      }).join('');
+
+      const q = (state.staffSearch || '').toLowerCase();
+      const filteredStaff = state.staffList
+        .filter((s) => {
+          if (state.staffTeamFilter !== 'all' && (s.team || 'none') !== state.staffTeamFilter) return false;
+          if (q) {
+            const hay = `${s.name} ${s.email} ${ROLE_LABELS[s.role] || s.role}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+      if (filteredStaff.length === 0) {
+        $('staffList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">조건에 맞는 직원이 없습니다.</div>';
+        return;
+      }
+
+      $('staffList').innerHTML = `<div class="staff-row-list">${filteredStaff
         .map((s) => {
           const teamInfo = TEAM_META[s.team];
           const teamLabel = teamInfo?.label || '소속 없음';
@@ -3846,23 +4167,19 @@
               : `<span class="staff-perm-tag">${s.role === 'viewer' ? '본인 배정 열람만' : '기본 열람'}</span>`;
 
           return `
-            <div class="stat-card">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div style="min-width:0;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <strong style="font-size:15px;">${esc(s.name)}</strong>
-                    <span class="badge ${teamInfo ? '' : 'badge-info'}" style="${teamInfo ? 'background:#f1f5f9;color:#334155;' : ''}">${esc(teamLabel)}</span>
-                  </div>
-                  <div style="font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;">${esc(s.email)}</div>
-                </div>
-                <span class="badge badge-artist">${esc(roleLabel)}</span>
+            <div class="staff-row-item">
+              <div class="staff-row-main">
+                ${teamInfo ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>` : `<span class="badge badge-info">${esc(teamLabel)}</span>`}
+                <strong style="font-size:14px;">${esc(s.name)}</strong>
+                <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
+                <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
               </div>
-              <div class="staff-perm-tags">${permHtml}</div>
-              ${canEditThis ? `<div style="margin-top:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button></div>` : ''}
+              <div class="staff-row-perms">${permHtml}</div>
+              ${canEditThis ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
             </div>
           `;
         })
-        .join('');
+        .join('')}</div>`;
     }
 
     function renderLogs() {
@@ -4381,10 +4698,20 @@
 
     $('btnLogout').addEventListener('click', () => signOut(auth));
 
-    $('impersonateSelect').addEventListener('change', (e) => {
-      state.impersonateEmail = e.target.value;
-      renderAppShell();
-      renderActiveTab();
+    $('btnMyPrevMonth').addEventListener('click', () => handleMonthChange(-1));
+    $('btnMyNextMonth').addEventListener('click', () => handleMonthChange(1));
+    $('btnMyThisMonth').addEventListener('click', () => {
+      const todayStr = getTodayKstStr();
+      const [y, m] = todayStr.split('-').map(Number);
+      state.year = y;
+      state.month = m;
+      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      else renderMySchedulesTab();
+    });
+
+    $('staffSearchInput').addEventListener('input', (e) => {
+      state.staffSearch = e.target.value.trim();
+      renderSettingsTab();
     });
 
     function pushNavHistory() {
@@ -4945,6 +5272,29 @@
       if (qaTaskBtn) {
         state.quickAssignTask = qaTaskBtn.dataset.qaTask;
         renderQuickAssignTab();
+        return;
+      }
+
+      const impChip = e.target.closest('[data-impersonate]');
+      if (impChip) {
+        state.impersonateEmail = impChip.dataset.impersonate;
+        updateImpersonateOptions();
+        renderAppShell();
+        renderActiveTab();
+        return;
+      }
+
+      const mgrTeamBtn = e.target.closest('[data-mgr-team-filter]');
+      if (mgrTeamBtn) {
+        state.managerTeamFilter = mgrTeamBtn.dataset.mgrTeamFilter;
+        renderManagersTab();
+        return;
+      }
+
+      const staffTeamBtn = e.target.closest('[data-staff-team-filter]');
+      if (staffTeamBtn) {
+        state.staffTeamFilter = staffTeamBtn.dataset.staffTeamFilter;
+        renderSettingsTab();
         return;
       }
 
