@@ -26,6 +26,11 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -34,6 +39,7 @@
       font-size: 14px;
       line-height: 1.5;
       overflow-x: hidden;
+      overscroll-behavior-y: none;
     }
 
     button, input, select, textarea {
@@ -141,16 +147,31 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      border-radius: 8px;
+      transition: opacity 0.14s;
+    }
+    .brand:hover { opacity: 0.78; }
     .brand-sub {
       font-size: 12.5px;
       font-weight: 700;
@@ -1820,7 +1841,7 @@
   <!-- 메인 앱 화면 -->
   <div id="appScreen" class="hidden">
     <header class="topbar">
-      <div class="brand">
+      <div id="brandScrollTop" class="brand" title="클릭하면 맨 위로 이동">
         <span class="sync-dot" title="Firebase 실시간 연결됨"></span>
         <span>MPMG MUSIC</span><span class="brand-sub">스케줄</span>
       </div>
@@ -1841,9 +1862,10 @@
     <!-- 데스크톱 탭 -->
     <nav class="desktop-tabs" id="desktopTabs">
       <button class="tab-btn active" data-tab="schedules">스케줄 분배표</button>
+      <button class="tab-btn" data-tab="myschedules">내 배정 일정</button>
       <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
       <button class="tab-btn" data-tab="quickassign">빠른 배정</button>
-      <button class="tab-btn" data-tab="artists">요약</button>
+      <button class="tab-btn" data-tab="artists">아티스트 요약</button>
       <button class="tab-btn" data-tab="settings">인원·권한 관리</button>
     </nav>
 
@@ -1924,6 +1946,17 @@
         </div>
       </section>
 
+      <!-- 탭 1-2: 팀원용 내 배정 일정 -->
+      <section id="tab-myschedules" class="hidden">
+        <div class="panel">
+          <div class="toolbar">
+            <strong id="mySchedulesTitle">내 배정 일정</strong>
+            <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
+          </div>
+          <div id="mySchedulesList"></div>
+        </div>
+      </section>
+
       <!-- 탭 2: 담당자 배정 현황 (직원별 배정 목록) -->
       <section id="tab-managers" class="hidden">
         <div id="managerDetailPanel" class="panel hidden"></div>
@@ -1988,9 +2021,10 @@
     <nav class="mobile-nav">
       <div class="mobile-nav-inner" id="mobileTabs">
         <button class="m-tab active" data-tab="schedules">스케줄</button>
+        <button class="m-tab" data-tab="myschedules">내 일정</button>
         <button class="m-tab" data-tab="managers">배정 현황</button>
         <button class="m-tab" data-tab="quickassign">빠른 배정</button>
-        <button class="m-tab" data-tab="artists">요약</button>
+        <button class="m-tab" data-tab="artists">아티스트</button>
         <button class="m-tab" data-tab="settings">관리</button>
       </div>
     </nav>
@@ -2432,7 +2466,7 @@
       admin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·활동 로그·내보내기·직원 권한 관리가 가능합니다.',
       subadmin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·활동 로그·내보내기·직원 권한 관리가 가능합니다.',
       lead: '전체 일정 조회 및 일정 등록·수정·삭제, 소속 팀 배정, 통계 열람이 가능합니다. (활동 로그·내보내기 제외)',
-      member: '전체 일정 조회 및 일정 등록·수정·삭제가 가능합니다. (배정·통계·활동 로그·내보내기 제외)',
+      member: '전체 일정 조회, 내 배정 일정, 아티스트 요약 열람 및 일정 등록·수정·삭제가 가능합니다.',
       viewer: '전체 목록 대신 본인에게 배정된 일정만 필터링되어 열람할 수 있습니다.',
     };
 
@@ -2481,7 +2515,7 @@
         canAssign: false,
         canAssignAllDepts: false,
         canDelete: true,
-        canStats: false,
+        canStats: true,
         canViewLogs: false,
         canExport: false,
       },
@@ -2981,11 +3015,13 @@
       $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
       $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
 
+      const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
       const tabAllowed = {
         schedules: true,
-        managers: Boolean(user.canStats || user.canAssign),
+        myschedules: user.role === 'member',
+        managers: isManagementRole,
         quickassign: Boolean(user.canAssign),
-        artists: Boolean(user.canStats),
+        artists: user.role !== 'viewer' || Boolean(user.canStats),
         settings: isAdminRole(user.role) || Boolean(user.canExport),
       };
 
@@ -2997,7 +3033,7 @@
         btn.classList.toggle('active', state.activeTab === tab);
       });
 
-      ['schedules', 'managers', 'quickassign', 'artists', 'settings'].forEach((t) => {
+      ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'settings'].forEach((t) => {
         $(`tab-${t}`).classList.toggle('hidden', state.activeTab !== t);
       });
     }
@@ -3007,6 +3043,8 @@
       if (state.activeTab === 'schedules') {
         populateFilterOptions();
         renderSchedulesTab();
+      } else if (state.activeTab === 'myschedules') {
+        renderMySchedulesTab();
       } else if (state.activeTab === 'managers') {
         renderManagersTab();
       } else if (state.activeTab === 'quickassign') {
@@ -3440,6 +3478,40 @@
       $('calendarAgenda').innerHTML = agendaHtml.join('');
     }
 
+    function renderMySchedulesTab() {
+      const user = getEffectiveUser();
+      if (!user) return;
+      const ym = ymKey(state.year, state.month);
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const mine = state.schedules
+        .filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && (s.managers || []).includes(user.name))
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+      $('mySchedulesTitle').textContent = `${user.name} 배정 일정 (${state.year}년 ${state.month}월)`;
+      $('mySchedulesCountBadge').textContent = `${mine.length}건`;
+
+      if (mine.length === 0) {
+        $('mySchedulesList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">선택 월에 배정된 일정이 없습니다.</div>';
+        return;
+      }
+
+      $('mySchedulesList').innerHTML = `<div class="inline-detail-list">${mine.map((s) => {
+        const d = new Date(`${s.date}T00:00:00+09:00`);
+        const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
+        const [, mm, dd] = s.date.split('-');
+        const theme = getArtistTheme(s);
+        return `
+          <button type="button" class="inline-detail-row" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+            <div class="inline-detail-left">
+              <span class="inline-detail-date">${Number(mm)}.${pad2(Number(dd))} ${dow} · ${esc(timeLabel(s))}</span>
+              <span class="inline-detail-title">${esc(getDisplayTitle(s))}</span>
+            </div>
+            <div>${managerCellHtml(s)}</div>
+          </button>
+        `;
+      }).join('')}</div>`;
+    }
+
     function renderManagersTab() {
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
@@ -3686,14 +3758,13 @@
 
         const metricsHtml = infoOnly
           ? `
-            <span class="artist-metric-pill">활동 ${days}일</span>
-            <span class="artist-metric-pill">참고용 (배정 불필요)</span>
+            <span class="artist-metric-pill">참고 일정 ${active.length}건</span>
             ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
           `
           : `
-            <span class="artist-metric-pill">활동 ${days}일</span>
-            <span class="artist-metric-pill is-ok">배정 ${assigned}건</span>
-            <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}건</span>
+            <span class="artist-metric-pill">스케줄 ${assignable.length}건</span>
+            <span class="artist-metric-pill is-ok">배정 ${assigned}</span>
+            <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}</span>
             ${infoCount > 0 ? `<span class="artist-metric-pill">참고 ${infoCount}건</span>` : ''}
             ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
           `;
@@ -3786,10 +3857,15 @@
     }
 
     function switchTab(nextTab, pushHistory = true) {
-      if (!nextTab || state.activeTab === nextTab) return;
+      if (!nextTab) return;
+      if (state.activeTab === nextTab) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       state.activeTab = nextTab;
       renderAppShell();
       renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'instant' });
       if (pushHistory) {
         history.pushState({ tab: nextTab }, '');
       }
@@ -4192,6 +4268,9 @@
     }
 
     $('currentUserChip').addEventListener('click', openMyAccountModal);
+    $('brandScrollTop').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 
     $('passwordChangeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
