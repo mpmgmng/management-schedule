@@ -312,6 +312,106 @@
       gap: 6px;
       flex-shrink: 0;
     }
+    .month-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .grouped-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .grouped-date-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .grouped-date-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .grouped-date-items {
+      display: flex;
+      flex-direction: column;
+    }
+    .grouped-item-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      border-left: 4px solid var(--accent, var(--primary));
+      background: var(--row-bg, #ffffff);
+      text-align: left;
+      cursor: pointer;
+      transition: filter 0.12s;
+    }
+    .grouped-item-row:last-child {
+      border-bottom: none;
+    }
+    .grouped-item-row:hover {
+      filter: brightness(0.98);
+    }
+    .grouped-item-row.is-cancelled .inline-detail-title {
+      text-decoration: line-through;
+      color: var(--danger);
+    }
+    .mgr-cond-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .cond-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .cond-pill.is-weekend {
+      background: #fffbeb;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+    .cond-pill.is-high {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .cond-pill.is-ok {
+      background: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+    .bottom-team-filter-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
     .date-badge {
       display: inline-flex;
       align-items: center;
@@ -2196,10 +2296,15 @@
         <div id="managerDetailPanel" class="panel hidden"></div>
         <div id="managerBalancePanel" class="panel">
           <div class="toolbar">
-            <strong>팀별·직원별 배정 현황 (선택 월 · 클릭 시 상세 목록)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>팀별·직원별 배정 현황</strong>
+              <span id="mgrMonthBadge" class="month-badge"></span>
+            </div>
           </div>
-          <div id="managerTeamChips" class="quick-chips" style="margin-bottom:14px;"></div>
           <div id="managerStatsGrid"></div>
+          <div class="bottom-team-filter-bar">
+            <div id="managerTeamChips" class="quick-chips" style="margin-bottom:0;"></div>
+          </div>
         </div>
       </section>
 
@@ -2207,7 +2312,10 @@
       <section id="tab-quickassign" class="hidden">
         <div class="panel">
           <div class="toolbar">
-            <strong>부서·업무별 빠른 배정 (선택 월 · 정보 확인용 제외)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>부서·업무별 빠른 배정</strong>
+              <span id="qaMonthBadge" class="month-badge"></span>
+            </div>
           </div>
           <div id="quickAssignSelectorBar" class="qa-selector-bar"></div>
           <div id="quickAssignList"></div>
@@ -2219,7 +2327,10 @@
         <div id="artistDetailPanel" class="panel hidden"></div>
         <div class="panel">
           <div class="toolbar">
-            <strong>아티스트·구분별 활동 요약 (선택 월 · 클릭 시 상단에 스케줄 표시)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>아티스트·구분별 활동 요약</strong>
+              <span id="artistMonthBadge" class="month-badge"></span>
+            </div>
           </div>
           <div id="artistStatsGrid" class="stat-card-grid"></div>
         </div>
@@ -2917,6 +3028,49 @@
       const isToday = dateStr === getTodayKstStr();
       const cls = isToday ? 'is-today' : dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
       return `<span class="date-badge ${small ? 'date-badge-sm' : ''} ${cls}">${Number(mm)}.${pad2(Number(dd))} ${dow}</span>`;
+    }
+
+    function monthBadgeHtml(year, month) {
+      return `<span class="month-badge">${year}년 ${month}월</span>`;
+    }
+
+    function renderGroupedDetailList(items) {
+      if (!items || items.length === 0) {
+        return '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">선택 월에 등록된 일정이 없습니다.</div>';
+      }
+      const grouped = new Map();
+      for (const s of items) {
+        if (!grouped.has(s.date)) grouped.set(s.date, []);
+        grouped.get(s.date).push(s);
+      }
+      const blocks = [];
+      for (const [dateStr, group] of grouped.entries()) {
+        const isToday = dateStr === getTodayKstStr();
+        const itemRows = group.map((s) => {
+          const theme = getArtistTheme(s);
+          return `
+            <button type="button" class="grouped-item-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+              <div class="inline-detail-left">
+                <span class="inline-detail-date">${esc(timeLabel(s))}</span>
+                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}</span>
+              </div>
+              <div>${managerCellHtml(s)}</div>
+            </button>
+          `;
+        }).join('');
+
+        blocks.push(`
+          <div class="grouped-date-block">
+            <div class="grouped-date-head">
+              ${dateBadgeHtml(dateStr, true)}
+              ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+              <span class="date-count-text">${group.length}건</span>
+            </div>
+            <div class="grouped-date-items">${itemRows}</div>
+          </div>
+        `);
+      }
+      return `<div class="grouped-detail-list">${blocks.join('')}</div>`;
     }
 
     function getTodayKstStr() {
@@ -3764,32 +3918,16 @@
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       $('mySchedulesCountBadge').textContent = `${mine.length}건`;
-
-      if (mine.length === 0) {
-        $('mySchedulesList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">선택 월에 배정된 일정이 없습니다.</div>';
-        return;
-      }
-
-      $('mySchedulesList').innerHTML = `<div class="inline-detail-list">${mine.map((s) => {
-        const theme = getArtistTheme(s);
-        return `
-          <button type="button" class="inline-detail-row" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-            <div class="inline-detail-left">
-              ${dateBadgeHtml(s.date, true)}
-              <span class="inline-detail-date">${esc(timeLabel(s))}</span>
-              <span class="inline-detail-title">${esc(getDisplayTitle(s))}</span>
-            </div>
-            <div>${managerCellHtml(s)}</div>
-          </button>
-        `;
-      }).join('')}</div>`;
+      $('mySchedulesList').innerHTML = renderGroupedDetailList(mine);
     }
 
     function renderManagersTab() {
       const curUser = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
-      const totalAssignments = visible.reduce((acc, s) => acc + (s.managers || []).length, 0) || 1;
+
+      const mgrBadge = $('mgrMonthBadge');
+      if (mgrBadge) mgrBadge.textContent = `${state.year}년 ${state.month}월`;
 
       const staffEntries = state.staffList.filter((s) => s.name);
       const detailPanel = $('managerDetailPanel');
@@ -3803,33 +3941,18 @@
           .filter((s) => (s.managers || []).includes(targetName))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
-        const rowsHtml = mine.length === 0
-          ? '<div style="color:var(--muted);font-size:13px;padding:12px 0;">선택 월에 배정된 일정이 없습니다.</div>'
-          : `<div class="inline-detail-list">${mine.map((s) => {
-              const theme = getArtistTheme(s);
-              return `
-                <button type="button" class="inline-detail-row" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-                  <div class="inline-detail-left">
-                    ${dateBadgeHtml(s.date, true)}
-                    <span class="inline-detail-date">${esc(timeLabel(s))}</span>
-                    <span class="inline-detail-title">${esc(getDisplayTitle(s))}</span>
-                  </div>
-                  <div>${managerCellHtml(s)}</div>
-                </button>
-              `;
-            }).join('')}</div>`;
-
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
           <div class="toolbar">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               ${tTeamHtml}
-              <strong>${esc(targetName)} 님 배정 스케줄 (${state.year}년 ${state.month}월)</strong>
+              <strong>${esc(targetName)} 님 배정 스케줄</strong>
+              ${monthBadgeHtml(state.year, state.month)}
               <span class="badge badge-artist">${mine.length}건</span>
             </div>
             <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
           </div>
-          ${rowsHtml}
+          ${renderGroupedDetailList(mine)}
         `;
       } else {
         detailPanel.classList.add('hidden');
@@ -3873,7 +3996,6 @@
           const name = st.name;
           const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
           const mine = visible.filter((s) => (s.managers || []).includes(name));
-          const uniqueDates = new Set(mine.map((s) => s.date));
           const weekendDates = new Set(
             mine
               .map((s) => s.date)
@@ -3882,7 +4004,21 @@
                 return day === 0 || day === 6;
               })
           );
-          const pct = Math.round((mine.length / totalAssignments) * 100);
+          const weekendCount = weekendDates.size;
+          const weekdayJobs = mine.filter((s) => {
+            const day = new Date(`${s.date}T00:00:00+09:00`).getDay();
+            return day !== 0 && day !== 6;
+          }).length;
+
+          let condBadge = '';
+          if (weekendCount >= 3 || mine.length >= 15) {
+            condBadge = '<span class="cond-pill is-high">컨디션 주의</span>';
+          } else if (weekendCount > 0) {
+            condBadge = `<span class="cond-pill is-weekend">대체휴무 ${weekendCount}일</span>`;
+          } else if (mine.length > 0) {
+            condBadge = '<span class="cond-pill is-ok">여유</span>';
+          }
+
           const isSelected = state.selectedManagerDetail === name;
           return `
             <button type="button" class="stat-card ${isMe ? 'is-me' : ''} ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;" data-select-manager="${esc(name)}">
@@ -3891,12 +4027,13 @@
                   <strong>${esc(name)}</strong>
                   ${isMe ? '<span class="me-badge">나</span>' : ''}
                 </div>
-                <span class="badge badge-artist">배정 ${mine.length}건</span>
+                <span class="badge badge-artist">총 ${mine.length}건</span>
               </div>
-              <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
-                실근무 <strong>${uniqueDates.size}일</strong> · 주말 <strong>${weekendDates.size}일</strong> · 비중 <strong>${pct}%</strong>
+              <div class="mgr-cond-metrics">
+                <span class="cond-pill">평일 ${weekdayJobs}건</span>
+                <span class="cond-pill ${weekendCount > 0 ? 'is-weekend' : ''}">주말 근무 ${weekendCount}일</span>
+                ${condBadge}
               </div>
-              <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
             </button>
           `;
         }).join('');
@@ -3921,6 +4058,9 @@
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && !isInfoOnly(s));
       const managers = getManagerNames();
+
+      const qaBadge = $('qaMonthBadge');
+      if (qaBadge) qaBadge.textContent = `${state.year}년 ${state.month}월`;
 
       const restrictToOwnTeam =
         !isAdminRole(user?.role) &&
@@ -4001,6 +4141,9 @@
       const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
       const map = new Map();
 
+      const artistBadge = $('artistMonthBadge');
+      if (artistBadge) artistBadge.textContent = `${state.year}년 ${state.month}월`;
+
       for (const code of ARTIST_SUMMARY_ORDER) {
         map.set(code, []);
       }
@@ -4017,37 +4160,18 @@
           .slice()
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
         const displayName = getArtistDisplayName(artistCode);
-        const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
-
-        const rowsHtml = artistItems.length === 0
-          ? '<div style="color:var(--muted);font-size:13px;padding:12px 0;">선택 월에 등록된 일정이 없습니다.</div>'
-          : `<div class="inline-detail-list">${artistItems.map((s) => {
-              const d = new Date(`${s.date}T00:00:00+09:00`);
-              const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
-              const [, mm, dd] = s.date.split('-');
-              const theme = getArtistTheme(s);
-              return `
-                <button type="button" class="inline-detail-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-                  <div class="inline-detail-left">
-                    ${dateBadgeHtml(s.date, true)}
-                    <span class="inline-detail-date">${esc(timeLabel(s))}</span>
-                    <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}</span>
-                  </div>
-                  <div>${managerCellHtml(s)}</div>
-                </button>
-              `;
-            }).join('')}</div>`;
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
           <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <strong>${esc(displayName)} 스케줄 (${state.year}년 ${state.month}월)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${esc(displayName)} 스케줄</strong>
+              ${monthBadgeHtml(state.year, state.month)}
               <span class="badge badge-artist">${artistItems.length}건</span>
             </div>
             <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
           </div>
-          ${rowsHtml}
+          ${renderGroupedDetailList(artistItems)}
         `;
       } else {
         detailPanel.classList.add('hidden');
@@ -4063,7 +4187,6 @@
         const list = map.get(artist) || [];
         const active = list.filter((s) => s.status !== 'cancelled');
         const cancelled = list.length - active.length;
-        const days = new Set(active.map((s) => s.date)).size;
         const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
         const assignable = active.filter((s) => !isInfoOnly(s));
         const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
@@ -5232,7 +5355,7 @@
         state.selectedArtistSummary = state.selectedArtistSummary === code ? '' : code;
         renderArtistsTab();
         if (state.selectedArtistSummary) {
-          $('artistDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         return;
       }
@@ -5249,7 +5372,7 @@
         state.selectedManagerDetail = state.selectedManagerDetail === name ? '' : name;
         renderManagersTab();
         if (state.selectedManagerDetail) {
-          $('managerDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         return;
       }
@@ -5507,38 +5630,44 @@
 
     window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
 
-    // 모바일 좌우 스와이프로 탭 자연스럽게 전환
+    // 모바일 좌우 스와이프로 탭 자연스럽게 전환 (인식률 개선)
     let swipeStartX = 0;
     let swipeStartY = 0;
+    let swipeStartTime = 0;
     let swipeIgnore = false;
-    const mainEl = document.querySelector('.main');
-    if (mainEl) {
-      mainEl.addEventListener('touchstart', (e) => {
-        if (window.innerWidth > 960 || e.touches.length !== 1) return;
-        if (document.body.classList.contains('modal-open')) return;
-        const t = e.target;
-        swipeIgnore = Boolean(t.closest('.quick-chips, .table-wrap, input, select, textarea'));
-        swipeStartX = e.touches[0].clientX;
-        swipeStartY = e.touches[0].clientY;
-      }, { passive: true });
+    document.addEventListener('touchstart', (e) => {
+      if (window.innerWidth > 960 || e.touches.length !== 1) {
+        swipeIgnore = true;
+        return;
+      }
+      if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden')) {
+        swipeIgnore = true;
+        return;
+      }
+      const t = e.target;
+      swipeIgnore = Boolean(t.closest('.quick-chips, .impersonate-chips, .table-wrap, input, select, textarea, .modal-backdrop'));
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+      swipeStartTime = Date.now();
+    }, { passive: true });
 
-      mainEl.addEventListener('touchend', (e) => {
-        if (swipeIgnore || window.innerWidth > 960 || e.changedTouches.length !== 1) return;
-        if (document.body.classList.contains('modal-open')) return;
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        const dy = e.changedTouches[0].clientY - swipeStartY;
-        if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-          const order = getVisibleTabOrder();
-          const idx = order.indexOf(state.activeTab);
-          if (idx === -1) return;
-          if (dx < 0 && idx < order.length - 1) {
-            switchTab(order[idx + 1]);
-          } else if (dx > 0 && idx > 0) {
-            switchTab(order[idx - 1]);
-          }
+    document.addEventListener('touchend', (e) => {
+      if (swipeIgnore || window.innerWidth > 960 || e.changedTouches.length !== 1) return;
+      if (document.body.classList.contains('modal-open')) return;
+      const dt = Date.now() - swipeStartTime;
+      const dx = e.changedTouches[0].clientX - swipeStartX;
+      const dy = e.changedTouches[0].clientY - swipeStartY;
+      if (dt < 700 && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        const order = getVisibleTabOrder();
+        const idx = order.indexOf(state.activeTab);
+        if (idx === -1) return;
+        if (dx < 0 && idx < order.length - 1) {
+          switchTab(order[idx + 1]);
+        } else if (dx > 0 && idx > 0) {
+          switchTab(order[idx - 1]);
         }
-      }, { passive: true });
-    }
+      }
+    }, { passive: true });
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
     window.addEventListener('popstate', (e) => {
