@@ -1310,6 +1310,552 @@
       margin-top: 16px;
     }
 
+    /* [v20] 브리핑 복사 버튼 & 변경 하이라이트 배지 */
+    .btn-briefing-copy {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .btn-briefing-copy:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+    .cal-head-right-group {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .cal-head-right-group .cal-date-add-btn {
+      margin-left: 0;
+    }
+    .change-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      margin-right: 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .change-pill.is-new {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .change-pill.is-changed {
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .tab-unread-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      margin-left: 5px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .my-changes-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1px solid #bfdbfe;
+      font-size: 12.5px;
+    }
+    .my-changes-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    /* [v20] 사전 충돌 힌트 (당일 기배정 표시) & 차량 사용중 표시 */
+    .qa-pill.is-busy {
+      border-color: #fcd34d;
+      background: #fffdf5;
+    }
+    .qa-pill.is-busy.active {
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+    .qa-busy-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      margin-left: 4px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .qa-pill.active .qa-busy-dot,
+    .mgr-pill.toggle-pill:has(input:checked) .qa-busy-dot {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .mgr-pill.is-busy {
+      border-color: #fcd34d;
+      background: #fffdf5;
+    }
+    .vehicle-option .v-usage-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .vehicle-option .v-free-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #16a34a;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .vehicle-option.is-in-use {
+      color: #64748b;
+    }
+
+    /* [v20] 빠른 배정 프리셋 적용 버튼 */
+    .btn-qa-preset {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .btn-qa-preset:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+
+    /* [v20] 주간 보드 뷰 */
+    .week-board-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      align-items: start;
+    }
+    .week-day-col {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 220px;
+    }
+    .week-day-col.is-today {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+    .week-day-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 9px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .week-day-head-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .week-day-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .week-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .week-icon-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+    .week-day-body {
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .week-card {
+      width: 100%;
+      text-align: left;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-left: 3.5px solid var(--accent, var(--primary));
+      background: var(--row-bg, #ffffff);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: filter 0.12s, transform 0.1s;
+    }
+    .week-card:hover { filter: brightness(0.975); }
+    .week-card:active { transform: scale(0.99); }
+    .week-card.is-cancelled {
+      background: #fff5f5;
+      border-color: #fecaca;
+      border-left-color: var(--danger);
+      opacity: 0.72;
+    }
+    .week-card.is-cancelled .week-card-title {
+      text-decoration: line-through;
+      color: var(--danger);
+    }
+    .week-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .week-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    .week-card-loc {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .week-card-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .week-card-foot .dept-chip {
+      padding: 3px 7px;
+      border-radius: 7px;
+    }
+    .week-card-foot .dept-chip .dept-tag { font-size: 8.5px; }
+    .week-card-foot .dept-chip .dept-names { font-size: 11px; }
+    .week-empty-col {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 11.5px;
+      padding: 20px 4px;
+    }
+    .week-mobile-strip {
+      display: none;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .week-strip-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 2px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .week-strip-btn.is-today {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+    .week-strip-btn.is-sun { color: var(--danger); }
+    .week-strip-btn.is-sat { color: var(--primary); }
+    .week-strip-cnt {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    /* [v20] 법인 차량 배차표 모달 */
+    .modal.modal-vehicle-board {
+      max-width: 820px;
+      padding: 22px;
+    }
+    .vb-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .vb-summary-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .vb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vb-car-row {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .vb-car-row.is-free {
+      background: #fafefb;
+      border-color: #dcfce7;
+    }
+    .vb-car-row.is-conflict {
+      border-color: #fca5a5;
+      background: #fff8f8;
+    }
+    .vb-car-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vb-car-plate {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .vb-car-items {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .vb-assign-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      border-left: 3.5px solid var(--accent, var(--primary));
+      background: var(--row-bg, #f8fafc);
+      text-align: left;
+      cursor: pointer;
+      font-size: 12.5px;
+      transition: filter 0.12s;
+    }
+    .vb-assign-btn:hover { filter: brightness(0.97); }
+    .vb-week-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .vb-week-table {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+    .vb-week-table th,
+    .vb-week-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      border-right: 1px solid #f1f5f9;
+      font-size: 11.5px;
+      vertical-align: top;
+    }
+    .vb-week-table th {
+      background: #f8fafc;
+      text-align: center;
+      font-weight: 800;
+    }
+    .vb-week-table td:first-child,
+    .vb-week-table th:first-child {
+      width: 96px;
+      font-weight: 800;
+      color: var(--text);
+      background: #ffffff;
+      text-align: left;
+      padding-left: 10px;
+    }
+    .vb-week-pill {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 3px 5px;
+      margin-bottom: 3px;
+      border: none;
+      border-radius: 5px;
+      border-left: 2.5px solid var(--accent, var(--primary));
+      background: var(--row-bg, #eff6ff);
+      color: #1e293b;
+      font-size: 10.5px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .vb-week-pill:last-child { margin-bottom: 0; }
+    .vb-week-free {
+      color: #cbd5e1;
+      text-align: center;
+      font-size: 11px;
+      padding-top: 2px;
+    }
+
+    /* [v20] 아티스트 기본 담당자 프리셋 모달 */
+    .modal.modal-preset {
+      max-width: 640px;
+      padding: 22px;
+    }
+    .preset-artist-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .preset-artist-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.13s, border-color 0.13s, color 0.13s;
+    }
+    .preset-artist-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .preset-has-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+    .preset-artist-chip.active .preset-has-dot {
+      background: #ffffff;
+    }
+
+    /* [v20] PC 단축키 안내 모달 */
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .kbd-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 0 #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #334155;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -3099,7 +3645,11 @@
       .cal-cell:not(.other):active { background: #eff6ff; border-color: #93c5fd; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
-      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff, .modal.modal-cal-day {
+      .week-board-grid { grid-template-columns: 1fr; gap: 10px; }
+      .week-day-col { min-height: auto; }
+      .week-mobile-strip { display: grid; }
+      .shortcut-grid { grid-template-columns: 1fr; }
+      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff, .modal.modal-cal-day, .modal.modal-vehicle-board, .modal.modal-preset {
         border-radius: 22px 22px 0 0;
         max-height: 90vh;
         max-height: 90dvh;
@@ -3262,14 +3812,16 @@
                 <div id="monthLabel" class="month-label"></div>
                 <button id="btnNextMonth" class="btn nav-arrow" aria-label="다음">›</button>
                 <button id="btnNextMonthJump" class="btn nav-arrow" aria-label="다음 달" title="다음 달">»</button>
-                <button id="btnThisMonth" class="btn nav-today">오늘</button>
+                <button id="btnThisMonth" class="btn nav-today" title="오늘로 이동 (단축키 T)">오늘</button>
               </div>
               <div class="toolbar-right-actions">
-                <button id="btnViewList" class="btn btn-sm btn-primary">목록</button>
-                <button id="btnViewCal" class="btn btn-sm">캘린더</button>
-                <button id="btnToggleFilters" class="btn btn-sm">상세 필터</button>
+                <button id="btnViewList" class="btn btn-sm btn-primary" title="목록 보기 (단축키 1)">목록</button>
+                <button id="btnViewWeek" class="btn btn-sm" title="주간 보드 (단축키 2)">주간</button>
+                <button id="btnViewCal" class="btn btn-sm" title="캘린더 보기 (단축키 3)">캘린더</button>
+                <button id="btnVehicleBoard" class="btn btn-sm" title="법인 차량 배차표 (단축키 V)">차량</button>
+                <button id="btnToggleFilters" class="btn btn-sm" title="상세 필터·검색 (단축키 /)">상세 필터</button>
                 <span id="toolbarAddDivider" class="toolbar-btn-divider"></span>
-                <button id="btnAddScheduleTop" class="btn btn-primary btn-sm">+ 일정 등록</button>
+                <button id="btnAddScheduleTop" class="btn btn-primary btn-sm" title="새 일정 등록 (단축키 N)">+ 일정 등록</button>
               </div>
             </div>
 
@@ -3284,6 +3836,7 @@
             </div>
           </div>
 
+          <div id="myChangesBannerSchedules" class="my-changes-banner hidden"></div>
           <div id="adminPulseBar" class="admin-pulse-bar hidden"></div>
 
           <div id="filtersBox" class="filters-grid hidden">
@@ -3327,6 +3880,12 @@
             <div id="pastSchedulesSection" class="past-schedules-box hidden"></div>
           </div>
 
+          <!-- 주간 보드 뷰 -->
+          <div id="weekViewContainer" class="hidden">
+            <div id="weekMobileStrip" class="week-mobile-strip"></div>
+            <div id="weekBoardGrid" class="week-board-grid"></div>
+          </div>
+
           <!-- 캘린더 뷰 -->
           <div id="calViewContainer" class="hidden">
             <div class="cal-split-layout">
@@ -3356,6 +3915,7 @@
               </div>
             </div>
           </div>
+          <div id="myChangesBannerTab" class="my-changes-banner hidden"></div>
           <div id="mySummaryStrip" class="my-summary-grid"></div>
           <div id="mySchedulesList"></div>
         </div>
@@ -3486,11 +4046,95 @@
       <div class="modal-head cal-day-modal-head">
         <div id="calDayModalHeadLeft" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;"></div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnCalDayCopy" class="btn-briefing-copy" style="margin-left:0;height:26px;">복사</button>
           <button type="button" id="btnCalDayAdd" class="btn btn-primary btn-sm cal-date-add-btn hidden">+ 등록</button>
           <button type="button" class="modal-close-icon" data-close="calDayModal" aria-label="닫기">×</button>
         </div>
       </div>
       <div id="calDayModalBody" class="cal-day-sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- 법인 차량 실시간 배차표 모달 -->
+  <div id="vehicleBoardModal" class="modal-backdrop hidden">
+    <div class="modal modal-vehicle-board">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">법인 차량 배차표</h3>
+          <p class="staff-modal-sub">차량별 실시간 운행 현황과 가용 차량을 확인합니다.</p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="vehicleBoardModal" aria-label="닫기">×</button>
+      </div>
+      <div class="vb-toolbar">
+        <div class="month-nav">
+          <button type="button" id="btnVbPrev" class="btn nav-arrow" aria-label="이전">‹</button>
+          <div id="vbDateLabel" class="month-label"></div>
+          <button type="button" id="btnVbNext" class="btn nav-arrow" aria-label="다음">›</button>
+          <button type="button" id="btnVbToday" class="btn nav-today">오늘</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btnVbModeDay" class="btn btn-sm btn-primary">일간</button>
+          <button type="button" id="btnVbModeWeek" class="btn btn-sm">주간</button>
+        </div>
+      </div>
+      <div id="vbSummaryStrip" class="vb-summary-strip"></div>
+      <div id="vbContent"></div>
+    </div>
+  </div>
+
+  <!-- 아티스트 기본 담당자 프리셋 모달 -->
+  <div id="presetModal" class="modal-backdrop hidden">
+    <div class="modal modal-preset">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">아티스트 기본 담당자 프리셋</h3>
+          <p class="staff-modal-sub">아티스트별 기본 담당자를 저장해 두면 빠른 배정에서 1클릭으로 자동 입력됩니다.</p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="presetModal" aria-label="닫기">×</button>
+      </div>
+      <div class="field">
+        <label>아티스트 선택</label>
+        <div id="presetArtistChips" class="preset-artist-chips"></div>
+      </div>
+      <div class="field">
+        <label>부서별 기본 담당자</label>
+        <div id="presetDeptTabs" class="dept-tabs"></div>
+        <div id="presetTasksBox" class="dept-panel"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnClearPresetArtist" class="btn btn-ghost-danger btn-sm">현재 부서 초기화</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn btn-sm" data-close="presetModal">닫기</button>
+          <button type="button" id="btnSavePreset" class="btn btn-primary btn-sm">프리셋 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC 단축키 안내 모달 -->
+  <div id="shortcutModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:460px;">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">PC 키보드 단축키</h3>
+          <p class="staff-modal-sub">입력창에 커서가 없을 때 언제든 사용할 수 있습니다.</p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="shortcutModal" aria-label="닫기">×</button>
+      </div>
+      <div class="shortcut-grid">
+        <div class="shortcut-row"><span>목록 뷰</span><span class="kbd-key">1</span></div>
+        <div class="shortcut-row"><span>주간 보드 뷰</span><span class="kbd-key">2</span></div>
+        <div class="shortcut-row"><span>캘린더 뷰</span><span class="kbd-key">3</span></div>
+        <div class="shortcut-row"><span>키워드 검색 열기</span><span class="kbd-key">/</span></div>
+        <div class="shortcut-row"><span>오늘로 이동</span><span class="kbd-key">T</span></div>
+        <div class="shortcut-row"><span>새 일정 등록</span><span class="kbd-key">N</span></div>
+        <div class="shortcut-row"><span>차량 배차표</span><span class="kbd-key">V</span></div>
+        <div class="shortcut-row"><span>단축키 안내</span><span class="kbd-key">?</span></div>
+        <div class="shortcut-row"><span>열린 창 닫기</span><span class="kbd-key">ESC</span></div>
+      </div>
     </div>
   </div>
 
@@ -3823,6 +4467,7 @@
         </div>
         <div id="pwChangeMsg" style="font-size:12.5px;margin-bottom:10px;line-height:1.45;"></div>
         <div class="modal-foot">
+          <button type="button" id="btnOpenShortcutsFromAccount" class="btn btn-sm">PC 단축키 (?)</button>
           <div style="display:flex;gap:8px;margin-left:auto;">
             <button type="button" class="btn btn-sm" data-close="myAccountModal">취소</button>
             <button type="submit" id="btnSavePassword" class="btn btn-primary btn-sm">비밀번호 변경</button>
@@ -4137,6 +4782,7 @@
       month: new Date().getMonth() + 1,
       selectedDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       listBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      weekBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       selectedArtistSummary: '',
       selectedManagerDetail: '',
       quickAssignDept: '',
@@ -4145,6 +4791,12 @@
       calDayMap: new Map(),
       calConflictsMap: new Map(),
       calDayModalDate: '',
+      artistPresets: {},
+      presetArtist: 'SRN',
+      presetDept: 'management',
+      vbMode: 'day',
+      vbDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      myChangesMap: new Map(),
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
       staffSearch: '',
@@ -4352,7 +5004,7 @@
             <div class="inline-detail-left">
               <span class="inline-detail-date">${esc(timeLabel(s))}</span>
               <div class="inline-detail-title-wrap">
-                <span class="inline-detail-title">${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+                <span class="inline-detail-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
                 ${locHtml}
               </div>
             </div>
@@ -4398,6 +5050,327 @@
     function getTodayKstStr() {
       const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
       return kst.toISOString().slice(0, 10);
+    }
+
+    // =========================================================
+    // [v20] 주간 날짜 · 차량 배차 · 기배정 힌트 · 브리핑 복사 · 변경 하이라이트
+    // =========================================================
+    function shiftDateStr(dateStr, deltaDays) {
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      d.setDate(d.getDate() + deltaDays);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function getWeekDates(baseDateStr) {
+      const d = new Date(`${baseDateStr}T00:00:00+09:00`);
+      const dow = d.getDay();
+      const diffToMon = dow === 0 ? -6 : 1 - dow;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diffToMon);
+      const dates = [];
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(mon);
+        cur.setDate(mon.getDate() + i);
+        dates.push(`${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`);
+      }
+      return dates;
+    }
+
+    function formatShortDateLabel(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] || '';
+      const [, mm, dd] = dateStr.split('-');
+      return `${Number(mm)}.${pad2(Number(dd))} (${dow})`;
+    }
+
+    function getVehicleUsageMapForDate(dateStr, excludeScheduleId = '') {
+      const map = new Map();
+      if (!dateStr) return map;
+      for (const s of state.schedules) {
+        if (s.date !== dateStr || isCancelledSchedule(s)) continue;
+        if (excludeScheduleId && s.id === excludeScheduleId) continue;
+        if (!s.assignments) continue;
+        for (const dept of DEPT_TASKS) {
+          const dData = s.assignments[dept.key];
+          if (!dData) continue;
+          for (const task of dept.tasks) {
+            const td = dData[task.key];
+            if (td && !td.none && td.vehicle) {
+              if (!map.has(td.vehicle)) map.set(td.vehicle, []);
+              map.get(td.vehicle).push({
+                scheduleId: s.id,
+                schedule: s,
+                artist: s.artist,
+                artistLabel: getArtistDisplayName(s.artist),
+                title: getDisplayTitle(s),
+                time: timeLabel(s),
+                deptLabel: dept.label,
+                taskLabel: task.label,
+                members: Array.isArray(td.members) ? td.members : [],
+              });
+            }
+          }
+        }
+      }
+      return map;
+    }
+
+    function getMemberBusyMapForDate(dateStr, excludeScheduleId = '') {
+      const map = new Map();
+      if (!dateStr) return map;
+      for (const s of state.schedules) {
+        if (s.date !== dateStr || isCancelledSchedule(s)) continue;
+        if (excludeScheduleId && s.id === excludeScheduleId) continue;
+        const busyMgrs = getConflictManagers(s);
+        for (const m of busyMgrs) {
+          if (!map.has(m)) map.set(m, []);
+          map.get(m).push({
+            scheduleId: s.id,
+            artist: s.artist,
+            artistLabel: getArtistDisplayName(s.artist),
+            title: getDisplayTitle(s),
+            time: timeLabel(s),
+          });
+        }
+      }
+      return map;
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function buildDailyBriefingText(dateStr) {
+      const dayItems = getVisibleSchedules()
+        .filter((s) => {
+          if (s.date !== dateStr || isCancelledSchedule(s)) return false;
+          if (state.filters.hideAttendance && isAttendanceSchedule(s)) return false;
+          if (state.filters.hideInfoOnly && isReferenceSchedule(s)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const rA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+          if (rA !== rB) return rA - rB;
+          return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+        });
+
+      const dateText = formatShortDateLabel(dateStr);
+      if (dayItems.length === 0) {
+        return `[MPMG MUSIC] ${dateText} 등록된 스케줄이 없습니다.`;
+      }
+
+      const lines = [`[MPMG MUSIC] ${dateText} 스케줄 브리핑 (${dayItems.length}건)`];
+      dayItems.forEach((s, idx) => {
+        lines.push('');
+        lines.push(`${idx + 1}. [${timeLabel(s)}] ${getDisplayTitle(s)}`);
+        if (s.location) {
+          lines.push(`   장소: ${s.location}`);
+        }
+        if (isAttendanceSchedule(s)) {
+          lines.push('   구분: 근태');
+        } else if (isReferenceSchedule(s)) {
+          lines.push('   구분: 참고일정');
+        } else {
+          const deptParts = [];
+          if (s.assignments) {
+            for (const dept of DEPT_TASKS) {
+              const dData = s.assignments[dept.key];
+              if (!dData) continue;
+              const taskParts = [];
+              for (const task of dept.tasks) {
+                const td = dData[task.key];
+                if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+                  const vStr = td.vehicle ? ` · ${td.vehicle}` : '';
+                  taskParts.push(`${task.label} ${td.members.join(', ')}${vStr}`);
+                }
+              }
+              if (taskParts.length > 0) {
+                deptParts.push(`${dept.label}(${taskParts.join(' / ')})`);
+              }
+            }
+          }
+          if (deptParts.length > 0) {
+            lines.push(`   담당: ${deptParts.join(' | ')}`);
+          } else if ((s.managers || []).length > 0) {
+            lines.push(`   담당: ${s.managers.join(', ')}`);
+          } else if (s.visibility === 'private') {
+            lines.push(`   담당: ${s.createdByName || '개인'} (비공개)`);
+          } else {
+            lines.push('   담당: 미배정');
+          }
+        }
+      });
+
+      return lines.join('\n');
+    }
+
+    // [v20] 직원용 내 변경사항 추적 (NEW / 시간변경 / 장소변경 / 날짜변경 / 변경)
+    function getSeenStorageKey(email) {
+      return `mpmg_seen_v1_${String(email || '').toLowerCase()}`;
+    }
+
+    function readSeenStore(email) {
+      if (!email) return null;
+      try {
+        const raw = localStorage.getItem(getSeenStorageKey(email));
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeSeenStore(email, data) {
+      if (!email) return;
+      try {
+        localStorage.setItem(getSeenStorageKey(email), JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function buildSeenSnapshotForItem(s, isMine) {
+      return {
+        assigned: Boolean(isMine),
+        date: s.date || '',
+        startTime: s.startTime || '',
+        endTime: s.endTime || '',
+        location: s.location || '',
+        updatedAtMs: s.updatedAtMs || 0,
+      };
+    }
+
+    function recomputeMyChanges() {
+      const user = getEffectiveUser();
+      const map = new Map();
+      state.myChangesMap = map;
+      if (!user || !user.email || user.role === 'admin') return;
+
+      const email = user.email.toLowerCase();
+      const todayStr = getTodayKstStr();
+      const mySchedules = getVisibleSchedules().filter(
+        (s) => !isCancelledSchedule(s) && s.date >= todayStr && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user))
+      );
+
+      let store = readSeenStore(email);
+      if (!store || !store.initialized) {
+        // 최초 접속 시 기준 스냅샷 생성 (최근 12시간 이내 신규/수정된 본인 배정 건만 NEW/변경 표시)
+        const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+        const initItems = {};
+        for (const s of mySchedules) {
+          const isRecentNew = s.createdAtMs && s.createdAtMs >= cutoff;
+          const isRecentUpd = s.updatedAtMs && s.updatedAtMs >= cutoff;
+          if (!isRecentNew && !isRecentUpd) {
+            initItems[s.id] = buildSeenSnapshotForItem(s, true);
+          }
+        }
+        store = { initialized: true, updatedAt: Date.now(), items: initItems };
+        writeSeenStore(email, store);
+      }
+
+      const seenItems = store.items || {};
+      for (const s of mySchedules) {
+        const prev = seenItems[s.id];
+        if (!prev || !prev.assigned) {
+          map.set(s.id, { type: 'new', label: 'NEW', detail: '새로 배정된 일정입니다.' });
+        } else if (prev.date !== s.date) {
+          map.set(s.id, { type: 'changed', label: '날짜변경', detail: `날짜 변경: ${prev.date} → ${s.date}` });
+        } else if (prev.startTime !== s.startTime || prev.endTime !== s.endTime) {
+          map.set(s.id, { type: 'changed', label: '시간변경', detail: `시간 변경: ${prev.startTime || '종일'} → ${s.startTime || '종일'}` });
+        } else if ((prev.location || '') !== (s.location || '')) {
+          map.set(s.id, { type: 'changed', label: '장소변경', detail: `장소 변경: ${prev.location || '없음'} → ${s.location || '없음'}` });
+        } else if (s.updatedAtMs && prev.updatedAtMs && s.updatedAtMs > prev.updatedAtMs) {
+          map.set(s.id, { type: 'changed', label: '변경', detail: '일정 내용 또는 배정이 업데이트되었습니다.' });
+        }
+      }
+    }
+
+    function markScheduleSeen(scheduleItem) {
+      const user = getEffectiveUser();
+      if (!user || !user.email || !scheduleItem || user.role === 'admin') return;
+      if (!state.myChangesMap.has(scheduleItem.id)) return;
+      const email = user.email.toLowerCase();
+      const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
+      const isMine = (scheduleItem.managers || []).includes(user.name) || isMyPrivateSchedule(scheduleItem, user);
+      store.items[scheduleItem.id] = buildSeenSnapshotForItem(scheduleItem, isMine);
+      store.updatedAt = Date.now();
+      writeSeenStore(email, store);
+      recomputeMyChanges();
+      renderAppShell();
+      renderActiveTab();
+    }
+
+    function markAllMyChangesSeen() {
+      const user = getEffectiveUser();
+      if (!user || !user.email) return;
+      const email = user.email.toLowerCase();
+      const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
+      for (const s of getVisibleSchedules()) {
+        if (isCancelledSchedule(s)) continue;
+        const isMine = (s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user);
+        if (isMine) {
+          store.items[s.id] = buildSeenSnapshotForItem(s, true);
+        }
+      }
+      store.initialized = true;
+      store.updatedAt = Date.now();
+      writeSeenStore(email, store);
+      recomputeMyChanges();
+      renderAppShell();
+      renderActiveTab();
+      showToast('모든 변경사항을 확인 처리했습니다.');
+    }
+
+    function changeBadgeHtml(s) {
+      if (!s) return '';
+      const info = state.myChangesMap.get(s.id);
+      if (!info) return '';
+      const cls = info.type === 'new' ? 'is-new' : 'is-changed';
+      return `<span class="change-pill ${cls}" title="${esc(info.detail)}">${esc(info.label)}</span>`;
+    }
+
+    function renderMyChangesBannerInto(el) {
+      if (!el) return;
+      const count = state.myChangesMap.size;
+      if (count === 0) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      let newCnt = 0;
+      let chgCnt = 0;
+      for (const info of state.myChangesMap.values()) {
+        if (info.type === 'new') newCnt++;
+        else chgCnt++;
+      }
+      const parts = [];
+      if (newCnt > 0) parts.push(`새 배정 ${newCnt}건`);
+      if (chgCnt > 0) parts.push(`일정 변경 ${chgCnt}건`);
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div class="my-changes-text">
+          <span class="change-pill is-new" style="margin-right:0;">업데이트</span>
+          <span>내 일정에 ${esc(parts.join(' · '))}이 있습니다.</span>
+        </div>
+        <button type="button" class="btn btn-sm" data-mark-all-seen style="min-height:28px;font-size:11.5px;">모두 확인</button>
+      `;
     }
 
     function getDisplayTitle(s) {
@@ -4651,8 +5624,8 @@
       }
 
       state.subscribedYear = year;
-      const startStr = `${year}-01-01`;
-      const endStr = `${year}-12-31`;
+      const startStr = `${year - 1}-12-25`;
+      const endStr = `${year + 1}-01-07`;
 
       const qSchedules = query(
         collection(db, 'schedules'),
@@ -4683,10 +5656,16 @@
             createdByEmail: data.createdByEmail || '',
             createdByName: data.createdByName || '',
             createdByTeam: data.createdByTeam || 'none',
+            createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : 0,
+            updatedAtMs: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : 0,
           };
         });
+        recomputeMyChanges();
         renderAppShell();
         renderActiveTab();
+        if (!$('vehicleBoardModal').classList.contains('hidden')) {
+          renderVehicleBoardModal();
+        }
       });
     }
 
@@ -4735,6 +5714,15 @@
           })
         );
       }
+
+      const presetsDocRef = doc(db, 'app_settings', 'artist_presets');
+      state.baseUnsubs.push(
+        onSnapshot(presetsDocRef, (snap) => {
+          state.artistPresets = snap.exists() && snap.data()?.presets ? snap.data().presets : {};
+          if (state.activeTab === 'quickassign') renderQuickAssignTab();
+          if (!$('presetModal').classList.contains('hidden')) renderPresetModal();
+        })
+      );
 
       const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
       state.baseUnsubs.push(
@@ -4831,10 +5819,17 @@
 
       if (!tabAllowed[state.activeTab]) state.activeTab = 'schedules';
 
+      const unreadCount = state.myChangesMap ? state.myChangesMap.size : 0;
       document.querySelectorAll('[data-tab]').forEach((btn) => {
         const tab = btn.dataset.tab;
         btn.classList.toggle('hidden', !tabAllowed[tab]);
         btn.classList.toggle('active', state.activeTab === tab);
+        if (tab === 'myschedules') {
+          const baseLabel = btn.classList.contains('m-tab') ? '내 일정' : '내 배정 일정';
+          btn.innerHTML = unreadCount > 0
+            ? `${baseLabel}<span class="tab-unread-dot">${unreadCount > 9 ? '9+' : unreadCount}</span>`
+            : baseLabel;
+        }
       });
 
       ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'settings'].forEach((t) => {
@@ -4915,7 +5910,13 @@
 
     function renderSchedulesTab() {
       const isList = state.viewMode === 'list';
-      const activeYm = isList ? state.listBaseDate.slice(0, 7) : ymKey(state.year, state.month);
+      const isWeek = state.viewMode === 'week';
+      const weekDates = isWeek ? getWeekDates(state.weekBaseDate) : [];
+      const activeYm = isList
+        ? state.listBaseDate.slice(0, 7)
+        : isWeek
+          ? state.weekBaseDate.slice(0, 7)
+          : ymKey(state.year, state.month);
 
       $('btnPrevMonthJump').classList.toggle('hidden', !isList);
       $('btnNextMonthJump').classList.toggle('hidden', !isList);
@@ -4926,6 +5927,8 @@
         const mm = pad2(d.getMonth() + 1);
         const dd = pad2(d.getDate());
         $('monthLabel').textContent = `${mm}.${dd} (${dow}) ~`;
+      } else if (isWeek) {
+        $('monthLabel').textContent = `${formatShortDateLabel(weekDates[0])} ~ ${formatShortDateLabel(weekDates[6])}`;
       } else {
         $('monthLabel').textContent = `${state.year}년 ${state.month}월`;
       }
@@ -4933,8 +5936,11 @@
       $('btnNextMonth').textContent = '›';
 
       const visible = getVisibleSchedules();
-      const monthItems = visible.filter((s) => (s.date || '').startsWith(activeYm));
-      const conflicts = computeConflicts(monthItems);
+      const periodItems = isWeek
+        ? visible.filter((s) => s.date >= weekDates[0] && s.date <= weekDates[6])
+        : visible.filter((s) => (s.date || '').startsWith(activeYm));
+      const monthItems = periodItems;
+      const conflicts = computeConflicts(periodItems);
 
       const searchLower = state.filters.search.toLowerCase();
       const activeDetailCount =
@@ -5045,14 +6051,20 @@
       $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
       $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
 
+      renderMyChangesBannerInto($('myChangesBannerSchedules'));
+
       $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
+      $('btnViewWeek').classList.toggle('btn-primary', state.viewMode === 'week');
       $('btnViewCal').classList.toggle('btn-primary', state.viewMode === 'calendar');
       $('listViewContainer').classList.toggle('hidden', state.viewMode !== 'list');
+      $('weekViewContainer').classList.toggle('hidden', state.viewMode !== 'week');
       $('calViewContainer').classList.toggle('hidden', state.viewMode !== 'calendar');
 
       if (state.viewMode === 'list') {
         renderScheduleTableAndCards(filtered, conflicts);
         renderPastSchedules(pastItems, activeYm);
+      } else if (state.viewMode === 'week') {
+        renderWeekView(weekDates, filtered, conflicts);
       } else {
         renderCalendarView(filtered, conflicts);
       }
@@ -5162,6 +6174,7 @@
                   ${dateBadgeHtml(dateStr)}
                   ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
                   <span class="date-count-text">${group.length}건</span>
+                  <button type="button" class="btn-briefing-copy" data-copy-briefing="${esc(dateStr)}" title="카톡·슬랙 공유용 일일 브리핑 복사">브리핑 복사</button>
                 </div>
               </td>
             </tr>
@@ -5182,7 +6195,7 @@
                   ${esc(timeLabel(s))}
                 </td>
                 <td>
-                  <div class="title-text" style="font-weight:700;">${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+                  <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
                   ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
                 </td>
                 <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
@@ -5214,7 +6227,7 @@
                   ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
                 </div>
               </div>
-              <div class="card-title">${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+              <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
               <div class="card-bottom">
                 <div class="card-meta">
                   ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
@@ -5232,6 +6245,7 @@
               ${dateBadgeHtml(dateStr)}
               ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
               <span class="date-count-text">${group.length}건</span>
+              <button type="button" class="btn-briefing-copy" data-copy-briefing="${esc(dateStr)}" title="일일 브리핑 복사">복사</button>
             </div>
             ${cardsHtml.join('')}
           </div>
@@ -5279,6 +6293,81 @@
         </div>
         <div class="past-schedule-list">${rows}</div>
       `;
+    }
+
+    function renderWeekView(weekDates, items, conflicts) {
+      const user = getEffectiveUser();
+      const todayStr = getTodayKstStr();
+      const byDate = new Map();
+      for (const ds of weekDates) byDate.set(ds, []);
+      for (const s of items) {
+        if (byDate.has(s.date)) byDate.get(s.date).push(s);
+      }
+
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const stripEl = $('weekMobileStrip');
+      if (stripEl) {
+        stripEl.innerHTML = weekDates.map((ds) => {
+          const d = new Date(`${ds}T00:00:00+09:00`);
+          const dowIdx = d.getDay();
+          const dayNum = Number(ds.split('-')[2]);
+          const cnt = (byDate.get(ds) || []).length;
+          const cls = ds === todayStr ? 'is-today' : dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+          return `
+            <button type="button" class="week-strip-btn ${cls}" data-week-jump="${esc(ds)}">
+              <span>${dowNames[dowIdx]}</span>
+              <strong>${dayNum}</strong>
+              <span class="week-strip-cnt">${cnt > 0 ? `${cnt}건` : '·'}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const colsHtml = weekDates.map((ds) => {
+        const dayItems = (byDate.get(ds) || []).slice().sort((a, b) => {
+          const rA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+          const rB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+          if (rA !== rB) return rA - rB;
+          return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+        });
+        const isToday = ds === todayStr;
+
+        const cardsHtml = dayItems.length === 0
+          ? '<div class="week-empty-col">일정 없음</div>'
+          : dayItems.map((s) => {
+              const theme = getArtistTheme(s);
+              const conf = conflicts.get(s.id);
+              return `
+                <button type="button" class="week-card ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+                  <div class="week-card-top">
+                    <span>${esc(timeLabel(s))}</span>
+                    <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
+                  </div>
+                  <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
+                  ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
+                  <div class="week-card-foot">${managerCellHtml(s)}</div>
+                </button>
+              `;
+            }).join('');
+
+        return `
+          <div class="week-day-col ${isToday ? 'is-today' : ''}" id="weekCol-${esc(ds)}">
+            <div class="week-day-head">
+              <div class="week-day-head-left">
+                ${dateBadgeHtml(ds, true)}
+                <span class="date-count-text">${dayItems.length}</span>
+              </div>
+              <div class="week-day-head-actions">
+                <button type="button" class="week-icon-btn" data-copy-briefing="${esc(ds)}" title="이 날짜 브리핑 복사">복사</button>
+                ${user?.canCreate ? `<button type="button" class="week-icon-btn" data-add-on-date="${esc(ds)}" title="이 날짜에 일정 등록">+</button>` : ''}
+              </div>
+            </div>
+            <div class="week-day-body">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      $('weekBoardGrid').innerHTML = colsHtml;
     }
 
     function renderCalendarView(items, conflicts) {
@@ -5377,9 +6466,12 @@
 
       const user = getEffectiveUser();
       const selectedItems = byDate.get(state.selectedDate) || [];
-      const addBtnHtml = user?.canCreate
-        ? `<button type="button" class="btn btn-primary btn-sm cal-date-add-btn" data-add-on-date="${esc(state.selectedDate)}">+ 등록</button>`
-        : '';
+      const calRightHtml = `
+        <div class="cal-head-right-group">
+          <button type="button" class="btn-briefing-copy" style="margin-left:0;height:26px;" data-copy-briefing="${esc(state.selectedDate)}" title="이 날짜 스케줄 브리핑 복사">복사</button>
+          ${user?.canCreate ? `<button type="button" class="btn btn-primary btn-sm cal-date-add-btn" data-add-on-date="${esc(state.selectedDate)}">+ 등록</button>` : ''}
+        </div>
+      `;
 
       state.calDayMap = byDate;
       state.calConflictsMap = conflicts;
@@ -5387,7 +6479,7 @@
 
       $('calendarAgenda').innerHTML = renderDateGroupBlock(state.selectedDate, selectedItems, {
         conflicts,
-        headerRightHtml: addBtnHtml,
+        headerRightHtml: calRightHtml,
         emptyText: '등록된 일정이 없습니다.',
         showLocation: true,
       });
@@ -5489,6 +6581,7 @@
         `;
       }
 
+      renderMyChangesBannerInto($('myChangesBannerTab'));
       $('mySchedulesCountBadge').textContent = `${mine.length}건`;
       $('mySchedulesList').innerHTML = renderGroupedDetailList(mine);
     }
@@ -5699,6 +6792,7 @@
           <button type="button" class="chip ${state.quickAssignFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
           <button type="button" class="chip ${state.quickAssignFilter === 'all' ? 'active' : ''}" data-qa-filter="all">전체 (${visible.length})</button>
           ${state.quickAssignFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
+          <button type="button" class="btn btn-sm" data-open-preset-modal>기본 담당자 설정</button>
         </div>
       `;
 
@@ -5724,6 +6818,16 @@
         const comp = getDeptTaskCompletion(s, activeDept);
         const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
         const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
+        const busyMap = getMemberBusyMapForDate(s.date, s.id);
+        const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
+        const deptPreset = state.artistPresets?.[s.artist]?.[activeDept.key] || null;
+        const hasDeptPreset = Boolean(
+          deptPreset &&
+          activeDept.tasks.some((t) => {
+            const p = deptPreset[t.key];
+            return p && (p.none || (Array.isArray(p.members) && p.members.length > 0));
+          })
+        );
 
         const taskRowsHtml = activeDept.tasks.map((task) => {
           const td = s.assignments?.[activeDept.key]?.[task.key] || {};
@@ -5742,12 +6846,19 @@
           const pillsHtml = options.map((opt) => {
             const isExt = opt === task.external;
             const isActive = selectedSet.has(opt);
+            const busyItems = (!isExt && task.key !== 'comm')
+              ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
+              : [];
+            const busyTipAttr = busyItems.length > 0
+              ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(s.date), items: busyItems.map((b) => ({ time: b.time, title: b.title })) }))}"`
+              : '';
+            const busyDot = busyItems.length > 0 ? `<span class="qa-busy-dot">${busyItems.length}</span>` : '';
             return `
-              <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''}"
+              <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''} ${busyItems.length > 0 ? 'is-busy' : ''}"
                 data-qa-toggle-member="${esc(s.id)}"
                 data-qa-dept-key="${esc(activeDept.key)}"
                 data-qa-task-key="${esc(task.key)}"
-                data-qa-member="${esc(opt)}">${esc(opt)}</button>
+                data-qa-member="${esc(opt)}"${busyTipAttr}>${esc(opt)}${busyDot}</button>
             `;
           }).join('');
 
@@ -5766,7 +6877,11 @@
                 data-qa-task-key="${esc(task.key)}"
                 aria-label="차량 선택">
                 <option value="">차량 없음</option>
-                ${vOpts.map((v) => `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+                ${vOpts.map((v) => {
+                  const used = vehUsageMap.get(v) || [];
+                  const usedTag = used.length > 0 ? ` · 사용중 (${used[0].artistLabel}${used.length > 1 ? ` 외 ${used.length - 1}` : ''})` : '';
+                  return `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v + usedTag)}</option>`;
+                }).join('')}
               </select>
             `
             : '';
@@ -5793,6 +6908,7 @@
               </div>
               <div class="qa-card-head-right">
                 <span class="qa-status-tag ${statusCls}">${statusText}</span>
+                ${hasDeptPreset ? `<button type="button" class="btn btn-sm btn-qa-preset" data-qa-apply-preset="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" title="${esc(getArtistDisplayName(s.artist))} 기본 담당자 자동 배정">기본 배정</button>` : ''}
                 ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" title="${esc(activeDept.label)} 전체 업무를 없음으로 처리">전부 없음</button>` : ''}
                 <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
               </div>
@@ -6269,6 +7385,9 @@
 
       const saved = item?.assignments || {};
       const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
+      const targetDateForHints = item?.date || $('schDate')?.value || getTodayKstStr();
+      const modalBusyMap = getMemberBusyMapForDate(targetDateForHints, item?.id || '');
+      const modalVehUsageMap = getVehicleUsageMapForDate(targetDateForHints, item?.id || '');
 
       const tabsHtml = DEPT_TASKS.map((dept) => {
         const deptData = saved[dept.key] || {};
@@ -6320,11 +7439,18 @@
               options
                 .map((opt) => {
                   const isExt = opt === task.external;
+                  const busyList = (!isExt && task.key !== 'comm')
+                    ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
+                    : [];
+                  const busyTipAttr = busyList.length > 0
+                    ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(targetDateForHints), items: busyList.map((b) => ({ time: b.time, title: b.title })) }))}"`
+                    : '';
+                  const busyDot = busyList.length > 0 ? `<span class="qa-busy-dot">${busyList.length}</span>` : '';
                   return `
-                    <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
+                    <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''} ${busyList.length > 0 ? 'is-busy' : ''}"${busyTipAttr}>
                       <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
                       <span class="toggle-dot"></span>
-                      <span>${esc(opt)}</span>
+                      <span>${esc(opt)}</span>${busyDot}
                     </label>
                   `;
                 })
@@ -6353,10 +7479,13 @@
                                 <div class="vehicle-menu hidden">
                                   <button type="button" class="vehicle-option ${!curV ? 'selected' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}">차량 선택 (없음)</button>
                                   ${vOpts
-                                    .map(
-                                      (v) =>
-                                        `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}">${esc(v)}</button>`
-                                    )
+                                    .map((v) => {
+                                      const used = modalVehUsageMap.get(v) || [];
+                                      const statusTag = used.length > 0
+                                        ? `<span class="v-usage-tag">사용중 · ${esc(used[0].artistLabel)}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}</span>`
+                                        : '<span class="v-free-tag">배차가능</span>';
+                                      return `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''} ${used.length > 0 ? 'is-in-use' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}"><span>${esc(v)}</span>${statusTag}</button>`;
+                                    })
                                     .join('')}
                                 </div>
                               </div>
@@ -6469,6 +7598,7 @@
 
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !canDeleteScheduleItem(item, user));
+      if (item) markScheduleSeen(item);
       openModal('scheduleModal');
       document.querySelector('#scheduleModal .modal').scrollTop = 0;
 
@@ -6605,6 +7735,217 @@
       }
     });
 
+    // =========================================================
+    // [v20] 법인 차량 배차표 모달 렌더링
+    // =========================================================
+    function renderVehicleBoardModal() {
+      const isWeek = state.vbMode === 'week';
+      $('btnVbModeDay').classList.toggle('btn-primary', !isWeek);
+      $('btnVbModeWeek').classList.toggle('btn-primary', isWeek);
+
+      if (!isWeek) {
+        const ds = state.vbDate || getTodayKstStr();
+        $('vbDateLabel').textContent = formatShortDateLabel(ds);
+        const usageMap = getVehicleUsageMapForDate(ds);
+        const allPlates = [...VEHICLE_LIST];
+        for (const v of usageMap.keys()) {
+          if (!allPlates.includes(v)) allPlates.push(v);
+        }
+
+        let usedCount = 0;
+        let conflictCount = 0;
+        const rowsHtml = allPlates.map((plate) => {
+          const usages = usageMap.get(plate) || [];
+          const isFree = usages.length === 0;
+          if (!isFree) usedCount++;
+          const distinctArtists = new Set(usages.map((u) => u.artist)).size;
+          const isConflict = usages.length >= 2 && distinctArtists >= 2;
+          if (isConflict) conflictCount++;
+
+          const badgeHtml = isFree
+            ? '<span class="badge badge-confirmed">운행 가능</span>'
+            : isConflict
+              ? `<span class="badge badge-conflict">중복 배차 · ${usages.length}건</span>`
+              : `<span class="badge badge-assigned">배차됨 · ${usages.length}건</span>`;
+
+          const itemsHtml = usages.length === 0
+            ? ''
+            : `<div class="vb-car-items">${usages.map((u) => {
+                const theme = getArtistTheme(u.schedule);
+                const mgrStr = u.members.length > 0 ? u.members.join(', ') : '-';
+                return `
+                  <button type="button" class="vb-assign-btn" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}">
+                    <div style="min-width:0;flex:1;">
+                      <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:6px;">${esc(u.time)}</span>
+                      <strong style="color:var(--text);">${esc(u.title)}</strong>
+                    </div>
+                    <span class="badge badge-info" style="font-size:11px;">${esc(u.deptLabel)} · ${esc(mgrStr)}</span>
+                  </button>
+                `;
+              }).join('')}</div>`;
+
+          return `
+            <div class="vb-car-row ${isFree ? 'is-free' : ''} ${isConflict ? 'is-conflict' : ''}">
+              <div class="vb-car-head">
+                <span class="vb-car-plate">${esc(plate)}</span>
+                ${badgeHtml}
+              </div>
+              ${itemsHtml}
+            </div>
+          `;
+        }).join('');
+
+        $('vbSummaryStrip').innerHTML = `
+          <span class="badge badge-assigned">배차 ${usedCount}대</span>
+          <span class="badge badge-confirmed">운행 가능 ${allPlates.length - usedCount}대</span>
+          ${conflictCount > 0 ? `<span class="badge badge-conflict">중복 주의 ${conflictCount}대</span>` : ''}
+        `;
+        $('vbContent').innerHTML = `<div class="vb-list">${rowsHtml}</div>`;
+        return;
+      }
+
+      // 주간 차량 배차표
+      const weekDates = getWeekDates(state.vbDate || getTodayKstStr());
+      $('vbDateLabel').textContent = `${formatShortDateLabel(weekDates[0])} ~ ${formatShortDateLabel(weekDates[6])}`;
+      const dayMaps = weekDates.map((ds) => getVehicleUsageMapForDate(ds));
+      const allPlates = [...VEHICLE_LIST];
+      for (const m of dayMaps) {
+        for (const v of m.keys()) {
+          if (!allPlates.includes(v)) allPlates.push(v);
+        }
+      }
+
+      let totalBookedSlots = 0;
+      const headCols = weekDates.map((ds) => `<th>${dateBadgeHtml(ds, true)}</th>`).join('');
+      const bodyRows = allPlates.map((plate) => {
+        const tds = weekDates.map((ds, idx) => {
+          const usages = dayMaps[idx].get(plate) || [];
+          if (usages.length === 0) {
+            return `<td><div class="vb-week-free">-</div></td>`;
+          }
+          totalBookedSlots++;
+          return `<td>${usages.map((u) => {
+            const theme = getArtistTheme(u.schedule);
+            return `<button type="button" class="vb-week-pill" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}" title="${esc(`${u.time} ${u.title} (${u.members.join(', ')})`)}">${esc(u.artistLabel)} · ${esc(u.members[0] || u.taskLabel)}</button>`;
+          }).join('')}</td>`;
+        }).join('');
+        return `<tr><td>${esc(plate)}</td>${tds}</tr>`;
+      }).join('');
+
+      $('vbSummaryStrip').innerHTML = `
+        <span class="badge badge-assigned">이번 주 배차 슬롯 ${totalBookedSlots}건</span>
+        <span style="color:var(--muted);font-weight:600;">항목을 클릭하면 스케줄 상세로 이동합니다.</span>
+      `;
+      $('vbContent').innerHTML = `
+        <div class="vb-week-wrap">
+          <table class="vb-week-table">
+            <thead><tr><th>차량번호</th>${headCols}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openVehicleBoardModal(presetDate = '') {
+      state.vbDate = presetDate || (state.viewMode === 'calendar' ? state.selectedDate : state.viewMode === 'week' ? state.weekBaseDate : state.listBaseDate) || getTodayKstStr();
+      const targetYear = Number(state.vbDate.slice(0, 4));
+      if (state.subscribedYear !== targetYear) subscribeSchedulesForYear(targetYear);
+      renderVehicleBoardModal();
+      openModal('vehicleBoardModal');
+    }
+
+    // =========================================================
+    // [v20] 아티스트 기본 담당자 프리셋 모달 렌더링
+    // =========================================================
+    function getPresetAvailableDepts() {
+      const user = getEffectiveUser();
+      const restrictToOwnTeam =
+        !isAdminRole(user?.role) &&
+        !user?.canAssignAllDepts &&
+        (user?.role === 'lead' || user?.role === 'manager') &&
+        DEPT_TASKS.some((d) => d.key === user.team);
+      return restrictToOwnTeam ? DEPT_TASKS.filter((d) => d.key === user.team) : DEPT_TASKS;
+    }
+
+    function renderPresetModal() {
+      const artists = ARTIST_SUMMARY_ORDER.filter((a) => !INFO_ONLY_CATEGORIES.has(a));
+      if (!artists.includes(state.presetArtist)) state.presetArtist = artists[0] || 'SRN';
+
+      const availDepts = getPresetAvailableDepts();
+      if (!availDepts.some((d) => d.key === state.presetDept)) {
+        state.presetDept = availDepts[0].key;
+      }
+      const activeDept = availDepts.find((d) => d.key === state.presetDept) || availDepts[0];
+      const deptMembers = getTeamSortedMembers(activeDept.key);
+      const savedDeptPreset = state.artistPresets?.[state.presetArtist]?.[activeDept.key] || {};
+
+      $('presetArtistChips').innerHTML = artists.map((code) => {
+        const hasAny = Boolean(
+          state.artistPresets?.[code] &&
+          Object.values(state.artistPresets[code]).some((dObj) =>
+            dObj && Object.values(dObj).some((t) => t && (t.none || (Array.isArray(t.members) && t.members.length > 0)))
+          )
+        );
+        return `
+          <button type="button" class="preset-artist-chip ${state.presetArtist === code ? 'active' : ''}" data-preset-artist="${esc(code)}">
+            <span>${esc(getArtistDisplayName(code))}</span>
+            ${hasAny ? '<span class="preset-has-dot"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      $('presetDeptTabs').innerHTML = availDepts.map((d) => {
+        const dPreset = state.artistPresets?.[state.presetArtist]?.[d.key] || {};
+        const hasDot = d.tasks.some((t) => {
+          const td = dPreset[t.key];
+          return td && (td.none || (Array.isArray(td.members) && td.members.length > 0));
+        });
+        return `<button type="button" class="dept-tab-btn ${d.key === activeDept.key ? 'active' : ''}" data-preset-dept="${esc(d.key)}">${esc(d.label)}${hasDot ? '<span class="dept-dot"></span>' : ''}</button>`;
+      }).join('');
+
+      $('presetTasksBox').innerHTML = activeDept.tasks.map((task) => {
+        const td = savedDeptPreset[task.key] || {};
+        const isNone = Boolean(td.none);
+        const selected = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : []));
+        const options = [...deptMembers, ...(task.external ? [task.external] : [])];
+        const inputType = task.multiple ? 'checkbox' : 'radio';
+        const inputName = `preset_${activeDept.key}_${task.key}`;
+
+        const pillsHtml = options.map((opt) => {
+          const isExt = opt === task.external;
+          return `
+            <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
+              <input type="${inputType}" name="${inputName}" data-preset-member="${task.key}" value="${esc(opt)}" ${selected.has(opt) ? 'checked' : ''} />
+              <span class="toggle-dot"></span>
+              <span>${esc(opt)}</span>
+            </label>
+          `;
+        }).join('') + `
+          <label class="mgr-pill toggle-pill is-none-pill">
+            <input type="checkbox" data-preset-none="${task.key}" ${isNone ? 'checked' : ''} />
+            <span class="toggle-dot"></span>
+            <span>없음</span>
+          </label>
+        `;
+
+        return `
+          <div class="task-card" data-preset-task-card="${task.key}">
+            <div class="task-head"><span class="task-title">${esc(task.label)}</span></div>
+            <div class="task-body"><div class="mgr-check-grid">${pillsHtml}</div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPresetModal() {
+      const avail = getPresetAvailableDepts();
+      if (state.quickAssignDept && avail.some((d) => d.key === state.quickAssignDept)) {
+        state.presetDept = state.quickAssignDept;
+      }
+      renderPresetModal();
+      openModal('presetModal');
+    }
+
     function openMyAccountModal() {
       const real = getRealStaffProfile();
       if (!real) return;
@@ -6691,6 +8032,7 @@
           year: state.year,
           month: state.month,
           listBaseDate: state.listBaseDate,
+          weekBaseDate: state.weekBaseDate,
           selectedDate: state.selectedDate,
         },
         ''
@@ -6758,13 +8100,29 @@
     $('btnPrevMonthJump').addEventListener('click', () => handleListMonthShift(-1));
     $('btnNextMonthJump').addEventListener('click', () => handleListMonthShift(1));
 
+    function handleWeekShift(deltaWeeks) {
+      const nextStr = shiftDateStr(state.weekBaseDate || getTodayKstStr(), deltaWeeks * 7);
+      state.weekBaseDate = nextStr;
+      const [nextY, nextM] = nextStr.split('-').map(Number);
+      state.year = nextY;
+      state.month = nextM;
+      pushNavHistory();
+      if (state.subscribedYear !== nextY) {
+        subscribeSchedulesForYear(nextY);
+      } else {
+        renderSchedulesTab();
+      }
+    }
+
     $('btnPrevMonth').addEventListener('click', () => {
       if (state.viewMode === 'list') handleDateShift(-1);
+      else if (state.viewMode === 'week') handleWeekShift(-1);
       else handleMonthChange(-1);
     });
 
     $('btnNextMonth').addEventListener('click', () => {
       if (state.viewMode === 'list') handleDateShift(1);
+      else if (state.viewMode === 'week') handleWeekShift(1);
       else handleMonthChange(1);
     });
 
@@ -6774,6 +8132,7 @@
       state.year = y;
       state.month = m;
       state.selectedDate = todayStr;
+      state.weekBaseDate = todayStr;
       if (state.viewMode === 'list') {
         state.listBaseDate = todayStr;
       }
@@ -6807,6 +8166,17 @@
       if (state.subscribedYear !== listYear) subscribeSchedulesForYear(listYear);
       else renderSchedulesTab();
     });
+    $('btnViewWeek').addEventListener('click', () => {
+      state.viewMode = 'week';
+      const activeYm = ymKey(state.year, state.month);
+      const todayStr = getTodayKstStr();
+      if (!state.weekBaseDate || !state.weekBaseDate.startsWith(activeYm)) {
+        state.weekBaseDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
+      }
+      const weekYear = Number(state.weekBaseDate.slice(0, 4));
+      if (state.subscribedYear !== weekYear) subscribeSchedulesForYear(weekYear);
+      else renderSchedulesTab();
+    });
     $('btnViewCal').addEventListener('click', () => {
       state.viewMode = 'calendar';
       const activeYm = ymKey(state.year, state.month);
@@ -6816,6 +8186,76 @@
       }
       if (state.subscribedYear !== state.year) subscribeSchedulesForYear(state.year);
       else renderSchedulesTab();
+    });
+    $('btnVehicleBoard').addEventListener('click', () => openVehicleBoardModal());
+    $('btnCalDayCopy').addEventListener('click', async () => {
+      if (!state.calDayModalDate) return;
+      const ok = await copyTextToClipboard(buildDailyBriefingText(state.calDayModalDate));
+      showToast(ok ? `${formatShortDateLabel(state.calDayModalDate)} 브리핑이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+    });
+    $('btnOpenShortcutsFromAccount').addEventListener('click', () => {
+      closeModal('myAccountModal');
+      openModal('shortcutModal');
+    });
+
+    // 차량 배차표 모달 컨트롤
+    $('btnVbModeDay').addEventListener('click', () => { state.vbMode = 'day'; renderVehicleBoardModal(); });
+    $('btnVbModeWeek').addEventListener('click', () => { state.vbMode = 'week'; renderVehicleBoardModal(); });
+    $('btnVbPrev').addEventListener('click', () => {
+      state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? -7 : -1);
+      const y = Number(state.vbDate.slice(0, 4));
+      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      renderVehicleBoardModal();
+    });
+    $('btnVbNext').addEventListener('click', () => {
+      state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? 7 : 1);
+      const y = Number(state.vbDate.slice(0, 4));
+      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      renderVehicleBoardModal();
+    });
+    $('btnVbToday').addEventListener('click', () => {
+      state.vbDate = getTodayKstStr();
+      const y = Number(state.vbDate.slice(0, 4));
+      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      renderVehicleBoardModal();
+    });
+
+    // 아티스트 기본 담당자 프리셋 저장/초기화
+    $('btnSavePreset').addEventListener('click', async () => {
+      const activeDept = DEPT_TASKS.find((d) => d.key === state.presetDept);
+      if (!activeDept || !state.presetArtist) return;
+      const nextPresets = JSON.parse(JSON.stringify(state.artistPresets || {}));
+      if (!nextPresets[state.presetArtist]) nextPresets[state.presetArtist] = {};
+      const deptPayload = {};
+      for (const task of activeDept.tasks) {
+        const noneChk = document.querySelector(`[data-preset-none="${task.key}"]`);
+        const isNone = Boolean(noneChk?.checked);
+        const members = isNone
+          ? []
+          : Array.from(document.querySelectorAll(`input[name="preset_${activeDept.key}_${task.key}"]:checked`)).map((el) => el.value);
+        deptPayload[task.key] = { none: isNone, members };
+      }
+      nextPresets[state.presetArtist][activeDept.key] = deptPayload;
+      await setDoc(doc(db, 'app_settings', 'artist_presets'), {
+        presets: nextPresets,
+        updatedAt: serverTimestamp(),
+      });
+      await writeLog('프리셋 저장', `${getArtistDisplayName(state.presetArtist)} · ${activeDept.label}`);
+      showToast(`${getArtistDisplayName(state.presetArtist)} · ${activeDept.label} 기본 담당자 저장됨`);
+    });
+
+    $('btnClearPresetArtist').addEventListener('click', async () => {
+      const activeDept = DEPT_TASKS.find((d) => d.key === state.presetDept);
+      if (!activeDept || !state.presetArtist) return;
+      const nextPresets = JSON.parse(JSON.stringify(state.artistPresets || {}));
+      if (nextPresets[state.presetArtist]) {
+        delete nextPresets[state.presetArtist][activeDept.key];
+      }
+      await setDoc(doc(db, 'app_settings', 'artist_presets'), {
+        presets: nextPresets,
+        updatedAt: serverTimestamp(),
+      });
+      showToast(`${getArtistDisplayName(state.presetArtist)} · ${activeDept.label} 프리셋 초기화됨`);
     });
     $('btnToggleFilters').addEventListener('click', () => {
       const box = $('filtersBox');
@@ -6860,6 +8300,17 @@
         const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
         updateVisibilityHint(e.target.value, existingItem?.createdByTeam || user?.team);
       });
+    });
+
+    $('schDate').addEventListener('change', () => {
+      const id = $('schId').value;
+      const item = id ? state.schedules.find((s) => s.id === id) : null;
+      const user = getEffectiveUser();
+      const infoOnly = isInfoOnly(item);
+      const canModifyManagers = !infoOnly && Boolean(user?.canAssign);
+      if (canModifyManagers) {
+        renderModalManagerBox(infoOnly, item, canModifyManagers);
+      }
     });
 
     $('schMemo').addEventListener('input', (e) => {
@@ -7908,6 +9359,86 @@
         return;
       }
 
+      const copyBriefBtn = e.target.closest('[data-copy-briefing]');
+      if (copyBriefBtn) {
+        e.stopPropagation();
+        const ds = copyBriefBtn.dataset.copyBriefing;
+        copyTextToClipboard(buildDailyBriefingText(ds)).then((ok) => {
+          showToast(ok ? `${formatShortDateLabel(ds)} 브리핑이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
+        return;
+      }
+
+      if (e.target.closest('[data-mark-all-seen]')) {
+        markAllMyChangesSeen();
+        return;
+      }
+
+      const weekJumpBtn = e.target.closest('[data-week-jump]');
+      if (weekJumpBtn) {
+        const col = $(`weekCol-${weekJumpBtn.dataset.weekJump}`);
+        if (col) col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      if (e.target.closest('[data-open-preset-modal]')) {
+        openPresetModal();
+        return;
+      }
+
+      const presetArtistBtn = e.target.closest('[data-preset-artist]');
+      if (presetArtistBtn) {
+        state.presetArtist = presetArtistBtn.dataset.presetArtist;
+        renderPresetModal();
+        return;
+      }
+
+      const presetDeptBtn = e.target.closest('[data-preset-dept]');
+      if (presetDeptBtn) {
+        state.presetDept = presetDeptBtn.dataset.presetDept;
+        renderPresetModal();
+        return;
+      }
+
+      const qaApplyPresetBtn = e.target.closest('[data-qa-apply-preset]');
+      if (qaApplyPresetBtn) {
+        const schId = qaApplyPresetBtn.dataset.qaApplyPreset;
+        const deptKey = qaApplyPresetBtn.dataset.qaDeptKey;
+        const targetSch = state.schedules.find((s) => s.id === schId);
+        const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+        const deptPreset = state.artistPresets?.[targetSch?.artist]?.[deptKey];
+        if (!targetSch || !deptDef || !deptPreset) return;
+
+        const nextAssignments = cloneScheduleAssignments(targetSch);
+        if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+        for (const t of deptDef.tasks) {
+          const p = deptPreset[t.key];
+          if (!p) continue;
+          const isNone = Boolean(p.none);
+          const members = isNone ? [] : (Array.isArray(p.members) ? [...p.members] : []);
+          const curVeh = nextAssignments[deptKey][t.key]?.vehicle || '';
+          const hasInt = members.some((m) => !EXTERNAL_LABELS.has(m));
+          if (isNone || members.length > 0) {
+            nextAssignments[deptKey][t.key] = {
+              none: isNone,
+              members,
+              ...(t.vehicle ? { vehicle: isNone || !hasInt ? '' : curVeh } : {}),
+            };
+          }
+        }
+        const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+        state.qaTouchedIds.add(schId);
+        updateDoc(doc(db, 'schedules', schId), {
+          managers: nextManagers,
+          assignments: nextAssignments,
+          updatedAt: serverTimestamp(),
+        }).then(() => {
+          writeLog('빠른 배정(기본 프리셋)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label})`);
+          showToast(`${getArtistDisplayName(targetSch.artist)} 기본 배정이 적용되었습니다.`);
+        });
+        return;
+      }
+
       const qaAllNoneBtn = e.target.closest('[data-qa-all-none]');
       if (qaAllNoneBtn) {
         const schId = qaAllNoneBtn.dataset.qaAllNone;
@@ -7970,6 +9501,7 @@
       const impChip = e.target.closest('[data-impersonate]');
       if (impChip) {
         state.impersonateEmail = impChip.dataset.impersonate;
+        recomputeMyChanges();
         updateImpersonateOptions();
         renderAppShell();
         renderActiveTab();
@@ -8060,6 +9592,28 @@
           b.classList.toggle('selected', b.dataset.vehicleOpt === '')
         );
       };
+
+      const presetNoneChk = e.target.closest('[data-preset-none]');
+      if (presetNoneChk) {
+        const tKey = presetNoneChk.dataset.presetNone;
+        const card = document.querySelector(`[data-preset-task-card="${tKey}"]`);
+        if (card && presetNoneChk.checked) {
+          card.querySelectorAll(`input[data-preset-member="${tKey}"]`).forEach((inp) => { inp.checked = false; });
+        }
+        return;
+      }
+
+      const presetMemInp = e.target.closest('[data-preset-member]');
+      if (presetMemInp) {
+        const tKey = presetMemInp.dataset.presetMember;
+        const card = document.querySelector(`[data-preset-task-card="${tKey}"]`);
+        if (card) {
+          const anyOn = card.querySelectorAll(`input[data-preset-member="${tKey}"]:checked`).length > 0;
+          const noneInp = card.querySelector(`[data-preset-none="${tKey}"]`);
+          if (anyOn && noneInp) noneInp.checked = false;
+        }
+        return;
+      }
 
       const noneChk = e.target.closest('[data-task-none]');
       if (noneChk) {
@@ -8313,8 +9867,40 @@
       floatingTip.classList.remove('is-cal-preview');
     }
 
+    function showBusyTooltip(el) {
+      if (!el) return;
+      clearCalTipTimer();
+      activeCalTipCell = null;
+      activeTipChip = el;
+      floatingTip.classList.remove('is-cal-preview');
+      try {
+        const data = JSON.parse(el.dataset.busyTip || '{}');
+        const rows = (data.items || []).map(
+          (it) => `<div class="tip-row"><span class="tip-task">${esc(it.time)}</span><span class="tip-members">${esc(it.title)}</span></div>`
+        ).join('');
+        floatingTip.innerHTML = `
+          <div style="font-size:11px;font-weight:800;color:#fcd34d;margin-bottom:2px;">${esc(data.date || '')} ${esc(data.name || '')} 당일 기배정</div>
+          ${rows}
+        `;
+      } catch (_) {
+        floatingTip.textContent = '당일 다른 일정 배정됨';
+      }
+      floatingTip.classList.remove('hidden');
+      const rect = el.getBoundingClientRect();
+      const tipRect = floatingTip.getBoundingClientRect();
+      const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
+      floatingTip.style.top = `${top}px`;
+      floatingTip.style.left = `${left}px`;
+    }
+
     document.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
+      const busyEl = e.target.closest('[data-busy-tip]');
+      if (busyEl) {
+        showBusyTooltip(busyEl);
+        return;
+      }
       const chip = e.target.closest('[data-dept-tip]');
       if (chip) {
         showDeptTooltip(chip);
@@ -8340,6 +9926,12 @@
 
     document.addEventListener('pointerout', (e) => {
       if (e.pointerType !== 'mouse') return;
+      const busyEl = e.target.closest('[data-busy-tip]');
+      if (busyEl) {
+        const relBusy = e.relatedTarget?.closest?.('[data-busy-tip]');
+        if (relBusy !== busyEl) hideDeptTooltip();
+        return;
+      }
       const chip = e.target.closest('[data-dept-tip]');
       if (chip) {
         const relChip = e.relatedTarget?.closest?.('[data-dept-tip]');
@@ -8370,7 +9962,7 @@
         return;
       }
       const t = e.target;
-      swipeIgnore = Boolean(t.closest('.quick-chips, .impersonate-chips, .table-wrap, input, select, textarea, .modal-backdrop'));
+      swipeIgnore = Boolean(t.closest('.quick-chips, .impersonate-chips, .table-wrap, .vb-week-wrap, input, select, textarea, .modal-backdrop'));
       swipeStartX = e.touches[0].clientX;
       swipeStartY = e.touches[0].clientY;
       swipeStartTime = Date.now();
@@ -8413,13 +10005,18 @@
         if (st.year) state.year = st.year;
         if (st.month) state.month = st.month;
         if (st.listBaseDate) state.listBaseDate = st.listBaseDate;
+        if (st.weekBaseDate) state.weekBaseDate = st.weekBaseDate;
         if (st.selectedDate) state.selectedDate = st.selectedDate;
         if (st.viewMode) state.viewMode = st.viewMode;
         if (st.tab) state.activeTab = st.tab;
 
         renderAppShell();
         const targetYear =
-          state.viewMode === 'list' ? Number(state.listBaseDate.slice(0, 4)) : state.year;
+          state.viewMode === 'list'
+            ? Number(state.listBaseDate.slice(0, 4))
+            : state.viewMode === 'week'
+              ? Number(state.weekBaseDate.slice(0, 4))
+              : state.year;
         if (state.subscribedYear !== targetYear) {
           subscribeSchedulesForYear(targetYear);
         } else {
@@ -8436,8 +10033,13 @@
       }
     }, { passive: false });
 
-    // 키보드 단축키: ESC 모달 닫기 · 캘린더 날짜 셀 Enter/Space 선택
+    // 키보드 단축키: ESC 모달 닫기 · 캘린더 Enter/Space · PC 단축키(/, T, N, 1/2/3, V, ?)
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const topModal = getTopOpenModal();
+        if (topModal) closeModal(topModal.id);
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         const calCell = e.target.closest?.('[data-select-date]');
         if (calCell) {
@@ -8452,10 +10054,58 @@
           return;
         }
       }
-      if (e.key !== 'Escape') return;
-      const topModal = getTopOpenModal();
-      if (topModal) {
-        closeModal(topModal.id);
+
+      if (window.innerWidth <= 960 || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ($('appScreen').classList.contains('hidden')) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        if (!$('shortcutModal').classList.contains('hidden')) closeModal('shortcutModal');
+        else if (!getTopOpenModal()) openModal('shortcutModal');
+        return;
+      }
+
+      if (getTopOpenModal()) return;
+      const keyLow = e.key.toLowerCase();
+
+      if (e.key === '/') {
+        e.preventDefault();
+        if (state.activeTab !== 'schedules') switchTab('schedules');
+        $('filtersBox').classList.remove('hidden');
+        setTimeout(() => $('filterSearch')?.focus(), 20);
+      } else if (keyLow === 't') {
+        e.preventDefault();
+        if (state.activeTab === 'schedules') $('btnThisMonth')?.click();
+        else {
+          const todayStr = getTodayKstStr();
+          const [y, m] = todayStr.split('-').map(Number);
+          state.year = y;
+          state.month = m;
+          state.selectedDate = todayStr;
+          state.weekBaseDate = todayStr;
+          if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+          else renderActiveTab();
+        }
+      } else if (keyLow === 'n') {
+        const user = getEffectiveUser();
+        if (user?.canCreate) {
+          e.preventDefault();
+          openScheduleModal();
+        }
+      } else if (keyLow === 'v') {
+        e.preventDefault();
+        openVehicleBoardModal();
+      } else if (keyLow === '1' && state.activeTab === 'schedules') {
+        e.preventDefault();
+        $('btnViewList')?.click();
+      } else if (keyLow === '2' && state.activeTab === 'schedules') {
+        e.preventDefault();
+        $('btnViewWeek')?.click();
+      } else if (keyLow === '3' && state.activeTab === 'schedules') {
+        e.preventDefault();
+        $('btnViewCal')?.click();
       }
     });
 
@@ -8471,6 +10121,7 @@
             year: state.year,
             month: state.month,
             listBaseDate: state.listBaseDate,
+            weekBaseDate: state.weekBaseDate,
             selectedDate: state.selectedDate,
           },
           ''
