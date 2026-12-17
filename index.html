@@ -350,6 +350,21 @@
       display: flex;
       flex-direction: column;
     }
+    .panel-head-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel-head-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .grouped-item-row {
       width: 100%;
       display: flex;
@@ -2115,6 +2130,25 @@
         z-index: 2;
       }
       .daou-footer-note { text-align: left; }
+      .grouped-item-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 11px 12px;
+      }
+      .grouped-item-row .inline-detail-left {
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+      }
+      .grouped-item-row .inline-detail-title {
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .grouped-item-row .dept-assign-wrap {
+        width: 100%;
+        justify-content: flex-end;
+      }
       .quick-assign-item {
         flex-direction: column;
         align-items: stretch;
@@ -2275,16 +2309,18 @@
       <!-- 탭 1-2: 팀원용 내 배정 일정 -->
       <section id="tab-myschedules" class="hidden">
         <div class="panel">
-          <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div id="mySchedulesTitle" style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;">내 배정 일정</div>
-              <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div id="mySchedulesTitle" style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;">내 배정 일정</div>
+                <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
+              </div>
             </div>
             <div class="month-nav">
-              <button id="btnMyPrevMonth" class="btn nav-arrow" aria-label="이전 달">‹</button>
-              <div id="myMonthLabel" class="month-label"></div>
-              <button id="btnMyNextMonth" class="btn nav-arrow" aria-label="다음 달">›</button>
-              <button id="btnMyThisMonth" class="btn nav-today">이번 달</button>
+              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+              <div class="month-label" data-month-label></div>
+              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
             </div>
           </div>
           <div id="mySchedulesList"></div>
@@ -2296,10 +2332,7 @@
         <div id="managerDetailPanel" class="panel hidden"></div>
         <div id="managerBalancePanel" class="panel">
           <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong>팀별·직원별 배정 현황</strong>
-              <span id="mgrMonthBadge" class="month-badge"></span>
-            </div>
+            <strong>팀별·직원별 배정 현황</strong>
           </div>
           <div id="managerStatsGrid"></div>
           <div class="bottom-team-filter-bar">
@@ -2311,10 +2344,15 @@
       <!-- 탭 3: 빠른 배정 (별도 탭) -->
       <section id="tab-quickassign" class="hidden">
         <div class="panel">
-          <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
               <strong>부서·업무별 빠른 배정</strong>
-              <span id="qaMonthBadge" class="month-badge"></span>
+            </div>
+            <div class="month-nav">
+              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+              <div class="month-label" data-month-label></div>
+              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
             </div>
           </div>
           <div id="quickAssignSelectorBar" class="qa-selector-bar"></div>
@@ -2326,10 +2364,15 @@
       <section id="tab-artists" class="hidden">
         <div id="artistDetailPanel" class="panel hidden"></div>
         <div class="panel">
-          <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
               <strong>아티스트·구분별 활동 요약</strong>
-              <span id="artistMonthBadge" class="month-badge"></span>
+            </div>
+            <div class="month-nav">
+              <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+              <div class="month-label" data-month-label></div>
+              <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+              <button type="button" class="btn nav-today" data-month-today>이번 달</button>
             </div>
           </div>
           <div id="artistStatsGrid" class="stat-card-grid"></div>
@@ -3032,6 +3075,24 @@
 
     function monthBadgeHtml(year, month) {
       return `<span class="month-badge">${year}년 ${month}월</span>`;
+    }
+
+    function monthNavHtml(year, month) {
+      return `
+        <div class="month-nav">
+          <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+          <div class="month-label" data-month-label>${year}년 ${month}월</div>
+          <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+          <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+        </div>
+      `;
+    }
+
+    function syncAllMonthLabels() {
+      const text = `${state.year}년 ${state.month}월`;
+      document.querySelectorAll('[data-month-label]').forEach((el) => {
+        el.textContent = text;
+      });
     }
 
     function renderGroupedDetailList(items) {
@@ -3905,7 +3966,7 @@
       const user = getEffectiveUser();
       if (!user) return;
       const ym = ymKey(state.year, state.month);
-      $('myMonthLabel').textContent = `${state.year}년 ${state.month}월`;
+      syncAllMonthLabels();
 
       const teamInfo = TEAM_META[user.team] || null;
       const teamBadgeHtml = teamInfo
@@ -3926,8 +3987,7 @@
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym));
 
-      const mgrBadge = $('mgrMonthBadge');
-      if (mgrBadge) mgrBadge.textContent = `${state.year}년 ${state.month}월`;
+
 
       const staffEntries = state.staffList.filter((s) => s.name);
       const detailPanel = $('managerDetailPanel');
@@ -3943,14 +4003,16 @@
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
-          <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              ${tTeamHtml}
-              <strong>${esc(targetName)} 님 배정 스케줄</strong>
-              ${monthBadgeHtml(state.year, state.month)}
-              <span class="badge badge-artist">${mine.length}건</span>
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                ${tTeamHtml}
+                <strong>${esc(targetName)} 님 배정 스케줄</strong>
+                <span class="badge badge-artist">${mine.length}건</span>
+              </div>
+              <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
             </div>
-            <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
+            ${monthNavHtml(state.year, state.month)}
           </div>
           ${renderGroupedDetailList(mine)}
         `;
@@ -4059,8 +4121,7 @@
       const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.date.startsWith(ym) && !isInfoOnly(s));
       const managers = getManagerNames();
 
-      const qaBadge = $('qaMonthBadge');
-      if (qaBadge) qaBadge.textContent = `${state.year}년 ${state.month}월`;
+      syncAllMonthLabels();
 
       const restrictToOwnTeam =
         !isAdminRole(user?.role) &&
@@ -4141,8 +4202,7 @@
       const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
       const map = new Map();
 
-      const artistBadge = $('artistMonthBadge');
-      if (artistBadge) artistBadge.textContent = `${state.year}년 ${state.month}월`;
+      syncAllMonthLabels();
 
       for (const code of ARTIST_SUMMARY_ORDER) {
         map.set(code, []);
@@ -4163,13 +4223,15 @@
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
-          <div class="toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong>${esc(displayName)} 스케줄</strong>
-              ${monthBadgeHtml(state.year, state.month)}
-              <span class="badge badge-artist">${artistItems.length}건</span>
+          <div class="panel-head-stack">
+            <div class="panel-head-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(displayName)} 스케줄</strong>
+                <span class="badge badge-artist">${artistItems.length}건</span>
+              </div>
+              <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
             </div>
-            <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+            ${monthNavHtml(state.year, state.month)}
           </div>
           ${renderGroupedDetailList(artistItems)}
         `;
@@ -4821,16 +4883,7 @@
 
     $('btnLogout').addEventListener('click', () => signOut(auth));
 
-    $('btnMyPrevMonth').addEventListener('click', () => handleMonthChange(-1));
-    $('btnMyNextMonth').addEventListener('click', () => handleMonthChange(1));
-    $('btnMyThisMonth').addEventListener('click', () => {
-      const todayStr = getTodayKstStr();
-      const [y, m] = todayStr.split('-').map(Number);
-      state.year = y;
-      state.month = m;
-      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
-      else renderMySchedulesTab();
-    });
+
 
     $('staffSearchInput').addEventListener('input', (e) => {
       state.staffSearch = e.target.value.trim();
@@ -5301,6 +5354,27 @@
 
     // 전역 이벤트 위임
     document.addEventListener('click', (e) => {
+      const monthShiftBtn = e.target.closest('[data-month-shift]');
+      if (monthShiftBtn) {
+        const delta = Number(monthShiftBtn.dataset.monthShift);
+        if (Number.isFinite(delta) && delta !== 0) {
+          handleMonthChange(delta);
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-month-today]')) {
+        const todayStr = getTodayKstStr();
+        const [y, m] = todayStr.split('-').map(Number);
+        state.year = y;
+        state.month = m;
+        state.selectedDate = todayStr;
+        pushNavHistory();
+        if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+        else renderActiveTab();
+        return;
+      }
+
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         switchTab(tabBtn.dataset.tab);
