@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>매니지먼트 스케줄 업무 분배표</title>
+  <title>MPMG MUSIC 스케줄</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -151,6 +151,109 @@
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+    .brand-sub {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+    .past-schedules-box {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .past-schedules-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .past-schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .past-schedule-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      border: 1px solid #f1f5f9;
+      border-left: 3px solid var(--accent, #cbd5e1);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+    .past-schedule-row:hover {
+      background: #f1f5f9;
+    }
+    .past-schedule-row.is-cancelled .past-title {
+      text-decoration: line-through;
+      color: var(--danger);
+    }
+    .past-date {
+      font-weight: 700;
+      color: #64748b;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 72px;
+      font-variant-numeric: tabular-nums;
+    }
+    .past-title {
+      font-weight: 600;
+      color: #334155;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .past-mgr {
+      font-size: 11.5px;
+      color: #64748b;
+      white-space: nowrap;
+      flex-shrink: 0;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .artist-stat-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .artist-metric-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      font-weight: 600;
+      color: #334155;
+    }
+    .artist-metric-pill.is-warn {
+      color: #b45309;
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .artist-metric-pill.is-ok {
+      color: #15803d;
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
     .sync-dot {
       width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
       box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
@@ -1577,7 +1680,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="sync-dot" title="Firebase 실시간 연결됨"></span>
-        <span>매니지먼트 스케줄</span>
+        <span>MPMG MUSIC</span><span class="brand-sub">스케줄</span>
       </div>
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip" title="내 정보 및 비밀번호 변경"></button>
@@ -1667,6 +1770,7 @@
               </table>
             </div>
             <div id="mobileScheduleList" class="mobile-list"></div>
+            <div id="pastSchedulesSection" class="past-schedules-box hidden"></div>
           </div>
 
           <!-- 캘린더 뷰 -->
@@ -1840,7 +1944,7 @@
           <div class="field" style="margin-bottom:0;">
             <label for="stfInitPassword">초기 로그인 비밀번호 (6자 이상)</label>
             <div class="pw-input-row">
-              <input id="stfInitPassword" class="input" type="text" value="123456" minlength="6" placeholder="초기 비밀번호 입력" />
+              <input id="stfInitPassword" class="input" type="text" value="mpmg0014!" minlength="6" placeholder="초기 비밀번호 입력" />
               <button type="button" id="btnToggleInitPw" class="btn btn-sm">숨김</button>
             </div>
             <div class="pw-hint-text">
@@ -2164,10 +2268,10 @@
     };
 
     const ROLE_DESCRIPTIONS = {
-      admin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·직원 권한 관리가 가능합니다.',
-      subadmin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·직원 권한 관리가 가능합니다.',
-      lead: '전체 일정을 조회하고 소속 팀 파트의 담당자·차량 배정 및 통계를 열람할 수 있습니다.',
-      member: '전체 일정을 조회할 수 있으며, 본인이 배정된 일정의 메모를 수정할 수 있습니다.',
+      admin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·내보내기·직원 권한 관리가 가능합니다.',
+      subadmin: '전체 일정 조회 및 모든 부서 배정·등록·수정·삭제·통계·내보내기·직원 권한 관리가 가능합니다.',
+      lead: '전체 일정 조회 및 일정 등록·수정·삭제와 소속 팀 담당자·차량 배정이 가능합니다. (통계·내보내기 제외)',
+      member: '전체 일정 조회 및 일정 등록·수정·삭제가 가능합니다. (담당자 배정·통계·내보내기 제외)',
       viewer: '전체 목록 대신 본인에게 배정된 일정만 필터링되어 열람할 수 있습니다.',
     };
 
@@ -2196,19 +2300,19 @@
       },
       lead: {
         viewScope: 'all',
-        canCreate: false,
-        canEdit: false,
+        canCreate: true,
+        canEdit: true,
         canAssign: true,
-        canDelete: false,
-        canStats: true,
+        canDelete: true,
+        canStats: false,
         canExport: false,
       },
       member: {
         viewScope: 'all',
-        canCreate: false,
-        canEdit: false,
+        canCreate: true,
+        canEdit: true,
         canAssign: false,
-        canDelete: false,
+        canDelete: true,
         canStats: false,
         canExport: false,
       },
@@ -2780,9 +2884,8 @@
         activeDetailCount > 0 ? `상세 필터 (${activeDetailCount})` : '상세 필터';
       $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
 
-      const filtered = monthItems
+      const baseFiltered = monthItems
         .filter((s) => {
-          if (state.viewMode === 'list' && s.date < state.listBaseDate) return false;
           if (state.filters.unassignedOnly) {
             if (isInfoOnly(s) || s.status === 'cancelled' || hasAnyAssignment(s)) return false;
           }
@@ -2800,6 +2903,13 @@
         })
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
+      const filtered = state.viewMode === 'list'
+        ? baseFiltered.filter((s) => s.date >= state.listBaseDate)
+        : baseFiltered;
+      const pastItems = state.viewMode === 'list'
+        ? baseFiltered.filter((s) => s.date < state.listBaseDate)
+        : [];
+
       $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
       $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
       $('chipHideCancelled').classList.toggle('active', state.filters.hideCancelled);
@@ -2813,6 +2923,7 @@
 
       if (state.viewMode === 'list') {
         renderScheduleTableAndCards(filtered, conflicts);
+        renderPastSchedules(pastItems, activeYm);
       } else {
         renderCalendarView(filtered, conflicts);
       }
@@ -2974,6 +3085,45 @@
         }
       }
       mList.innerHTML = parts.join('');
+    }
+
+    function renderPastSchedules(pastItems, activeYm) {
+      const box = $('pastSchedulesSection');
+      if (!box) return;
+      if (!pastItems || pastItems.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const [yStr, mStr] = activeYm.split('-');
+      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const rows = pastItems.map((s) => {
+        const d = new Date(`${s.date}T00:00:00+09:00`);
+        const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
+        const [, mm, dd] = s.date.split('-');
+        const theme = getArtistTheme(s);
+        const mgrText = (s.managers || []).length > 0
+          ? s.managers.join(', ')
+          : isInfoOnly(s)
+            ? '참고용'
+            : '미배정';
+        return `
+          <button type="button" class="past-schedule-row ${s.status === 'cancelled' ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
+            <span class="past-date">${Number(mm)}.${pad2(Number(dd))} ${dow}</span>
+            <span class="past-title">${esc(getDisplayTitle(s))}</span>
+            <span class="past-mgr">${esc(mgrText)}</span>
+          </button>
+        `;
+      }).join('');
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="past-schedules-head">
+          <span>${Number(yStr)}년 ${Number(mStr)}월 지난 스케줄</span>
+          <span class="badge badge-info">${pastItems.length}건</span>
+        </div>
+        <div class="past-schedule-list">${rows}</div>
+      `;
     }
 
     function renderCalendarView(items, conflicts) {
@@ -3210,23 +3360,36 @@
         const cancelled = list.length - active.length;
         const days = new Set(active.map((s) => s.date)).size;
         const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
-        const unassigned = active.filter((s) => !isInfoOnly(s) && !hasAnyAssignment(s)).length;
+        const assignable = active.filter((s) => !isInfoOnly(s));
+        const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+        const unassigned = assignable.length - assigned;
+        const infoCount = active.length - assignable.length;
+        const assignPct = assignable.length > 0 ? Math.round((assigned / assignable.length) * 100) : 0;
         const displayName = getArtistDisplayName(artist);
         const theme = getArtistTheme({ artist });
 
-        const subText = infoOnly
-          ? `참고용 · 배정 불필요${cancelled ? ` · 취소 ${cancelled}건` : ''}`
-          : `활동 ${days}일 · 미배정 ${unassigned}건${cancelled ? ` · 취소 ${cancelled}건` : ''}`;
+        const metricsHtml = infoOnly
+          ? `
+            <span class="artist-metric-pill">활동 ${days}일</span>
+            <span class="artist-metric-pill">참고용 (배정 불필요)</span>
+            ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+          `
+          : `
+            <span class="artist-metric-pill">활동 ${days}일</span>
+            <span class="artist-metric-pill is-ok">배정 ${assigned}건</span>
+            <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}건</span>
+            ${infoCount > 0 ? `<span class="artist-metric-pill">참고 ${infoCount}건</span>` : ''}
+            ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+          `;
 
         return `
           <button type="button" class="stat-card" style="text-align:left;cursor:pointer;border-left:4px solid ${theme.accent};background:${theme.bg};" data-jump-artist="${esc(artist)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <strong>${esc(displayName)}</strong>
-              <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">${active.length}건</span>
+              <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">총 ${active.length}건</span>
             </div>
-            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">
-              ${subText}
-            </div>
+            <div class="artist-stat-metrics">${metricsHtml}</div>
+            ${!infoOnly && assignable.length > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${assignPct}%;background:${theme.accent};"></div></div>` : ''}
           </button>
         `;
       });
@@ -3551,7 +3714,7 @@
       $('stfEmail').disabled = isEdit;
 
       $('stfInitPwWrap').classList.toggle('hidden', isEdit);
-      $('stfInitPassword').value = '123456';
+      $('stfInitPassword').value = 'mpmg0014!';
       $('stfInitPassword').type = 'text';
       $('stfInitPassword').required = !isEdit;
       $('btnToggleInitPw').textContent = '숨김';
