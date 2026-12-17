@@ -27,7 +27,6 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html {
-      overflow-y: scroll;
       scrollbar-gutter: stable;
       -webkit-text-size-adjust: 100%;
     }
@@ -38,8 +37,7 @@
       color: var(--text);
       font-size: 14px;
       line-height: 1.5;
-      overflow-x: hidden;
-      overscroll-behavior-y: none;
+      overflow-x: clip;
     }
 
     button, input, select, textarea {
@@ -415,7 +413,7 @@
       width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
       box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
     }
-    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; margin-left: auto; }
     .user-chip {
       display: inline-flex;
       align-items: center;
@@ -541,6 +539,27 @@
     }
 
     /* 메인 컨테이너 */
+    @keyframes tabSlideInRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes tabSlideInLeft {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .main > section.tab-enter-right {
+      animation: tabSlideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .main > section.tab-enter-left {
+      animation: tabSlideInLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .main > section.tab-enter-fade {
+      animation: tabFadeIn 0.18s ease-out;
+    }
     .main {
       max-width: 1400px;
       margin: 0 auto;
@@ -1152,11 +1171,16 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 11px 12px;
+      padding: 12px 14px;
       background: var(--row-bg, #ffffff);
-      border: 1px solid rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(15, 23, 42, 0.07);
       border-left: 4px solid var(--accent, var(--primary));
-      border-radius: 10px;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: box-shadow 0.14s ease;
+    }
+    .quick-assign-item:hover {
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
     }
     .quick-assign-info {
       display: flex;
@@ -1180,14 +1204,17 @@
       overflow-wrap: break-word;
     }
     .quick-assign-select {
-      width: 148px;
-      min-height: 36px;
-      padding: 5px 10px;
-      font-size: 13px;
+      width: 132px;
+      min-height: 34px;
+      padding: 4px 10px;
+      font-size: 12.5px;
       font-weight: 600;
       border-radius: 8px;
+      border-color: #cbd5e1;
       flex-shrink: 0;
       background: #ffffff;
+      color: #334155;
+      cursor: pointer;
     }
 
     /* 모달 / 바텀시트 */
@@ -1738,7 +1765,8 @@
       .mobile-nav { display: block; }
       .fab { display: flex; align-items: center; justify-content: center; }
       #btnAddScheduleTop { display: none !important; }
-      .topbar { padding: 10px 12px; }
+      .topbar { padding: calc(10px + env(safe-area-inset-top)) 12px 10px; gap: 8px; }
+      .top-actions { width: 100%; justify-content: flex-end; }
       .main { padding: 12px 12px 92px; }
       .panel { padding: 14px 12px; }
       .quick-chips {
@@ -1802,9 +1830,12 @@
         flex-direction: column;
         gap: 2px;
       }
+      .qa-actions-right {
+        width: 100%;
+        justify-content: flex-end;
+      }
       .quick-assign-select {
-        width: 156px;
-        align-self: flex-end;
+        width: 136px;
       }
     }
   </style>
@@ -1861,7 +1892,7 @@
 
     <!-- 데스크톱 탭 -->
     <nav class="desktop-tabs" id="desktopTabs">
-      <button class="tab-btn active" data-tab="schedules">스케줄 분배표</button>
+      <button class="tab-btn active" data-tab="schedules">스케줄</button>
       <button class="tab-btn" data-tab="myschedules">내 배정 일정</button>
       <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
       <button class="tab-btn" data-tab="quickassign">빠른 배정</button>
@@ -3668,7 +3699,7 @@
               </div>
               <div class="qa-actions-right">
                 <select class="select quick-assign-select" data-quick-assign="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(activeTask.key)}">
-                  <option value="">${esc(activeTask.label)} 지정...</option>
+                  <option value="">담당자 선택</option>
                   ${options.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}
                 </select>
                 <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
@@ -3856,15 +3887,39 @@
       document.body.classList.toggle('modal-open', hasOpenModal);
     }
 
+    function getVisibleTabOrder() {
+      return Array.from(document.querySelectorAll('#desktopTabs [data-tab]'))
+        .filter((btn) => !btn.classList.contains('hidden'))
+        .map((btn) => btn.dataset.tab);
+    }
+
     function switchTab(nextTab, pushHistory = true) {
       if (!nextTab) return;
       if (state.activeTab === nextTab) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
+      const order = getVisibleTabOrder();
+      const prevIdx = order.indexOf(state.activeTab);
+      const nextIdx = order.indexOf(nextTab);
+      const animClass =
+        prevIdx !== -1 && nextIdx !== -1
+          ? nextIdx > prevIdx
+            ? 'tab-enter-right'
+            : 'tab-enter-left'
+          : 'tab-enter-fade';
+
       state.activeTab = nextTab;
       renderAppShell();
       renderActiveTab();
+
+      const nextSec = $(`tab-${nextTab}`);
+      if (nextSec) {
+        nextSec.classList.remove('tab-enter-right', 'tab-enter-left', 'tab-enter-fade');
+        void nextSec.offsetWidth;
+        nextSec.classList.add(animClass);
+      }
+
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (pushHistory) {
         history.pushState({ tab: nextTab }, '');
@@ -5101,6 +5156,39 @@
     });
 
     window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
+
+    // 모바일 좌우 스와이프로 탭 자연스럽게 전환
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeIgnore = false;
+    const mainEl = document.querySelector('.main');
+    if (mainEl) {
+      mainEl.addEventListener('touchstart', (e) => {
+        if (window.innerWidth > 960 || e.touches.length !== 1) return;
+        if (document.body.classList.contains('modal-open')) return;
+        const t = e.target;
+        swipeIgnore = Boolean(t.closest('.quick-chips, .table-wrap, input, select, textarea'));
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      mainEl.addEventListener('touchend', (e) => {
+        if (swipeIgnore || window.innerWidth > 960 || e.changedTouches.length !== 1) return;
+        if (document.body.classList.contains('modal-open')) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          const order = getVisibleTabOrder();
+          const idx = order.indexOf(state.activeTab);
+          if (idx === -1) return;
+          if (dx < 0 && idx < order.length - 1) {
+            switchTab(order[idx + 1]);
+          } else if (dx > 0 && idx > 0) {
+            switchTab(order[idx - 1]);
+          }
+        }
+      }, { passive: true });
+    }
 
     // 모바일 뒤로가기 모션(popstate) 시 열려 있는 모달 닫기 및 이전 탭 복귀
     window.addEventListener('popstate', (e) => {
