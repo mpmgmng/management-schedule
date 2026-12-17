@@ -984,6 +984,204 @@
       border: 1px solid #ddd6fe;
     }
 
+    /* 상세 필터 버튼 높이 정렬 */
+    .filters-grid .btn-sm {
+      min-height: 36px;
+      height: 36px;
+    }
+
+    /* 인라인 원클릭 빠른 배정 보드 */
+    .qa-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .qa-status-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .qa-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qa-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent, var(--primary));
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.16s, box-shadow 0.16s, background-color 0.16s;
+    }
+    .qa-card.is-done {
+      border-color: #bbf7d0;
+      background: #fafefb;
+    }
+    .qa-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      background: var(--row-bg, #f8fafc);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      flex-wrap: wrap;
+    }
+    .qa-card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .qa-card-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .qa-card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      word-break: keep-all;
+    }
+    .qa-card-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .qa-status-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .qa-status-tag.is-pending { background: #fef3c7; color: #b45309; }
+    .qa-status-tag.is-partial { background: #eff6ff; color: #1d4ed8; }
+    .qa-status-tag.is-done { background: #dcfce7; color: #15803d; }
+    .qa-card-body {
+      display: flex;
+      flex-direction: column;
+      padding: 4px 0;
+    }
+    .qa-task-row {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      align-items: start;
+      gap: 8px;
+      padding: 7px 13px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .qa-task-row:last-child { border-bottom: none; }
+    .qa-task-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-top: 4px;
+      white-space: nowrap;
+    }
+    .qa-task-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .qa-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
+    }
+    .qa-pill:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .qa-pill:active { transform: scale(0.96); }
+    .qa-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .qa-pill.is-external.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #ffffff;
+    }
+    .qa-pill.is-none {
+      color: #64748b;
+      background: #ffffff;
+      border-style: dashed;
+    }
+    .qa-pill.is-none.active {
+      background: #475569;
+      border-color: #475569;
+      border-style: solid;
+      color: #ffffff;
+    }
+    .qa-vehicle-select {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 132px;
+    }
+    .qa-vehicle-select.is-empty {
+      border-color: #e2e8f0;
+      background: #ffffff;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    /* 배정 초기화 구역 */
+    .danger-zone-divider {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #fecaca;
+    }
+    .danger-zone-head {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 6px;
+    }
+    .danger-zone-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 10px;
+      line-height: 1.45;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -1089,9 +1287,9 @@
     .user-chip {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       height: 34px;
-      padding: 0 11px 0 8px;
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
@@ -1102,6 +1300,8 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
       transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
     }
+    .user-chip.has-team { padding-left: 6px; }
+    .user-chip.has-role { padding-right: 6px; }
     .user-chip:hover {
       border-color: #cbd5e1;
       background: #f8fafc;
@@ -1111,7 +1311,7 @@
       display: inline-flex;
       align-items: center;
       height: 22px;
-      padding: 0 8px;
+      padding: 0 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
@@ -1125,16 +1325,19 @@
       color: #0f172a;
       font-weight: 700;
       letter-spacing: -0.01em;
+      line-height: 1;
     }
     .uc-role-badge {
       display: inline-flex;
       align-items: center;
-      height: 19px;
-      padding: 0 6px;
-      border-radius: 6px;
+      justify-content: center;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
       font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
+      line-height: 1;
     }
     .uc-role-badge.role-admin {
       background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
@@ -2528,6 +2731,13 @@
         width: 100%;
         justify-content: flex-end;
       }
+      .qa-task-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 8px 11px;
+      }
+      .qa-task-label { padding-top: 0; }
+      .qa-card-head { padding: 10px 11px; }
       .quick-assign-item {
         flex-direction: column;
         align-items: stretch;
@@ -2796,11 +3006,21 @@
 
         <div class="panel">
           <div class="toolbar">
-            <strong>데이터 내보내기 및 백업</strong>
+            <strong>데이터 관리 및 백업</strong>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btnExportCsv" class="btn btn-sm">현재 월 CSV 내보내기</button>
             <button id="btnExportJson" class="btn btn-sm">조회 연도 JSON 백업</button>
+          </div>
+          <div id="resetAssignZone" class="danger-zone-divider hidden">
+            <div class="danger-zone-head">테스트 배정 내역 초기화</div>
+            <p class="danger-zone-desc">
+              일정 자체(제목·날짜·메모·다우오피스 연동)는 유지하고, 배정된 담당자·차량 내역만 안전하게 비웁니다.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnResetMonthAssign" class="btn btn-ghost-danger btn-sm">현재 월 배정 초기화</button>
+              <button type="button" id="btnResetAllAssign" class="btn btn-danger btn-sm">전체 배정 일괄 초기화</button>
+            </div>
           </div>
         </div>
       </section>
@@ -2832,6 +3052,10 @@
         <input type="hidden" id="schId" />
         <div class="modal-body-grid">
           <div class="modal-col-left">
+            <div class="field" id="schArtistField">
+              <label for="schArtist">아티스트</label>
+              <select id="schArtist" class="select"></select>
+            </div>
             <div class="field">
               <label for="schTitle">일정명</label>
               <input id="schTitle" class="input" required />
@@ -3179,6 +3403,8 @@
       deleteDoc,
       addDoc,
       onSnapshot,
+      getDocs,
+      writeBatch,
       query,
       where,
       orderBy,
@@ -3422,7 +3648,8 @@
       selectedArtistSummary: '',
       selectedManagerDetail: '',
       quickAssignDept: '',
-      quickAssignTask: '',
+      quickAssignFilter: 'pending',
+      qaTouchedIds: new Set(),
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
       staffSearch: '',
@@ -3712,10 +3939,14 @@
       return Array.from(set);
     }
 
+    function getAssignableStaff() {
+      return state.staffList.filter((s) => s.name && s.role !== 'admin');
+    }
+
     function getManagerNames() {
       const set = new Set();
-      for (const s of state.staffList) {
-        if (s.name) set.add(s.name);
+      for (const s of getAssignableStaff()) {
+        set.add(s.name);
       }
       return Array.from(set);
     }
@@ -4000,20 +4231,40 @@
       state.subscribedYear = null;
     }
 
+    const SHORT_ROLE_LABELS = {
+      admin: '총괄',
+      subadmin: '부관리자',
+      lead: '팀장',
+      manager: '팀장',
+      member: '팀원',
+      viewer: '열람자',
+    };
+
     function updateImpersonateOptions() {
       const real = getRealStaffProfile();
       if (!real || !isAdminRole(real.role)) return;
       const box = $('impersonateChips');
       if (!box) return;
+      const teamRank = { management: 0, creative: 1, marketing: 2, anr: 3, none: 4 };
+      const roleRank = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+      const others = state.staffList
+        .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+        .sort((a, b) => {
+          const ta = teamRank[a.team || 'none'] ?? 9;
+          const tb = teamRank[b.team || 'none'] ?? 9;
+          if (ta !== tb) return ta - tb;
+          const ra = roleRank[a.role] ?? 9;
+          const rb = roleRank[b.role] ?? 9;
+          if (ra !== rb) return ra - rb;
+          return a.name.localeCompare(b.name, 'ko');
+        });
       const chips = [
-        `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인(관리자)</button>`,
+        `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인 · ${esc(SHORT_ROLE_LABELS[real.role] || '관리자')}</button>`,
       ].concat(
-        state.staffList
-          .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
-          .map(
-            (s) =>
-              `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${esc(s.name)} (${esc(ROLE_LABELS[s.role] || s.role)})</button>`
-          )
+        others.map(
+          (s) =>
+            `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${esc(s.name)} · ${esc(SHORT_ROLE_LABELS[s.role] || s.role)}</button>`
+        )
       );
       box.innerHTML = chips.join('');
     }
@@ -4030,7 +4281,10 @@
         : user.role === 'lead' || user.role === 'manager'
           ? '<span class="uc-role-badge role-leader">LEADER</span>'
           : '';
-      $('currentUserChip').innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
+      const chipEl = $('currentUserChip');
+      chipEl.classList.toggle('has-team', Boolean(teamInfo));
+      chipEl.classList.toggle('has-role', Boolean(roleBadgeHtml));
+      chipEl.innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
       $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
       $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
@@ -4078,8 +4332,8 @@
     }
 
     function getTeamSortedMembers(teamKey) {
-      return state.staffList
-        .filter((s) => s.name && (s.team || 'none') === teamKey)
+      return getAssignableStaff()
+        .filter((s) => (s.team || 'none') === teamKey)
         .sort((a, b) => {
           const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
           const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
@@ -4211,6 +4465,11 @@
       const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
       const canSeeCancelledChip = isAdminRole(curUser?.role);
       const isViewer = curUser?.role === 'viewer';
+      const isSuperAdmin = curUser?.role === 'admin';
+      const hideMyFilter = isViewer || isSuperAdmin;
+      if (hideMyFilter && state.filters.myOnly) {
+        state.filters.myOnly = false;
+      }
 
       // 관리자·팀장용 운영 펄스 스트립 렌더링
       const pulseEl = $('adminPulseBar');
@@ -4230,7 +4489,7 @@
             <button type="button" class="pulse-item" data-pulse-action="today">오늘 일정 <span class="pulse-num">${todayCount}건</span></button>
             <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned">미배정 <span class="pulse-num">${unassignedCount}건</span></button>
             <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict">충돌 <span class="pulse-num">${conflictCount}건</span></button>
-            <button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly">내 배정 <span class="pulse-num">${myCount}건</span></button>
+            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly">내 배정 <span class="pulse-num">${myCount}건</span></button>`}
           `;
         } else {
           pulseEl.classList.add('hidden');
@@ -4238,7 +4497,7 @@
         }
       }
 
-      $('chipMyOnly').classList.toggle('hidden', isViewer);
+      $('chipMyOnly').classList.toggle('hidden', hideMyFilter);
       $('chipMyOnly').classList.toggle('active', state.filters.myOnly);
       $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
       $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
@@ -4675,7 +4934,7 @@
 
 
 
-      const staffEntries = state.staffList.filter((s) => s.name);
+      const staffEntries = getAssignableStaff();
       const detailPanel = $('managerDetailPanel');
 
       if (state.selectedManagerDetail) {
@@ -4801,11 +5060,26 @@
         sectionsHtml || '<div style="color:var(--muted);padding:16px 0;">등록된 직원이 없습니다.</div>';
     }
 
+    function getDeptTaskCompletion(s, dept) {
+      let done = 0;
+      const total = dept.tasks.length;
+      for (const t of dept.tasks) {
+        const td = s.assignments?.[dept.key]?.[t.key];
+        const hasLegacy =
+          !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
+        if (td?.none || (Array.isArray(td?.members) && td.members.length > 0) || hasLegacy) {
+          done++;
+        }
+      }
+      return { done, total, isComplete: done === total };
+    }
+
     function renderQuickAssignTab() {
       const user = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
-      const visible = getVisibleSchedules().filter((s) => s.status !== 'cancelled' && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s));
-      const managers = getManagerNames();
+      const visible = getVisibleSchedules()
+        .filter((s) => s.status !== 'cancelled' && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s))
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       syncAllMonthLabels();
 
@@ -4823,12 +5097,21 @@
         state.quickAssignDept = availableDepts[0].key;
       }
       const activeDept = availableDepts.find((d) => d.key === state.quickAssignDept) || availableDepts[0];
-      if (!activeDept.tasks.some((t) => t.key === state.quickAssignTask)) {
-        const defaultTask = activeDept.tasks.find((t) => t.key !== 'comm') || activeDept.tasks[0];
-        state.quickAssignTask = defaultTask.key;
-      }
-      const activeTask = activeDept.tasks.find((t) => t.key === state.quickAssignTask) || activeDept.tasks[0];
+      const deptMembers = getTeamSortedMembers(activeDept.key);
 
+      let pendingCount = 0;
+      let doneCount = 0;
+      for (const s of visible) {
+        const st = getDeptTaskCompletion(s, activeDept);
+        if (st.isComplete) doneCount++;
+        else pendingCount++;
+      }
+
+      const hasTouchedCompleted = visible.some(
+        (s) => state.qaTouchedIds.has(s.id) && getDeptTaskCompletion(s, activeDept).isComplete
+      );
+
+      $('quickAssignSelectorBar').className = 'qa-top-bar';
       $('quickAssignSelectorBar').innerHTML = `
         <div class="qa-selector-row">
           <span class="qa-selector-label">부서</span>
@@ -4836,63 +5119,116 @@
             <button type="button" class="chip ${d.key === activeDept.key ? 'active' : ''}" data-qa-dept="${esc(d.key)}">${esc(d.label)}</button>
           `).join('')}
         </div>
-        <div class="qa-selector-row">
-          <span class="qa-selector-label">업무</span>
-          ${activeDept.tasks.map((t) => `
-            <button type="button" class="chip ${t.key === activeTask.key ? 'active' : ''}" data-qa-task="${esc(t.key)}">${esc(t.label)}</button>
-          `).join('')}
+        <div class="qa-status-controls">
+          <button type="button" class="chip ${state.quickAssignFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
+          <button type="button" class="chip ${state.quickAssignFilter === 'all' ? 'active' : ''}" data-qa-filter="all">전체 (${visible.length})</button>
+          ${state.quickAssignFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
         </div>
       `;
 
-      const unassignedForTask = visible.filter((s) => {
-        const td = s.assignments?.[activeDept.key]?.[activeTask.key];
-        if (td?.none) return false;
-        if (Array.isArray(td?.members) && td.members.length > 0) return false;
-        if (!s.assignments && activeDept.key === 'management' && activeTask.key === 'field' && (s.managers || []).length > 0) {
-          return false;
-        }
-        return true;
+      const listToShow = visible.filter((s) => {
+        if (state.quickAssignFilter === 'all') return true;
+        const st = getDeptTaskCompletion(s, activeDept);
+        // 작업 중인 카드는 완료되더라도 즉시 사라지지 않도록 유지
+        return !st.isComplete || state.qaTouchedIds.has(s.id);
       });
 
-      if (unassignedForTask.length === 0) {
-        $('quickAssignList').innerHTML = `<div style="color:var(--muted);font-size:13px;">선택 월에 <strong>${esc(activeDept.label)} · ${esc(activeTask.label)}</strong> 미배정 일정이 없습니다.</div>`;
+      if (listToShow.length === 0) {
+        $('quickAssignList').innerHTML = `
+          <div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">
+            ${visible.length === 0
+              ? '선택 월에 배정 대상 스케줄이 없습니다.'
+              : `선택 월 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
+          </div>`;
         return;
       }
 
-      const deptMembers = getTeamSortedMembers(activeDept.key);
+      const cardsHtml = listToShow.map((s) => {
+        const theme = getArtistTheme(s);
+        const comp = getDeptTaskCompletion(s, activeDept);
+        const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
+        const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
 
-      const buildOptionGroupsHtml = () => {
-        let out = '<option value="">담당자 선택</option>';
-        if (deptMembers.length > 0) {
-          out += `<optgroup label="${esc(activeDept.label)}">${deptMembers.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</optgroup>`;
-        }
-        if (activeTask.external) {
-          out += `<optgroup label="외부"><option value="${esc(activeTask.external)}">${esc(activeTask.external)}</option></optgroup>`;
-        }
-        return out;
-      };
-      const optHtml = buildOptionGroupsHtml();
+        const taskRowsHtml = activeDept.tasks.map((task) => {
+          const td = s.assignments?.[activeDept.key]?.[task.key] || {};
+          const isNone = Boolean(td.none);
+          const legacyMembers =
+            !s.assignments && activeDept.key === 'management' && task.key === 'field' ? (s.managers || []) : [];
+          const selectedSet = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : legacyMembers));
+          const extraSaved = Array.from(selectedSet).filter(
+            (m) => m !== task.external && !deptMembers.includes(m)
+          );
+          const options = [...deptMembers, ...extraSaved, ...(task.external ? [task.external] : [])];
+          const hasInternalSelected = !isNone && Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m));
+          const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
+          const vOpts = curVehicle && !VEHICLE_LIST.includes(curVehicle) ? [curVehicle, ...VEHICLE_LIST] : VEHICLE_LIST;
 
-      $('quickAssignList').innerHTML = `<div class="quick-assign-list">${unassignedForTask
-        .map((s) => {
-          const theme = getArtistTheme(s);
+          const pillsHtml = options.map((opt) => {
+            const isExt = opt === task.external;
+            const isActive = selectedSet.has(opt);
+            return `
+              <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''}"
+                data-qa-toggle-member="${esc(s.id)}"
+                data-qa-dept-key="${esc(activeDept.key)}"
+                data-qa-task-key="${esc(task.key)}"
+                data-qa-member="${esc(opt)}">${esc(opt)}</button>
+            `;
+          }).join('');
+
+          const noneBtnHtml = `
+            <button type="button" class="qa-pill is-none ${isNone ? 'active' : ''}"
+              data-qa-mark-none="${esc(s.id)}"
+              data-qa-dept-key="${esc(activeDept.key)}"
+              data-qa-task-key="${esc(task.key)}">없음</button>
+          `;
+
+          const vehicleHtml = task.vehicle && hasInternalSelected
+            ? `
+              <select class="qa-vehicle-select ${curVehicle ? '' : 'is-empty'}"
+                data-qa-vehicle="${esc(s.id)}"
+                data-qa-dept-key="${esc(activeDept.key)}"
+                data-qa-task-key="${esc(task.key)}"
+                aria-label="차량 선택">
+                <option value="">차량 없음</option>
+                ${vOpts.map((v) => `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+              </select>
+            `
+            : '';
+
           return `
-            <div class="quick-assign-item" style="--accent:${theme.accent};--row-bg:${theme.bg};">
-              <div class="quick-assign-info">
-                ${dateBadgeHtml(s.date, true)}
-                <span class="quick-assign-title">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
-              </div>
-              <div class="qa-actions-right">
-                <select class="select quick-assign-select" data-quick-assign="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(activeTask.key)}">
-                  ${optHtml}
-                </select>
-                <button type="button" class="btn btn-sm btn-qa-none" data-qa-mark-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(activeTask.key)}" title="해당 업무 배정 불필요(없음)로 처리">없음</button>
-                <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
+            <div class="qa-task-row">
+              <div class="qa-task-label">${esc(task.label)}</div>
+              <div class="qa-task-pills">
+                ${pillsHtml}
+                ${noneBtnHtml}
+                ${vehicleHtml}
               </div>
             </div>
           `;
-        })
-        .join('')}</div>`;
+        }).join('');
+
+        return `
+          <div class="qa-card ${comp.isComplete ? 'is-done' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+            <div class="qa-card-head">
+              <div class="qa-card-head-left">
+                ${dateBadgeHtml(s.date, true)}
+                <span class="qa-card-time">${esc(timeLabel(s))}</span>
+                <span class="qa-card-title">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+              </div>
+              <div class="qa-card-head-right">
+                <span class="qa-status-tag ${statusCls}">${statusText}</span>
+                ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" title="${esc(activeDept.label)} 전체 업무를 없음으로 처리">전부 없음</button>` : ''}
+                <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
+              </div>
+            </div>
+            <div class="qa-card-body">
+              ${taskRowsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      $('quickAssignList').innerHTML = `<div class="qa-card-list">${cardsHtml}</div>`;
     }
 
     function renderArtistsTab() {
@@ -4992,6 +5328,8 @@
       $('btnBulkAddStaff').classList.toggle('hidden', !isAdmin);
       $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
       $('btnExportJson').classList.toggle('hidden', !user?.canExport);
+      const resetZone = $('resetAssignZone');
+      if (resetZone) resetZone.classList.toggle('hidden', !isAdmin);
 
       const teamOrder = [
         { key: 'all', label: '전체' },
@@ -5011,59 +5349,75 @@
       }).join('');
 
       const q = (state.staffSearch || '').toLowerCase();
-      const filteredStaff = state.staffList
-        .filter((s) => {
-          if (state.staffTeamFilter !== 'all' && (s.team || 'none') !== state.staffTeamFilter) return false;
-          if (q) {
-            const hay = `${s.name} ${s.email} ${ROLE_LABELS[s.role] || s.role}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      const roleOrder = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+      const groupsToRender = state.staffTeamFilter === 'all'
+        ? teamOrder.filter((t) => t.key !== 'all')
+        : teamOrder.filter((t) => t.key === state.staffTeamFilter);
 
-      if (filteredStaff.length === 0) {
-        $('staffList').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">조건에 맞는 직원이 없습니다.</div>';
-        return;
-      }
+      const renderStaffRow = (s) => {
+        const roleLabel = ROLE_LABELS[s.role] || s.role;
+        const canEditThis = user?.role === 'admin' || (user?.role === 'subadmin' && s.role !== 'admin');
+        const permBadges = [
+          { flag: s.canCreate, label: '등록' },
+          { flag: s.canEdit, label: '수정' },
+          { flag: s.canAssign, label: '배정' },
+          { flag: s.canAssignAllDepts, label: '타부서 배정' },
+          { flag: s.canDelete, label: '삭제' },
+          { flag: s.canStats, label: '통계' },
+          { flag: s.canViewLogs, label: '활동 로그' },
+          { flag: s.canExport, label: '내보내기' },
+        ].filter((p) => p.flag);
 
-      $('staffList').innerHTML = `<div class="staff-row-list">${filteredStaff
-        .map((s) => {
-          const teamInfo = TEAM_META[s.team];
-          const teamLabel = teamInfo?.label || '소속 없음';
-          const roleLabel = ROLE_LABELS[s.role] || s.role;
-          const canEditThis = user?.role === 'admin' || (user?.role === 'subadmin' && s.role !== 'admin');
+        const permHtml =
+          permBadges.length > 0
+            ? permBadges.map((p) => `<span class="staff-perm-tag is-on">${p.label}</span>`).join('')
+            : `<span class="staff-perm-tag">${s.role === 'viewer' ? '본인 배정 열람만' : '기본 열람'}</span>`;
 
-          const permBadges = [
-            { flag: s.canCreate, label: '등록' },
-            { flag: s.canEdit, label: '수정' },
-            { flag: s.canAssign, label: '배정' },
-            { flag: s.canAssignAllDepts, label: '타부서 배정' },
-            { flag: s.canDelete, label: '삭제' },
-            { flag: s.canStats, label: '통계' },
-            { flag: s.canViewLogs, label: '활동 로그' },
-            { flag: s.canExport, label: '내보내기' },
-          ].filter((p) => p.flag);
-
-          const permHtml =
-            permBadges.length > 0
-              ? permBadges.map((p) => `<span class="staff-perm-tag is-on">${p.label}</span>`).join('')
-              : `<span class="staff-perm-tag">${s.role === 'viewer' ? '본인 배정 열람만' : '기본 열람'}</span>`;
-
-          return `
-            <div class="staff-row-item">
-              <div class="staff-row-main">
-                ${teamInfo ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>` : `<span class="badge badge-info">${esc(teamLabel)}</span>`}
-                <strong style="font-size:14px;">${esc(s.name)}</strong>
-                <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
-                <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
-              </div>
-              <div class="staff-row-perms">${permHtml}</div>
-              ${canEditThis ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
+        return `
+          <div class="staff-row-item">
+            <div class="staff-row-main">
+              <strong style="font-size:14px;">${esc(s.name)}</strong>
+              <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
+              <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
             </div>
-          `;
-        })
-        .join('')}</div>`;
+            <div class="staff-row-perms">${permHtml}</div>
+            ${canEditThis ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
+          </div>
+        `;
+      };
+
+      const sectionsHtml = groupsToRender.map((grp) => {
+        const members = state.staffList
+          .filter((s) => {
+            if ((s.team || 'none') !== grp.key) return false;
+            if (q) {
+              const hay = `${s.name} ${s.email} ${ROLE_LABELS[s.role] || s.role} ${grp.label}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            const ra = roleOrder[a.role] ?? 9;
+            const rb = roleOrder[b.role] ?? 9;
+            if (ra !== rb) return ra - rb;
+            return a.name.localeCompare(b.name, 'ko');
+          });
+
+        if (members.length === 0) return '';
+        const teamMeta = TEAM_META[grp.key];
+        return `
+          <div class="team-section-group">
+            <div class="team-section-head">
+              ${teamMeta ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>` : `<span class="badge badge-info">${esc(grp.label)}</span>`}
+              <span style="font-size:12px;font-weight:700;color:var(--muted);">${members.length}명</span>
+            </div>
+            <div class="staff-row-list">${members.map(renderStaffRow).join('')}</div>
+          </div>
+        `;
+      }).filter(Boolean).join('');
+
+      $('staffList').innerHTML =
+        sectionsHtml || '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">조건에 맞는 직원이 없습니다.</div>';
     }
 
     function renderLogs() {
@@ -5356,6 +5710,22 @@
         : infoOnly
           ? '일정 상세 (정보 확인용)'
           : '스케줄 상세 / 담당자 배정';
+      const isDaouEarly = item?.source === 'daouoffice';
+      const artistFieldEl = $('schArtistField');
+      const artistSelEl = $('schArtist');
+      if (isDaouEarly) {
+        artistFieldEl.classList.add('hidden');
+      } else {
+        artistFieldEl.classList.remove('hidden');
+        const allArtists = getAllArtists().filter((a) => !INFO_ONLY_CATEGORIES.has(a));
+        const curArtist = item?.artist || state.filters.artist || '';
+        const artistList = curArtist && !allArtists.includes(curArtist) ? [curArtist, ...allArtists] : allArtists;
+        artistSelEl.innerHTML =
+          '<option value="기타">구분 없음 (기타)</option>' +
+          artistList.map((a) => `<option value="${esc(a)}" ${curArtist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
+        artistSelEl.disabled = !canModifyFields;
+      }
+
       $('schId').value = item?.id || '';
       $('schTitle').value = item ? getDisplayTitle(item) : '';
       $('schDate').value = item?.date || presetDate || getTodayKstStr();
@@ -5640,6 +6010,7 @@
       state.month += delta;
       if (state.month < 1) { state.month = 12; state.year--; }
       if (state.month > 12) { state.month = 1; state.year++; }
+      state.qaTouchedIds.clear();
       pushNavHistory();
 
       if (state.year !== prevYear) {
@@ -5652,13 +6023,16 @@
     function handleDateShift(deltaDays) {
       const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
       d.setDate(d.getDate() + deltaDays);
-      const nextStr = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-      state.listBaseDate = nextStr;
+      const nextY = d.getFullYear();
+      const nextM = d.getMonth() + 1;
+      state.listBaseDate = `${nextY}-${pad2(nextM)}-${pad2(d.getDate())}`;
+      state.year = nextY;
+      state.month = nextM;
+      state.qaTouchedIds.clear();
       pushNavHistory();
 
-      const nextYear = d.getFullYear();
-      if (state.subscribedYear !== nextYear) {
-        subscribeSchedulesForYear(nextYear);
+      if (state.subscribedYear !== nextY) {
+        subscribeSchedulesForYear(nextY);
       } else {
         renderSchedulesTab();
       }
@@ -5667,14 +6041,18 @@
     function handleListMonthShift(deltaMonths) {
       const [curY, curM] = state.listBaseDate.split('-').map(Number);
       const d = new Date(curY, curM - 1 + deltaMonths, 1);
-      const targetYm = ymKey(d.getFullYear(), d.getMonth() + 1);
+      const nextY = d.getFullYear();
+      const nextM = d.getMonth() + 1;
+      const targetYm = ymKey(nextY, nextM);
       const todayStr = getTodayKstStr();
       state.listBaseDate = targetYm === todayStr.slice(0, 7) ? todayStr : `${targetYm}-01`;
+      state.year = nextY;
+      state.month = nextM;
+      state.qaTouchedIds.clear();
       pushNavHistory();
 
-      const nextYear = d.getFullYear();
-      if (state.subscribedYear !== nextYear) {
-        subscribeSchedulesForYear(nextYear);
+      if (state.subscribedYear !== nextY) {
+        subscribeSchedulesForYear(nextY);
       } else {
         renderSchedulesTab();
       }
@@ -6129,7 +6507,7 @@
       e.preventDefault();
       const id = $('schId').value;
       const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
-      const artistVal = existingItem?.artist || state.filters.artist || '기타';
+      const artistVal = existingItem?.source === 'daouoffice' ? existingItem.artist : ($('schArtist')?.value || existingItem?.artist || state.filters.artist || '기타');
       const assignments = {};
       const managerSet = new Set();
 
@@ -6385,6 +6763,86 @@
       a.click();
     });
 
+    async function runAssignmentReset(scope) {
+      const user = getEffectiveUser();
+      if (!isAdminRole(user?.role)) {
+        showToast('관리자만 배정 초기화를 실행할 수 있습니다.', 'warn');
+        return;
+      }
+
+      const ym = ymKey(state.year, state.month);
+      const scopeLabel = scope === 'all' ? '전체 기간 모든 스케줄' : `${state.year}년 ${state.month}월 스케줄`;
+      const confirmInput = prompt(
+        `[${scopeLabel}]의 담당자·차량 배정 내역을 모두 초기화합니다.
+(일정 제목·날짜·메모는 유지됩니다.)
+
+계속하려면 아래에 "초기화"를 입력해 주세요.`
+      );
+      if (confirmInput === null) return;
+      if (confirmInput.trim() !== '초기화') {
+        showToast('"초기화"를 정확히 입력하지 않아 취소되었습니다.', 'warn');
+        return;
+      }
+
+      const btnMonth = $('btnResetMonthAssign');
+      const btnAll = $('btnResetAllAssign');
+      if (btnMonth) btnMonth.disabled = true;
+      if (btnAll) btnAll.disabled = true;
+      showToast('배정 내역을 초기화하는 중...');
+
+      try {
+        let targetIds = [];
+        if (scope === 'all') {
+          const snap = await getDocs(collection(db, 'schedules'));
+          for (const d of snap.docs) {
+            const data = d.data();
+            const hasMgr = Array.isArray(data.managers) && data.managers.length > 0;
+            const hasAssign = data.assignments && Object.keys(data.assignments).length > 0;
+            if (hasMgr || hasAssign) {
+              targetIds.push(d.id);
+            }
+          }
+        } else {
+          targetIds = state.schedules
+            .filter((s) => (s.date || '').startsWith(ym) && ((s.managers || []).length > 0 || Boolean(s.assignments)))
+            .map((s) => s.id);
+        }
+
+        if (targetIds.length === 0) {
+          showToast('초기화할 배정 내역이 없습니다.');
+          return;
+        }
+
+        // Firestore writeBatch는 최대 500건 제한 -> 400건 단위로 안전 분할 커밋
+        const CHUNK = 400;
+        for (let i = 0; i < targetIds.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          const slice = targetIds.slice(i, i + CHUNK);
+          for (const docId of slice) {
+            batch.update(doc(db, 'schedules', docId), {
+              managers: [],
+              assignments: null,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          await batch.commit();
+        }
+
+        state.qaTouchedIds.clear();
+        await writeLog('배정 초기화', `${scopeLabel} (${targetIds.length}건 초기화)`);
+        showToast(`${targetIds.length}건의 배정 내역이 초기화되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast(`초기화 실패: ${err?.message || '권한 또는 네트워크 오류'}`, 'danger');
+      } finally {
+        if (btnMonth) btnMonth.disabled = false;
+        if (btnAll) btnAll.disabled = false;
+      }
+    }
+
+    $('btnResetMonthAssign').addEventListener('click', () => runAssignmentReset('month'));
+    $('btnResetAllAssign').addEventListener('click', () => runAssignmentReset('all'));
+
     // 전역 이벤트 위임
     document.addEventListener('click', (e) => {
       const monthShiftBtn = e.target.closest('[data-month-shift]');
@@ -6493,15 +6951,93 @@
       const qaDeptBtn = e.target.closest('[data-qa-dept]');
       if (qaDeptBtn) {
         state.quickAssignDept = qaDeptBtn.dataset.qaDept;
-        state.quickAssignTask = '';
+        state.qaTouchedIds.clear();
         renderQuickAssignTab();
         return;
       }
 
-      const qaTaskBtn = e.target.closest('[data-qa-task]');
-      if (qaTaskBtn) {
-        state.quickAssignTask = qaTaskBtn.dataset.qaTask;
+      const qaFilterBtn = e.target.closest('[data-qa-filter]');
+      if (qaFilterBtn) {
+        state.quickAssignFilter = qaFilterBtn.dataset.qaFilter;
+        state.qaTouchedIds.clear();
         renderQuickAssignTab();
+        return;
+      }
+
+      if (e.target.closest('[data-qa-clear-touched]')) {
+        state.qaTouchedIds.clear();
+        renderQuickAssignTab();
+        return;
+      }
+
+      const rebuildManagersFromAssignments = (assignmentsObj) => {
+        const mgrSet = new Set();
+        for (const d of DEPT_TASKS) {
+          const dData = assignmentsObj?.[d.key] || {};
+          for (const t of d.tasks) {
+            const td = dData[t.key];
+            if (td && !td.none && Array.isArray(td.members)) {
+              for (const m of td.members) {
+                if (!EXTERNAL_LABELS.has(m)) mgrSet.add(m);
+              }
+            }
+          }
+        }
+        return Array.from(mgrSet);
+      };
+
+      const cloneScheduleAssignments = (sch) => {
+        const next = JSON.parse(JSON.stringify(sch?.assignments || {}));
+        if (!sch?.assignments && Array.isArray(sch?.managers) && sch.managers.length > 0) {
+          if (!next.management) next.management = {};
+          next.management.field = { none: false, members: [...sch.managers], vehicle: '' };
+        }
+        return next;
+      };
+
+      const qaToggleMemberBtn = e.target.closest('[data-qa-toggle-member]');
+      if (qaToggleMemberBtn) {
+        const schId = qaToggleMemberBtn.dataset.qaToggleMember;
+        const deptKey = qaToggleMemberBtn.dataset.qaDeptKey;
+        const taskKey = qaToggleMemberBtn.dataset.qaTaskKey;
+        const memberName = qaToggleMemberBtn.dataset.qaMember;
+        const targetSch = state.schedules.find((s) => s.id === schId);
+        const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+        const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
+        if (!targetSch || !deptDef || !taskDef) return;
+
+        const nextAssignments = cloneScheduleAssignments(targetSch);
+        if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+        const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
+        let nextMembers = curTd.none ? [] : Array.isArray(curTd.members) ? [...curTd.members] : [];
+
+        if (taskDef.multiple) {
+          if (nextMembers.includes(memberName)) {
+            nextMembers = nextMembers.filter((m) => m !== memberName);
+          } else {
+            nextMembers.push(memberName);
+          }
+        } else {
+          nextMembers = nextMembers.includes(memberName) ? [] : [memberName];
+        }
+
+        const hasInternal = nextMembers.some((m) => !EXTERNAL_LABELS.has(m));
+        nextAssignments[deptKey][taskKey] = {
+          none: false,
+          members: nextMembers,
+          ...(taskDef.vehicle ? { vehicle: hasInternal ? (curTd.vehicle || '') : '' } : {}),
+        };
+
+        const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+        state.qaTouchedIds.add(schId);
+        updateDoc(doc(db, 'schedules', schId), {
+          managers: nextManagers,
+          assignments: nextAssignments,
+          updatedAt: serverTimestamp(),
+        }).then(() => {
+          writeLog('빠른 배정', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label}·${taskDef.label}: ${nextMembers.join(', ') || '해제'})`);
+          showToast(`${taskDef.label}: ${nextMembers.length > 0 ? nextMembers.join(', ') : '배정 해제'}`);
+        });
         return;
       }
 
@@ -6513,19 +7049,56 @@
         const targetSch = state.schedules.find((s) => s.id === schId);
         const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
         const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
-        const nextAssignments = JSON.parse(JSON.stringify(targetSch?.assignments || {}));
+        if (!targetSch || !deptDef || !taskDef) return;
+
+        const nextAssignments = cloneScheduleAssignments(targetSch);
         if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+        const wasNone = Boolean(nextAssignments[deptKey][taskKey]?.none);
         nextAssignments[deptKey][taskKey] = {
-          none: true,
+          none: !wasNone,
           members: [],
-          ...(taskDef?.vehicle ? { vehicle: '' } : {}),
+          ...(taskDef.vehicle ? { vehicle: '' } : {}),
         };
+
+        const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+        state.qaTouchedIds.add(schId);
         updateDoc(doc(db, 'schedules', schId), {
+          managers: nextManagers,
           assignments: nextAssignments,
           updatedAt: serverTimestamp(),
         }).then(() => {
-          writeLog('빠른 배정(없음)', `${targetSch?.date || ''} ${getDisplayTitle(targetSch)} (${deptDef?.label || deptKey}·${taskDef?.label || taskKey}: 없음)`);
-          showToast(`${taskDef?.label || '해당 업무'} 배정 없음 처리됨`);
+          writeLog('빠른 배정(없음)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label}·${taskDef.label}: ${!wasNone ? '없음' : '해제'})`);
+          showToast(`${taskDef.label} ${!wasNone ? '없음 처리됨' : '없음 해제됨'}`);
+        });
+        return;
+      }
+
+      const qaAllNoneBtn = e.target.closest('[data-qa-all-none]');
+      if (qaAllNoneBtn) {
+        const schId = qaAllNoneBtn.dataset.qaAllNone;
+        const deptKey = qaAllNoneBtn.dataset.qaDeptKey;
+        const targetSch = state.schedules.find((s) => s.id === schId);
+        const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+        if (!targetSch || !deptDef) return;
+
+        const nextAssignments = cloneScheduleAssignments(targetSch);
+        if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+        for (const t of deptDef.tasks) {
+          nextAssignments[deptKey][t.key] = {
+            none: true,
+            members: [],
+            ...(t.vehicle ? { vehicle: '' } : {}),
+          };
+        }
+        const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+        state.qaTouchedIds.add(schId);
+        updateDoc(doc(db, 'schedules', schId), {
+          managers: nextManagers,
+          assignments: nextAssignments,
+          updatedAt: serverTimestamp(),
+        }).then(() => {
+          writeLog('빠른 배정(부서 전체 없음)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label})`);
+          showToast(`${deptDef.label} 전체 없음 처리 완료`);
         });
         return;
       }
@@ -6689,45 +7262,27 @@
         return;
       }
 
-      const quickSel = e.target.closest('[data-quick-assign]');
-      if (!quickSel || !quickSel.value) return;
-      const schId = quickSel.dataset.quickAssign;
-      const deptKey = quickSel.dataset.qaDeptKey || 'management';
-      const taskKey = quickSel.dataset.qaTaskKey || 'field';
-      const mgr = quickSel.value;
+      const qaVehSel = e.target.closest('[data-qa-vehicle]');
+      if (!qaVehSel) return;
+      const schId = qaVehSel.dataset.qaVehicle;
+      const deptKey = qaVehSel.dataset.qaDeptKey;
+      const taskKey = qaVehSel.dataset.qaTaskKey;
+      const vehicleVal = qaVehSel.value;
       const targetSch = state.schedules.find((s) => s.id === schId);
-      const schLabel = targetSch ? `${targetSch.date} ${getDisplayTitle(targetSch)}` : schId;
+      if (!targetSch) return;
 
-      const nextAssignments = JSON.parse(JSON.stringify(targetSch?.assignments || {}));
+      const nextAssignments = JSON.parse(JSON.stringify(targetSch.assignments || {}));
       if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
-      const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
-      const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
-      nextAssignments[deptKey][taskKey] = {
-        none: false,
-        members: [mgr],
-        ...(taskDef?.vehicle ? { vehicle: nextAssignments[deptKey][taskKey]?.vehicle || '' } : {}),
-      };
-
-      const mgrSet = new Set();
-      for (const d of DEPT_TASKS) {
-        const dData = nextAssignments[d.key] || {};
-        for (const t of d.tasks) {
-          const td = dData[t.key];
-          if (td && !td.none && Array.isArray(td.members)) {
-            for (const m of td.members) {
-              if (!EXTERNAL_LABELS.has(m)) mgrSet.add(m);
-            }
-          }
-        }
-      }
+      const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
+      nextAssignments[deptKey][taskKey] = { ...curTd, vehicle: vehicleVal };
+      state.qaTouchedIds.add(schId);
 
       await updateDoc(doc(db, 'schedules', schId), {
-        managers: Array.from(mgrSet),
         assignments: nextAssignments,
         updatedAt: serverTimestamp(),
       });
-      await writeLog('빠른 배정', `${schLabel} (${deptDef?.label || deptKey}·${taskDef?.label || taskKey}: ${mgr})`);
-      showToast(`${mgr} · ${taskDef?.label || ''} 배정 완료`);
+      await writeLog('빠른 배정(차량)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${vehicleVal || '차량 해제'})`);
+      showToast(vehicleVal ? `차량 ${vehicleVal} 배정됨` : '차량 배정 해제됨');
     });
 
     // PC 호버 & 모바일 탭 공용 부서 칩 툴팁
@@ -6855,6 +7410,14 @@
         }
       }
     });
+
+    // 데스크톱에서 시점 전환 바 마우스 휠 가로 스크롤 지원
+    $('impersonateChips')?.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.currentTarget.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
 
     // ESC 키로 열려 있는 모달 닫기
     document.addEventListener('keydown', (e) => {
