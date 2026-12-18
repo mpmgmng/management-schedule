@@ -2282,6 +2282,7 @@
       color: #475569;
       border: 1px solid #cbd5e1;
     }
+    .badge-team-management { background: var(--team-management-bg); color: var(--team-management-text); border: 1px solid var(--team-management-border); }
     .badge-team-creative { background: var(--team-creative-bg); color: var(--team-creative-text); border: 1px solid var(--team-creative-border); }
     .badge-team-marketing { background: var(--team-marketing-bg); color: var(--team-marketing-text); border: 1px solid var(--team-marketing-border); }
     .badge-team-anr { background: var(--team-anr-bg); color: var(--team-anr-text); border: 1px solid var(--team-anr-border); }
@@ -2871,9 +2872,21 @@
       letter-spacing: -0.01em;
     }
     .dept-chip .dept-names {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1px 4px;
       font-size: 12px;
       font-weight: 700;
+      line-height: 1.3;
+    }
+    .dept-chip .dept-name-item {
       white-space: nowrap;
+    }
+    .dept-chip .dept-name-sep {
+      opacity: 0.36;
+      font-weight: 800;
+      user-select: none;
     }
     .dept-chip.dept-management { background: var(--team-management-bg); color: var(--team-management-text); border-color: var(--team-management-border); }
     .dept-chip.dept-management .dept-tag { color: var(--team-management-accent); }
@@ -4343,38 +4356,21 @@
       font-size: 13px;
     }
 
-    /* 차량번호 클릭 배차 버튼 */
-    button.vb-car-plate.is-bookable {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      margin: -4px 0 -4px -10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
+    /* [v25] 배차 가능 차량 카드 전체 클릭 영역 & 시점 전환 부서 구분선 */
+    .vb-car-row.is-bookable {
       cursor: pointer;
-      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
+      transition: background-color 0.14s, border-color 0.14s, box-shadow 0.14s, transform 0.1s;
     }
-    button.vb-car-plate.is-bookable .vb-plate-cue {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #eff6ff;
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: 800;
-      line-height: 1;
-      transition: background-color 0.14s, color 0.14s;
+    .vb-car-row.is-bookable:active {
+      transform: scale(0.992);
+      border-color: #93c5fd;
     }
-    button.vb-car-plate.is-bookable:active {
-      transform: scale(0.98);
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      color: var(--primary);
+    .imp-divider {
+      width: 1px;
+      height: 16px;
+      background: #334155;
+      margin: 0 2px;
+      flex-shrink: 0;
     }
 
     /* 일정 상세 장소 우측 지도 길찾기 칩 */
@@ -4443,13 +4439,6 @@
       background: #eff6ff;
       border-color: #bfdbfe;
       color: var(--primary);
-    }
-
-    /* 대휴 정산 배지 보강 */
-    .cond-pill.is-comp-used {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
     }
 
     /* 모바일 공용 선택 바텀시트 (#selectSheetModal) */
@@ -4533,14 +4522,13 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      button.vb-car-plate.is-bookable:hover {
-        background: #eff6ff;
-        border-color: #bfdbfe;
-        color: var(--primary);
+      .vb-car-row.is-bookable:hover {
+        border-color: #93c5fd;
+        background: #f8fbff;
+        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
       }
-      button.vb-car-plate.is-bookable:hover .vb-plate-cue {
-        background: var(--primary);
-        color: #ffffff;
+      .vb-car-row.is-bookable:hover .vb-car-plate {
+        color: var(--primary);
       }
       .loc-map-chip.is-naver:hover {
         background: #d1fae5;
@@ -5894,7 +5882,7 @@
     const VEHICLE_LIST = VEHICLE_META.map((v) => v.plate);
     const VEHICLE_OWNER_MAP = new Map(VEHICLE_META.map((v) => [v.plate, v.owner]));
     const VEHICLE_OWNER_GROUPS = [
-      { key: 'management', label: '매니지먼트', cls: 'team-management', note: '배정 · 차량번호 클릭 시 타팀 배차' },
+      { key: 'management', label: '매니지먼트', cls: 'team-management', note: '' },
       { key: 'creative', label: '크리에이티브 전용', cls: 'team-creative', note: '크리에이티브 팀 전용' },
       { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '별도 관리 · 일간 현황만 표기' },
     ];
@@ -6184,6 +6172,7 @@
                 artistLabel: getArtistDisplayName(s.artist),
                 title: getDisplayTitle(s),
                 time: timeLabel(s),
+                deptKey: dept.key,
                 deptLabel: dept.label,
                 taskLabel: task.label,
                 members: Array.isArray(td.members) ? td.members : [],
@@ -6437,61 +6426,12 @@
       return lines.join('\n');
     }
 
-    // [v24] 다우오피스 근태 일정 기반 대휴 발생 / 사용 / 잔여 정산
-    const COMP_LEAVE_REGEX = /대체\s*휴무|대체\s*휴가|대휴|보상\s*휴가|보상\s*휴무/;
-    const COMP_HALF_DAY_REGEX = /반차|오전|오후|0\.5|반일/;
-
-    function formatLeaveDays(val) {
-      const rounded = Math.round(Number(val || 0) * 10) / 10;
-      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-    }
-
-    function computeCompLeaveStats(staffName, workItems, attendanceItems) {
-      const weekendDates = new Set(
-        (workItems || [])
-          .filter((s) => !isCancelledSchedule(s) && !isAttendanceSchedule(s) && (s.managers || []).includes(staffName))
-          .map((s) => s.date)
-          .filter((ds) => {
-            if (!ds) return false;
-            const d = new Date(`${ds}T00:00:00+09:00`).getDay();
-            return d === 0 || d === 6;
-          })
-      );
-      const earned = weekendDates.size;
-
-      const usedByDate = new Map();
-      const usedItems = [];
-      const cleanName = String(staffName || '').trim();
-      if (cleanName) {
-        for (const s of (attendanceItems || [])) {
-          if (isCancelledSchedule(s) || !isAttendanceSchedule(s)) continue;
-          const title = String(s.title || '');
-          const nameMatched = title.includes(cleanName) || (s.managers || []).includes(cleanName);
-          if (!nameMatched || !COMP_LEAVE_REGEX.test(title)) continue;
-          const dayVal = COMP_HALF_DAY_REGEX.test(title) ? 0.5 : 1;
-          const prev = usedByDate.get(s.date) || 0;
-          usedByDate.set(s.date, Math.min(1, prev + dayVal));
-          usedItems.push({ date: s.date, title, days: dayVal });
-        }
-      }
-
-      let used = 0;
-      for (const v of usedByDate.values()) used += v;
-      used = Math.round(used * 10) / 10;
-      const remaining = Math.round((earned - used) * 10) / 10;
-      return { earned, used, remaining, usedItems };
-    }
-
-    function buildManagerSchedulesBriefingText(staffName, items, year, month, compStats = null) {
+    function buildManagerSchedulesBriefingText(staffName, items, year, month) {
       const valid = (items || []).filter((s) => !isCancelledSchedule(s));
-      const compSuffix = compStats && (compStats.earned > 0 || compStats.used > 0)
-        ? `\n대휴 정산 : 발생 ${formatLeaveDays(compStats.earned)}일 / 사용 ${formatLeaveDays(compStats.used)}일 / 잔여 ${formatLeaveDays(compStats.remaining)}일`
-        : '';
       if (valid.length === 0) {
-        return `[${staffName}] ${year}년 ${month}월 배정된 스케줄이 없습니다.${compSuffix}`;
+        return `[${staffName}] ${year}년 ${month}월 배정된 스케줄이 없습니다.`;
       }
       const lines = [`[${staffName}] ${year}년 ${month}월 배정 스케줄 (${valid.length}건)`];
-      if (compSuffix) lines.push(compSuffix.trim());
       valid.forEach((s, idx) => {
         const hasArtistTag = s.artist && s.artist !== '기타' && s.artist !== '미분류';
         const artistPrefix = hasArtistTag ? `[${getArtistDisplayName(s.artist)}] ` : '';
@@ -6508,7 +6448,6 @@
     function buildManagersSummaryBriefingText(year, month) {
       const ym = ymKey(year, month);
       const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
-      const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
       const staffEntries = getAssignableStaff();
       const teamDefs = [
         { key: 'management', label: '매니지먼트' },
@@ -6535,11 +6474,15 @@
             const d = new Date(`${s.date}T00:00:00+09:00`).getDay();
             return d !== 0 && d !== 6;
           }).length;
-          const comp = computeCompLeaveStats(st.name, mine, attendanceMonth);
-          const compStr = (comp.earned > 0 || comp.used > 0)
-            ? ` · 대휴 발생 ${formatLeaveDays(comp.earned)}/사용 ${formatLeaveDays(comp.used)}/잔여 ${formatLeaveDays(comp.remaining)}`
-            : '';
-          lines.push(`- ${st.name} : 총 ${mine.length}건 (평일 ${weekdayJobs} · 주말 ${comp.earned}일${compStr})`);
+          const weekendDays = new Set(
+            mine
+              .map((s) => s.date)
+              .filter((ds) => {
+                const d = new Date(`${ds}T00:00:00+09:00`).getDay();
+                return d === 0 || d === 6;
+              })
+          ).size;
+          lines.push(`- ${st.name} : 총 ${mine.length}건 (평일 ${weekdayJobs} · 주말 ${weekendDays}일)`);
         }
       }
       return lines.join('\n');
@@ -7123,29 +7066,67 @@
       if (!real || !isAdminRole(real.role)) return;
       const box = $('impersonateChips');
       if (!box) return;
-      const teamRank = { management: 0, creative: 1, marketing: 2, anr: 3, none: 4 };
-      const roleRank = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
-      const others = state.staffList
+
+      const normalizeImpRole = (r) => (r === 'manager' ? 'lead' : r);
+      const deptOrder = ['management', 'creative', 'marketing', 'anr'];
+      const roleOrder = ['lead', 'member', 'viewer'];
+      const candidates = state.staffList
         .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
-        .sort((a, b) => {
-          const ta = teamRank[a.team || 'none'] ?? 9;
-          const tb = teamRank[b.team || 'none'] ?? 9;
-          if (ta !== tb) return ta - tb;
-          const ra = roleRank[a.role] ?? 9;
-          const rb = roleRank[b.role] ?? 9;
-          if (ra !== rb) return ra - rb;
-          return a.name.localeCompare(b.name, 'ko');
-        });
-      const chips = [
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+      const renderImpChip = (s) => {
+        const tMeta = TEAM_META[s.team];
+        const dotHtml = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
+        const roleLabel = SHORT_ROLE_LABELS[s.role] || s.role;
+        const tip = tMeta ? `${tMeta.label} · ${s.name} (${roleLabel})` : `${s.name} (${roleLabel})`;
+        const isActive = state.impersonateEmail.toLowerCase() === s.email.toLowerCase();
+        return `<button type="button" class="imp-chip ${isActive ? 'active' : ''}" data-impersonate="${esc(s.email)}" title="${esc(tip)}">${dotHtml}${esc(s.name)} · ${esc(roleLabel)}</button>`;
+      };
+
+      const pickedEmails = new Set();
+      const parts = [
         `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인 · ${esc(SHORT_ROLE_LABELS[real.role] || '관리자')}</button>`,
-      ].concat(
-        others.map((s) => {
-          const tCls = TEAM_META[s.team]?.cls || '';
-          const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
-          return `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${dotHtml}${esc(s.name)} · ${esc(SHORT_ROLE_LABELS[s.role] || s.role)}</button>`;
-        })
-      );
-      box.innerHTML = chips.join('');
+      ];
+
+      // 총괄 관리자인 경우 부관리자 대표 1인 포함
+      if (real.role === 'admin') {
+        const subRep = candidates.find((s) => s.role === 'subadmin');
+        if (subRep) {
+          pickedEmails.add(subRep.email.toLowerCase());
+          parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+          parts.push(renderImpChip(subRep));
+        }
+      }
+
+      // 각 부서별 팀장 · 팀원 · 열람자 대표 1인씩 추출
+      for (const deptKey of deptOrder) {
+        const deptReps = [];
+        for (const rKey of roleOrder) {
+          const rep = candidates.find(
+            (s) => (s.team || 'none') === deptKey && normalizeImpRole(s.role) === rKey && !pickedEmails.has(s.email.toLowerCase())
+          );
+          if (rep) {
+            pickedEmails.add(rep.email.toLowerCase());
+            deptReps.push(rep);
+          }
+        }
+        if (deptReps.length > 0) {
+          parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+          for (const rep of deptReps) parts.push(renderImpChip(rep));
+        }
+      }
+
+      // 혹시 현재 선택된 시점 전환 대상이 대표 목록 외의 인물이라면 유지 표시
+      if (state.impersonateEmail && !pickedEmails.has(state.impersonateEmail.toLowerCase())) {
+        const curTarget = candidates.find((s) => s.email.toLowerCase() === state.impersonateEmail.toLowerCase());
+        if (curTarget) {
+          parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+          parts.push(renderImpChip(curTarget));
+        }
+      }
+
+      box.innerHTML = parts.join('');
     }
 
     function renderAppShell() {
@@ -7363,7 +7344,7 @@
       const filtered = state.viewMode === 'list'
         ? baseFiltered.filter((s) => s.date >= state.listBaseDate)
         : baseFiltered;
-      const pastItems = (state.viewMode === 'list' && Boolean(state.filters.artist))
+      const pastItems = (state.viewMode === 'list' && Boolean(state.filters.artist || state.filters.myOnly || state.filters.manager))
         ? baseFiltered.filter((s) => s.date < state.listBaseDate)
         : [];
 
@@ -7376,25 +7357,32 @@
         state.filters.myOnly = false;
       }
 
-      // 관리자·팀장용 운영 펄스 스트립 렌더링
+      // 관리자·팀장용 운영 펄스 스트립 렌더링 (목록 뷰는 기준일 이후 예정 일정 기준으로 집계)
       const pulseEl = $('adminPulseBar');
       if (pulseEl) {
         if (canSeeAdminChips) {
           const todayStr = getTodayKstStr();
-          const activeMonthItems = monthItems.filter((s) => !isCancelledSchedule(s));
-          const todayCount = monthItems.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
-          const unassignedCount = activeMonthItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
-          const conflictCount = conflicts.size;
-          const myCount = curUser?.name
-            ? activeMonthItems.filter((s) => (s.managers || []).includes(curUser.name) || isMyPrivateSchedule(s, curUser)).length
+          const activePeriodItems = monthItems.filter((s) => !isCancelledSchedule(s));
+          const pulseScopeItems = isList
+            ? activePeriodItems.filter((s) => s.date >= state.listBaseDate)
+            : activePeriodItems;
+          const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : conflicts;
+          const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
+          const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
+          const conflictCount = pulseConflicts.size;
+          const myFilterFn = (s) => (s.managers || []).includes(curUser.name) || isMyPrivateSchedule(s, curUser);
+          const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
+          const myPastCount = isList && curUser?.name
+            ? activePeriodItems.filter((s) => s.date < state.listBaseDate && myFilterFn(s)).length
             : 0;
+          const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 내 배정 ${myPastCount}건 포함"` : '';
 
           pulseEl.classList.remove('hidden');
           pulseEl.innerHTML = `
             <button type="button" class="pulse-item" data-pulse-action="today">오늘 일정 <span class="pulse-num">${todayCount}건</span></button>
             <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned">미배정 <span class="pulse-num">${unassignedCount}건</span></button>
             <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict">충돌 <span class="pulse-num">${conflictCount}건</span></button>
-            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly">내 배정 <span class="pulse-num">${myCount}건</span></button>`}
+            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}>내 배정 <span class="pulse-num">${myUpcomingCount}건</span></button>`}
           `;
         } else {
           pulseEl.classList.add('hidden');
@@ -7468,8 +7456,11 @@
           }
           if (names.size > 0) {
             const tipAttr = tipRows.length > 0 ? ` data-dept-tip="${esc(JSON.stringify(tipRows))}"` : '';
+            const namesHtml = Array.from(names)
+              .map((n) => `<span class="dept-name-item">${esc(n)}</span>`)
+              .join('<span class="dept-name-sep" aria-hidden="true">·</span>');
             chips.push(
-              `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${esc(Array.from(names).join(', '))}</span></span>`
+              `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${namesHtml}</span></span>`
             );
           }
         }
@@ -7478,7 +7469,7 @@
         }
       }
       if ((s.managers || []).length > 0) {
-        return `<span class="badge badge-assigned">${esc(s.managers.join(', '))}</span>`;
+        return `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
       }
       if (s.visibility === 'private') {
         return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
@@ -7634,7 +7625,7 @@
         const [, mm, dd] = s.date.split('-');
         const theme = getArtistTheme(s);
         const mgrText = (s.managers || []).length > 0
-          ? s.managers.join(', ')
+          ? s.managers.join(' · ')
           : isAttendanceSchedule(s)
             ? '근태'
             : isInfoOnly(s)
@@ -7905,19 +7896,18 @@
 
       const todayStr = getTodayKstStr();
       const upcoming = mine.find((s) => s.date >= todayStr);
-      const attendanceMonth = state.schedules.filter(
-        (s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s)
-      );
-      const comp = computeCompLeaveStats(user.name, mine, attendanceMonth);
-      const compUsedTip = comp.usedItems.length > 0
-        ? comp.usedItems.map((it) => `${formatShortDateLabel(it.date)} ${it.title}`).join('\n')
-        : '';
-      const compValueText = comp.earned > 0 || comp.used > 0
-        ? (comp.remaining >= 0 ? `잔여 ${formatLeaveDays(comp.remaining)}일` : `사용 ${formatLeaveDays(comp.used)}일`)
-        : '대휴 내역 없음';
-      const compSubText = comp.earned > 0 || comp.used > 0
-        ? `발생 ${formatLeaveDays(comp.earned)}일 · 사용 ${formatLeaveDays(comp.used)}일${comp.remaining < 0 ? ' (이월 포함)' : ''}`
-        : '주말 근무 및 대휴 사용 없음';
+      const weekendDays = new Set(
+        mine
+          .map((s) => s.date)
+          .filter((ds) => {
+            const d = new Date(`${ds}T00:00:00+09:00`).getDay();
+            return d === 0 || d === 6;
+          })
+      ).size;
+      const weekendJobs = mine.filter((s) => {
+        const d = new Date(`${s.date}T00:00:00+09:00`).getDay();
+        return d === 0 || d === 6;
+      }).length;
 
       const nextDdayDiff = upcoming ? getDdayDiff(upcoming.date) : null;
       const nextDdayLabel =
@@ -7940,12 +7930,12 @@
           <div class="my-summary-card">
             <span class="my-sum-label">${state.month}월 총 배정</span>
             <span class="my-sum-value">${mine.length}건</span>
-            <span class="my-sum-sub">평일 ${mine.filter((s) => { const d = new Date(`${s.date}T00:00:00+09:00`).getDay(); return d !== 0 && d !== 6; }).length}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
+            <span class="my-sum-sub">평일 ${mine.length - weekendJobs}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
           </div>
-          <div class="my-summary-card ${comp.remaining > 0 ? 'is-comp' : ''}" ${compUsedTip ? `title="${esc(compUsedTip)}"` : ''}>
-            <span class="my-sum-label">${state.month}월 대휴 정산</span>
-            <span class="my-sum-value">${esc(compValueText)}</span>
-            <span class="my-sum-sub">${esc(compSubText)}</span>
+          <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
+            <span class="my-sum-label">${state.month}월 주말 근무</span>
+            <span class="my-sum-value">${weekendDays > 0 ? `주말 ${weekendDays}일` : '주말 근무 없음'}</span>
+            <span class="my-sum-sub">${weekendJobs > 0 ? `주말 배정 ${weekendJobs}건` : '평일 일정만 배정됨'}</span>
           </div>
         `;
       }
@@ -7960,7 +7950,6 @@
       const ym = ymKey(state.year, state.month);
       syncAllMonthLabels();
       const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
-      const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
 
       const staffEntries = getAssignableStaff();
       const detailPanel = $('managerDetailPanel');
@@ -7973,10 +7962,6 @@
         const mine = visible
           .filter((s) => (s.managers || []).includes(targetName))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
-        const detComp = computeCompLeaveStats(targetName, mine, attendanceMonth);
-        const detCompBadge = (detComp.earned > 0 || detComp.used > 0)
-          ? `<span class="cond-pill ${detComp.remaining > 0 ? 'is-weekend' : detComp.remaining === 0 ? 'is-ok' : 'is-comp-used'}">대휴 발생 ${formatLeaveDays(detComp.earned)} · 사용 ${formatLeaveDays(detComp.used)} · 잔여 ${formatLeaveDays(detComp.remaining)}</span>`
-          : '';
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
@@ -7986,7 +7971,6 @@
                 ${tTeamHtml}
                 <strong>${esc(targetName)} 님 배정 스케줄</strong>
                 <span class="badge badge-artist">${mine.length}건</span>
-                ${detCompBadge}
               </div>
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
@@ -8048,27 +8032,26 @@
           const name = st.name;
           const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
           const mine = visible.filter((s) => (s.managers || []).includes(name));
-          const comp = computeCompLeaveStats(name, mine, attendanceMonth);
-          const weekendCount = comp.earned;
+          const weekendDates = new Set(
+            mine
+              .map((s) => s.date)
+              .filter((ds) => {
+                const day = new Date(`${ds}T00:00:00+09:00`).getDay();
+                return day === 0 || day === 6;
+              })
+          );
+          const weekendCount = weekendDates.size;
           const weekdayJobs = mine.filter((s) => {
             const day = new Date(`${s.date}T00:00:00+09:00`).getDay();
             return day !== 0 && day !== 6;
           }).length;
 
-          const compBadges = [];
-          if (comp.earned > 0 || comp.used > 0) {
-            const compCls = comp.remaining > 0 ? 'is-weekend' : comp.remaining === 0 ? 'is-ok' : 'is-comp-used';
-            const compTip = comp.usedItems.length > 0
-              ? ` title="${esc(comp.usedItems.map((it) => `${formatShortDateLabel(it.date)} ${it.title}`).join('\n'))}"`
-              : '';
-            compBadges.push(`<span class="cond-pill ${compCls}"${compTip}>대휴 발생 ${formatLeaveDays(comp.earned)} · 사용 ${formatLeaveDays(comp.used)} · 잔여 ${formatLeaveDays(comp.remaining)}</span>`);
-          }
+          let condBadge = '';
           if (weekendCount >= 3 || mine.length >= 15) {
-            compBadges.push('<span class="cond-pill is-high">컨디션 주의</span>');
-          } else if (compBadges.length === 0 && mine.length > 0) {
-            compBadges.push('<span class="cond-pill is-ok">여유</span>');
+            condBadge = '<span class="cond-pill is-high">컨디션 주의</span>';
+          } else if (mine.length > 0) {
+            condBadge = '<span class="cond-pill is-ok">여유</span>';
           }
-          const condBadge = compBadges.join('');
 
           const isSelected = state.selectedManagerDetail === name;
           return `
@@ -9355,11 +9338,11 @@
             badgeHtml = `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
           }
 
-          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우 차량번호 클릭으로 바로 타팀 배차
+          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우 차량 카드 전체 클릭으로 바로 타팀 배차
           const canBookThisCar = canLoan && ownerKey === 'management' && !hasAllDay;
-          const plateHtml = canBookThisCar
-            ? `<button type="button" class="vb-car-plate is-bookable" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}" title="클릭하여 타팀 배차 기록">${esc(plate)}<span class="vb-plate-cue">+</span></button>`
-            : `<span class="vb-car-plate">${esc(plate)}</span>`;
+          const bookableAttrs = canBookThisCar
+            ? ` role="button" tabindex="0" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}" title="클릭하여 타팀 배차 기록"`
+            : '';
 
           const itemsHtml = usages.length === 0
             ? ''
@@ -9379,30 +9362,28 @@
                   `;
                 }
                 const theme = getArtistTheme(u.schedule);
-                const mgrStr = u.members.length > 0 ? u.members.join(', ') : '-';
+                const mgrStr = u.members.length > 0 ? u.members.join(' · ') : '-';
+                const teamBadgeCls = u.deptKey ? `badge-team-${u.deptKey}` : 'badge-team-management';
                 return `
                   <button type="button" class="vb-assign-btn" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}">
                     <div style="min-width:0;flex:1;">
                       <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:6px;">${esc(u.time)}</span>
                       <strong style="color:var(--text);">${esc(u.title)}</strong>
                     </div>
-                    <span class="badge badge-info" style="font-size:11px;">${esc(u.deptLabel)} · ${esc(mgrStr)}</span>
+                    <span class="badge ${teamBadgeCls}" style="font-size:11px;">${esc(u.deptLabel)} · ${esc(mgrStr)}</span>
                   </button>
                 `;
               }).join('')}</div>`;
 
-          const rowStateCls = isConflict
-            ? 'is-conflict'
-            : isMintpaper
-              ? 'is-external-fleet'
-              : isFree
-                ? 'is-free'
-                : '';
+          const rowStateCls = [
+            isConflict ? 'is-conflict' : isMintpaper ? 'is-external-fleet' : isFree ? 'is-free' : '',
+            canBookThisCar ? 'is-bookable' : '',
+          ].filter(Boolean).join(' ');
 
           return `
-            <div class="vb-car-row ${rowStateCls}">
+            <div class="vb-car-row ${rowStateCls}"${bookableAttrs}>
               <div class="vb-car-head">
-                ${plateHtml}
+                <span class="vb-car-plate">${esc(plate)}</span>
                 <div class="vb-car-head-right">
                   ${badgeHtml}
                 </div>
@@ -9422,7 +9403,7 @@
             <div class="vb-owner-section">
               <div class="vb-owner-head">
                 <span class="uc-team ${grp.cls}">${esc(grp.label)}</span>
-                <span class="vb-owner-note">${plates.length}대 · ${esc(grp.note)}</span>
+                <span class="vb-owner-note">${plates.length}대${grp.note ? ` · ${esc(grp.note)}` : ''}</span>
               </div>
               <div class="vb-list">${plates.map((p) => renderCarRow(p, grp.key)).join('')}</div>
             </div>
@@ -11203,9 +11184,7 @@
         const mine = getVisibleSchedules()
           .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
-        const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
-        const comp = computeCompLeaveStats(user.name, mine, attendanceMonth);
-        copyTextToClipboard(buildManagerSchedulesBriefingText(user.name, mine, state.year, state.month, comp)).then((ok) => {
+        copyTextToClipboard(buildManagerSchedulesBriefingText(user.name, mine, state.year, state.month)).then((ok) => {
           showToast(ok ? `${user.name} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
         });
         return;
@@ -11219,9 +11198,7 @@
         const mine = getVisibleSchedules()
           .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && (s.managers || []).includes(targetName))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
-        const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
-        const comp = computeCompLeaveStats(targetName, mine, attendanceMonth);
-        copyTextToClipboard(buildManagerSchedulesBriefingText(targetName, mine, state.year, state.month, comp)).then((ok) => {
+        copyTextToClipboard(buildManagerSchedulesBriefingText(targetName, mine, state.year, state.month)).then((ok) => {
           showToast(ok ? `${targetName} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
         });
         return;
@@ -11315,10 +11292,16 @@
         if (act === 'today') {
           const todayStr = getTodayKstStr();
           const [y, m] = todayStr.split('-').map(Number);
+          const hadQuickFilter = state.filters.myOnly || state.filters.unassignedOnly || state.filters.conflictOnly;
+          state.filters.myOnly = false;
+          state.filters.unassignedOnly = false;
+          state.filters.conflictOnly = false;
+          if (hadQuickFilter) saveUserChipFilters();
           state.year = y;
           state.month = m;
           state.selectedDate = todayStr;
           state.listBaseDate = todayStr;
+          state.weekBaseDate = todayStr;
           if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
           else renderSchedulesTab();
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11868,6 +11851,12 @@
         return;
       }
       if (e.key === 'Enter' || e.key === ' ') {
+        const bookableCar = e.target.closest?.('.vb-car-row.is-bookable');
+        if (bookableCar && e.target === bookableCar) {
+          e.preventDefault();
+          openVehicleLoanModal('', bookableCar.dataset.vlPresetPlate || '', bookableCar.dataset.vlPresetDate || '');
+          return;
+        }
         const calCell = e.target.closest?.('[data-select-date]');
         if (calCell) {
           e.preventDefault();
