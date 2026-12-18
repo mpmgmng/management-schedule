@@ -2027,6 +2027,170 @@
       color: #334155;
     }
 
+    /* [v22] 일정 상세 일시(종일/시간) 깔끔 표기 & 종일 토글 */
+    .sch-dt-readonly-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 42px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .sch-dt-date-text {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+    .sch-dt-date-text.is-sun { color: var(--danger); }
+    .sch-dt-date-text.is-sat { color: var(--primary); }
+    .sch-dt-time-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .sch-dt-time-pill.is-allday {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+    .sch-dt-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sch-dt-edit-row .input {
+      flex: 1;
+      min-width: 0;
+    }
+    .allday-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .allday-toggle-pill input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .allday-toggle-pill:has(input:checked) {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .allday-toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: background-color 0.14s;
+    }
+    .allday-toggle-pill:has(input:checked) .allday-toggle-dot {
+      background: var(--primary);
+    }
+    .sch-time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sch-time-grid .field {
+      margin-bottom: 0;
+    }
+
+    /* [v22] 차량 소유 부서 배지 & 섹션 구분 & 타팀 배차 4팀 선택기 */
+    .vb-owner-section {
+      margin-bottom: 14px;
+    }
+    .vb-owner-section:last-child {
+      margin-bottom: 0;
+    }
+    .vb-owner-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .uc-team.team-mintpaper {
+      background: #ecfeff;
+      color: #0e7490;
+    }
+    .vb-owner-note {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .vb-plate-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge-allday-lock {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .loan-team-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .loan-team-grid .loan-team-chip {
+      height: 36px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+    .vl-vehicle-hint {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .vl-vehicle-hint.is-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
     .past-schedules-box {
       margin-top: 20px;
       padding-top: 14px;
@@ -3872,6 +4036,8 @@
       .modal .field { margin-bottom: 12px; }
       .modal .field label { font-size: 11.5px; margin-bottom: 4px; }
       .modal .input, .modal .select { min-height: 38px; padding: 6px 10px; font-size: 14px; border-radius: 10px; }
+      .allday-toggle-pill { min-height: 38px; }
+      .loan-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .modal .textarea { font-size: 14px; border-radius: 10px; line-height: 1.65; }
       .staff-grid-2 { grid-template-columns: 1fr; gap: 0; }
       .perm-switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4296,42 +4462,48 @@
       <div class="sheet-handle"></div>
       <div class="modal-head">
         <div>
-          <h3 id="vehicleLoanModalTitle" style="margin:0;">타팀 차량 배차 기록</h3>
-          <p class="staff-modal-sub">스케줄표 외 타 부서·외부 차량 대여 내역을 기록합니다.</p>
+          <h3 id="vehicleLoanModalTitle" style="margin:0;">타팀 배차 기록</h3>
+          <p class="staff-modal-sub">매니지먼트 보유 차량의 타 부서 배차 내역을 기록합니다.</p>
         </div>
         <button type="button" class="modal-close-icon" data-close="vehicleLoanModal" aria-label="닫기">×</button>
       </div>
       <form id="vehicleLoanForm">
         <input type="hidden" id="vlId" />
         <div class="field">
-          <label for="vlVehicle">차량번호</label>
-          <select id="vlVehicle" class="select" required></select>
-        </div>
-        <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;">
-          <div class="field">
-            <label for="vlDate">날짜</label>
+          <label for="vlDate">배차 일시</label>
+          <div class="sch-dt-edit-row">
             <input id="vlDate" class="input" type="date" required />
+            <label class="allday-toggle-pill" title="종일 배차로 설정">
+              <input type="checkbox" id="vlAllDayToggle" />
+              <span class="allday-toggle-dot"></span>
+              <span>종일</span>
+            </label>
           </div>
-          <div class="field">
-            <label for="vlStart">시작</label>
-            <input id="vlStart" class="input" type="time" value="00:00" />
-          </div>
-          <div class="field">
-            <label for="vlEnd">종료</label>
-            <input id="vlEnd" class="input" type="time" value="00:00" />
+          <div id="vlTimeRow" class="sch-time-grid">
+            <div class="field">
+              <label for="vlStart">시작</label>
+              <input id="vlStart" class="input" type="time" value="00:00" />
+            </div>
+            <div class="field">
+              <label for="vlEnd">종료</label>
+              <input id="vlEnd" class="input" type="time" value="00:00" />
+            </div>
           </div>
         </div>
         <div class="field">
-          <label for="vlTeam">대여 팀 / 부서</label>
-          <div id="vlTeamPresets" class="loan-team-presets">
+          <label for="vlVehicle">차량번호 (매니지먼트 차량)</label>
+          <select id="vlVehicle" class="select" required></select>
+          <div id="vlVehicleHint" class="vl-vehicle-hint hidden"></div>
+        </div>
+        <div class="field">
+          <label>배차 팀</label>
+          <input type="hidden" id="vlTeam" />
+          <div id="vlTeamPresets" class="loan-team-grid">
             <button type="button" class="loan-team-chip" data-vl-team="크리에이티브">크리에이티브</button>
             <button type="button" class="loan-team-chip" data-vl-team="마케팅">마케팅</button>
             <button type="button" class="loan-team-chip" data-vl-team="A&R">A&amp;R</button>
-            <button type="button" class="loan-team-chip" data-vl-team="경영지원">경영지원</button>
-            <button type="button" class="loan-team-chip" data-vl-team="공연사업">공연사업</button>
-            <button type="button" class="loan-team-chip" data-vl-team="외부팀">외부팀</button>
+            <button type="button" class="loan-team-chip" data-vl-team="the vault">the vault</button>
           </div>
-          <input id="vlTeam" class="input" required placeholder="예: 마케팅, 경영지원팀, 외부 제작팀" />
         </div>
         <div class="field">
           <label for="vlBorrower">사용자 (운전자)</label>
@@ -4339,7 +4511,7 @@
         </div>
         <div class="field">
           <label for="vlPurpose">사용 목적 / 메모</label>
-          <input id="vlPurpose" class="input" placeholder="예: 팝업 물품 운반, 외부 미팅 이동" />
+          <input id="vlPurpose" class="input" placeholder="예: 촬영 장비 이동, 팝업 물품 운반" />
         </div>
         <div id="vlMetaNote" class="daou-footer-note hidden" style="text-align:left;margin-top:0;"></div>
         <div class="modal-foot">
@@ -4427,18 +4599,29 @@
               <label for="schTitle">일정명</label>
               <input id="schTitle" class="input" required />
             </div>
-            <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;">
-              <div class="field">
-                <label for="schDate">날짜</label>
+            <div class="field" id="schDateTimeReadonlyWrap" style="margin-bottom:14px;">
+              <label>일시</label>
+              <div id="schDateTimeReadonly" class="sch-dt-readonly-card"></div>
+            </div>
+            <div class="field hidden" id="schDateTimeEditWrap">
+              <label for="schDate">일시</label>
+              <div class="sch-dt-edit-row">
                 <input id="schDate" class="input" type="date" required />
+                <label class="allday-toggle-pill" title="시간 없이 종일 일정으로 설정">
+                  <input type="checkbox" id="schAllDayToggle" />
+                  <span class="allday-toggle-dot"></span>
+                  <span>종일</span>
+                </label>
               </div>
-              <div class="field">
-                <label for="schStart">시작</label>
-                <input id="schStart" class="input" type="time" value="00:00" />
-              </div>
-              <div class="field">
-                <label for="schEnd">종료</label>
-                <input id="schEnd" class="input" type="time" value="00:00" />
+              <div id="schTimeRow" class="sch-time-grid">
+                <div class="field">
+                  <label for="schStart">시작</label>
+                  <input id="schStart" class="input" type="time" value="00:00" />
+                </div>
+                <div class="field">
+                  <label for="schEnd">종료</label>
+                  <input id="schEnd" class="input" type="time" value="00:00" />
+                </div>
               </div>
             </div>
             <div class="field">
@@ -4987,7 +5170,7 @@
 
     function canManageVehicleLoans(user) {
       if (!user) return false;
-      return isAdminRole(user.role) || user.team === 'management';
+      return user.team === 'management' || user.role === 'admin';
     }
 
     const ROLE_PRESETS = {
@@ -5144,18 +5327,44 @@
 
     const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀']);
 
-    const VEHICLE_LIST = [
-      '246호 1384',
-      '232호 3531',
-      '189호 9294',
-      '223루 6778',
-      '284로 7586',
-      '131조 2713',
-      '58라 0632',
-      '50가 9643',
-      '82두 4641',
-      '33모 0312',
+    const VEHICLE_META = [
+      { plate: '246호 1384', owner: 'management' },
+      { plate: '232호 3531', owner: 'management' },
+      { plate: '189호 9294', owner: 'management' },
+      { plate: '223루 6778', owner: 'management' },
+      { plate: '284로 7586', owner: 'management' },
+      { plate: '131조 2713', owner: 'management' },
+      { plate: '58라 0632', owner: 'management' },
+      { plate: '50가 9643', owner: 'creative' },
+      { plate: '82두 4641', owner: 'mintpaper' },
+      { plate: '33모 0312', owner: 'mintpaper' },
     ];
+    const VEHICLE_LIST = VEHICLE_META.map((v) => v.plate);
+    const VEHICLE_OWNER_MAP = new Map(VEHICLE_META.map((v) => [v.plate, v.owner]));
+    const VEHICLE_OWNER_GROUPS = [
+      { key: 'management', label: '매니지먼트', cls: 'team-management', note: '매니지먼트 배정 · 타팀 배차 가능' },
+      { key: 'creative', label: '크리에이티브 전용', cls: 'team-creative', note: '크리에이티브 팀 전용' },
+      { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '민트페이퍼 팀 전용' },
+    ];
+    const ALLOWED_LOAN_TEAMS = ['크리에이티브', '마케팅', 'A&R', 'the vault'];
+
+    function getVehicleOwner(plate) {
+      return VEHICLE_OWNER_MAP.get(plate) || 'management';
+    }
+
+    function getVehiclesForDept(deptKey) {
+      return VEHICLE_META.filter((v) => v.owner === deptKey).map((v) => v.plate);
+    }
+
+    function isUsageAllDay(u) {
+      if (!u) return false;
+      if (u.type === 'loan') {
+        const st = u.loan?.startTime || '';
+        const et = u.loan?.endTime || '';
+        return !st || (st === '00:00' && (!et || et === '00:00'));
+      }
+      return isAllDaySchedule(u.schedule);
+    }
 
     function getUserPrefDocRef(email) {
       const safeEmail = String(email || 'guest').toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
@@ -5414,7 +5623,7 @@
         }
       }
 
-      // 타팀 별도 배차(대여) 내역 병합
+      // 타팀 별도 배차 내역 병합
       for (const loan of state.vehicleLoans || []) {
         if (!loan || loan.date !== dateStr || !loan.vehicle) continue;
         if (!map.has(loan.vehicle)) map.set(loan.vehicle, []);
@@ -5427,15 +5636,25 @@
           loanId: loan.id,
           loan,
           artist: '__loan__',
-          artistLabel: `타팀(${teamName})`,
+          artistLabel: `${teamName}`,
           title: `${teamName}${borrower}${purpose}`,
           time: loanTimeLabel(loan),
-          deptLabel: '타팀 대여',
+          deptLabel: '타팀 배차',
           taskLabel: teamName,
           members: [loan.borrowerName || teamName],
         });
       }
       return map;
+    }
+
+    function getVehicleDayStatus(plate, dateStr, excludeLoanId = '') {
+      const usageMap = getVehicleUsageMapForDate(dateStr);
+      const usages = (usageMap.get(plate) || []).filter(
+        (u) => !(excludeLoanId && u.type === 'loan' && u.loanId === excludeLoanId)
+      );
+      const hasAllDay = usages.some((u) => isUsageAllDay(u));
+      const timedUsages = usages.filter((u) => !isUsageAllDay(u));
+      return { usages, hasAllDay, timedUsages, isFree: usages.length === 0 };
     }
 
     function getMemberBusyMapForDate(dateStr, excludeScheduleId = '') {
@@ -5481,6 +5700,150 @@
       }
     }
 
+    function stripArtistPrefixFromTitle(title, artistCode) {
+      const raw = String(title || '').trim();
+      if (!raw) return '(제목 없음)';
+      const aliases = new Set();
+      if (artistCode) {
+        aliases.add(artistCode);
+        const kr = getArtistDisplayName(artistCode);
+        if (kr) aliases.add(kr);
+        if (artistCode === 'OurR') { aliases.add('ORR'); aliases.add('아월'); }
+        if (artistCode === 'imzoo') { aliases.add('IMZ'); aliases.add('임지우'); }
+        if (artistCode === 'SURL') { aliases.add('설'); }
+      }
+      for (const alias of aliases) {
+        if (!alias || alias === '기타' || alias === '미분류') continue;
+        const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`^(?:\\(${escaped}\\)|\\[${escaped}\\]|${escaped})\\s*[-–—:]\\s*`, 'i');
+        if (re.test(raw)) {
+          const stripped = raw.replace(re, '').trim();
+          if (stripped) return stripped;
+        }
+      }
+      return raw;
+    }
+
+    function formatScheduleAssignmentSummary(s) {
+      if (isAttendanceSchedule(s)) return '구분 : 근태';
+      if (isReferenceSchedule(s)) return '구분 : 참고일정';
+      const parts = [];
+      if (s.assignments) {
+        // 1. 매니지먼트 (현장을 대표 담당으로 최우선 표기, 소통이 현장과 다를 때만 추가 표기)
+        const mng = s.assignments.management || {};
+        const fieldTd = mng.field;
+        const fieldMembers = (fieldTd && !fieldTd.none && Array.isArray(fieldTd.members)) ? fieldTd.members : [];
+        const fieldSet = new Set(fieldMembers);
+        if (fieldMembers.length > 0) {
+          const vStr = fieldTd.vehicle ? ` · ${fieldTd.vehicle}` : '';
+          parts.push(`${fieldMembers.join(', ')}${vStr}`);
+        }
+
+        const commTd = mng.comm;
+        const commMembers = (commTd && !commTd.none && Array.isArray(commTd.members)) ? commTd.members : [];
+        if (commMembers.length > 0) {
+          const diffComm = commMembers.filter((m) => !fieldSet.has(m));
+          if (fieldMembers.length === 0) {
+            parts.push(`소통 - ${commMembers.join(', ')}`);
+          } else if (diffComm.length > 0) {
+            parts.push(`소통 - ${diffComm.join(', ')}`);
+          }
+        }
+
+        const supTd = mng.support;
+        const supMembers = (supTd && !supTd.none && Array.isArray(supTd.members)) ? supTd.members : [];
+        if (supMembers.length > 0) {
+          const vStr = supTd.vehicle ? ` · ${supTd.vehicle}` : '';
+          parts.push(`추가지원 - ${supMembers.join(', ')}${vStr}`);
+        }
+
+        const styTd = mng.styling;
+        const styMembers = (styTd && !styTd.none && Array.isArray(styTd.members))
+          ? styTd.members.filter((m) => !EXTERNAL_LABELS.has(m))
+          : [];
+        if (styMembers.length > 0) {
+          parts.push(`스타일링 - ${styMembers.join(', ')}`);
+        }
+
+        // 2. 크리에이티브 (촬영 · 사진 우선, 소통은 미중복 시 표기)
+        const cre = s.assignments.creative || {};
+        const creAssigned = new Set();
+        const vidTd = cre.video;
+        const vidMembers = (vidTd && !vidTd.none && Array.isArray(vidTd.members)) ? vidTd.members : [];
+        if (vidMembers.length > 0) {
+          vidMembers.forEach((m) => creAssigned.add(m));
+          const vStr = vidTd.vehicle ? ` · ${vidTd.vehicle}` : '';
+          parts.push(`촬영 - ${vidMembers.join(', ')}${vStr}`);
+        }
+        const phoTd = cre.photo;
+        const phoMembers = (phoTd && !phoTd.none && Array.isArray(phoTd.members)) ? phoTd.members : [];
+        if (phoMembers.length > 0) {
+          phoMembers.forEach((m) => creAssigned.add(m));
+          const vStr = phoTd.vehicle ? ` · ${phoTd.vehicle}` : '';
+          parts.push(`사진 - ${phoMembers.join(', ')}${vStr}`);
+        }
+        const creCommTd = cre.comm;
+        const creCommMembers = (creCommTd && !creCommTd.none && Array.isArray(creCommTd.members)) ? creCommTd.members : [];
+        const diffCreComm = creCommMembers.filter((m) => !creAssigned.has(m));
+        if (diffCreComm.length > 0) {
+          parts.push(`크리에이티브 소통 - ${diffCreComm.join(', ')}`);
+        }
+
+        // 3. 마케팅
+        const mkt = s.assignments.marketing || {};
+        const mktFieldTd = mkt.field;
+        const mktFieldMembers = (mktFieldTd && !mktFieldTd.none && Array.isArray(mktFieldTd.members)) ? mktFieldTd.members : [];
+        const mktSet = new Set(mktFieldMembers);
+        if (mktFieldMembers.length > 0) {
+          parts.push(`마케팅 - ${mktFieldMembers.join(', ')}`);
+        }
+        const mktCommTd = mkt.comm;
+        const mktCommMembers = (mktCommTd && !mktCommTd.none && Array.isArray(mktCommTd.members)) ? mktCommTd.members : [];
+        const diffMktComm = mktCommMembers.filter((m) => !mktSet.has(m));
+        if (diffMktComm.length > 0) {
+          parts.push(`마케팅 소통 - ${diffMktComm.join(', ')}`);
+        }
+
+        // 4. A&R
+        const anr = s.assignments.anr || {};
+        const mdTd = anr.md;
+        const mdMembers = (mdTd && !mdTd.none && Array.isArray(mdTd.members)) ? mdTd.members : [];
+        const anrSet = new Set(mdMembers);
+        if (mdMembers.length > 0) {
+          parts.push(`MD판매 - ${mdMembers.join(', ')}`);
+        }
+        const anrCommTd = anr.comm;
+        const anrCommMembers = (anrCommTd && !anrCommTd.none && Array.isArray(anrCommTd.members)) ? anrCommTd.members : [];
+        const diffAnrComm = anrCommMembers.filter((m) => !anrSet.has(m));
+        if (diffAnrComm.length > 0) {
+          parts.push(`A&R 소통 - ${diffAnrComm.join(', ')}`);
+        }
+      }
+
+      if (parts.length > 0) return `담당 : ${parts.join(' / ')}`;
+      if ((s.managers || []).length > 0) return `담당 : ${s.managers.join(', ')}`;
+      if (s.visibility === 'private') return `담당 : ${s.createdByName || '개인'} (비공개)`;
+      return '담당 : 미배정';
+    }
+
+    function buildSingleScheduleBriefingText(s) {
+      if (!s) return '';
+      const hasArtistTag = s.artist && s.artist !== '기타' && s.artist !== '미분류';
+      const artistPrefix = hasArtistTag ? `[${getArtistDisplayName(s.artist)}] ` : '';
+      const cleanTitle = stripArtistPrefixFromTitle(getDisplayTitle(s), s.artist);
+      const timeSegment = isAllDaySchedule(s) ? '' : ` ${timeLabel(s)}`;
+      const lines = [`${artistPrefix}${formatShortDateLabel(s.date)}${timeSegment} ${cleanTitle}`];
+      if (s.location) lines.push(`장소 : ${s.location}`);
+      lines.push(formatScheduleAssignmentSummary(s));
+      const memoText = String(s.memo || '').trim();
+      if (memoText) {
+        lines.push('');
+        lines.push('[일정]');
+        lines.push(memoText);
+      }
+      return lines.join('\n');
+    }
+
     function buildDailyBriefingText(dateStr) {
       const dayItems = getVisibleSchedules()
         .filter((s) => {
@@ -5503,90 +5866,15 @@
 
       const lines = [`[MPMG MUSIC] ${dateText} 스케줄 브리핑 (${dayItems.length}건)`];
       dayItems.forEach((s, idx) => {
+        const hasArtistTag = s.artist && s.artist !== '기타' && s.artist !== '미분류';
+        const artistPrefix = hasArtistTag ? `[${getArtistDisplayName(s.artist)}] ` : '';
+        const cleanTitle = stripArtistPrefixFromTitle(getDisplayTitle(s), s.artist);
+        const timeSegment = isAllDaySchedule(s) ? '' : `${timeLabel(s)} `;
         lines.push('');
-        lines.push(`${idx + 1}. [${timeLabel(s)}] ${getDisplayTitle(s)}`);
-        if (s.location) {
-          lines.push(`   장소: ${s.location}`);
-        }
-        if (isAttendanceSchedule(s)) {
-          lines.push('   구분: 근태');
-        } else if (isReferenceSchedule(s)) {
-          lines.push('   구분: 참고일정');
-        } else {
-          const deptParts = [];
-          if (s.assignments) {
-            for (const dept of DEPT_TASKS) {
-              const dData = s.assignments[dept.key];
-              if (!dData) continue;
-              const taskParts = [];
-              for (const task of dept.tasks) {
-                const td = dData[task.key];
-                if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
-                  const vStr = td.vehicle ? ` · ${td.vehicle}` : '';
-                  taskParts.push(`${task.label} ${td.members.join(', ')}${vStr}`);
-                }
-              }
-              if (taskParts.length > 0) {
-                deptParts.push(`${dept.label}(${taskParts.join(' / ')})`);
-              }
-            }
-          }
-          if (deptParts.length > 0) {
-            lines.push(`   담당: ${deptParts.join(' | ')}`);
-          } else if ((s.managers || []).length > 0) {
-            lines.push(`   담당: ${s.managers.join(', ')}`);
-          } else if (s.visibility === 'private') {
-            lines.push(`   담당: ${s.createdByName || '개인'} (비공개)`);
-          } else {
-            lines.push('   담당: 미배정');
-          }
-        }
+        lines.push(`${idx + 1}. ${artistPrefix}${timeSegment}${cleanTitle}`);
+        if (s.location) lines.push(`   장소 : ${s.location}`);
+        lines.push(`   ${formatScheduleAssignmentSummary(s)}`);
       });
-
-      return lines.join('\n');
-    }
-
-    function formatScheduleAssignmentSummary(s) {
-      if (isAttendanceSchedule(s)) return '구분: 근태';
-      if (isReferenceSchedule(s)) return '구분: 참고일정';
-      const deptParts = [];
-      if (s.assignments) {
-        for (const dept of DEPT_TASKS) {
-          const dData = s.assignments[dept.key];
-          if (!dData) continue;
-          const taskParts = [];
-          for (const task of dept.tasks) {
-            const td = dData[task.key];
-            if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
-              const vStr = td.vehicle ? ` · ${td.vehicle}` : '';
-              taskParts.push(`${task.label} ${td.members.join(', ')}${vStr}`);
-            }
-          }
-          if (taskParts.length > 0) {
-            deptParts.push(`${dept.label}(${taskParts.join(' / ')})`);
-          }
-        }
-      }
-      if (deptParts.length > 0) return `담당: ${deptParts.join(' | ')}`;
-      if ((s.managers || []).length > 0) return `담당: ${s.managers.join(', ')}`;
-      if (s.visibility === 'private') return `담당: ${s.createdByName || '개인'} (비공개)`;
-      return '담당: 미배정';
-    }
-
-    function buildSingleScheduleBriefingText(s) {
-      if (!s) return '';
-      const lines = [
-        `[MPMG MUSIC] ${formatShortDateLabel(s.date)} · ${timeLabel(s)}`,
-        `${getDisplayTitle(s)}`,
-      ];
-      if (s.location) lines.push(`장소: ${s.location}`);
-      lines.push(formatScheduleAssignmentSummary(s));
-      const memoText = String(s.memo || '').trim();
-      if (memoText) {
-        lines.push('');
-        lines.push('[메모]');
-        lines.push(memoText);
-      }
       return lines.join('\n');
     }
 
@@ -5594,13 +5882,15 @@
       const displayName = getArtistDisplayName(artistCode);
       const valid = (items || []).filter((s) => !isCancelledSchedule(s));
       if (valid.length === 0) {
-        return `[MPMG MUSIC] ${displayName} ${year}년 ${month}월 등록된 스케줄이 없습니다.`;
+        return `[${displayName}] ${year}년 ${month}월 등록된 스케줄이 없습니다.`;
       }
-      const lines = [`[MPMG MUSIC] ${displayName} ${year}년 ${month}월 스케줄 (${valid.length}건)`];
+      const lines = [`[${displayName}] ${year}년 ${month}월 스케줄 (${valid.length}건)`];
       valid.forEach((s, idx) => {
+        const cleanTitle = stripArtistPrefixFromTitle(getDisplayTitle(s), s.artist);
+        const timeSegment = isAllDaySchedule(s) ? '' : ` ${timeLabel(s)}`;
         lines.push('');
-        lines.push(`${idx + 1}. ${formatShortDateLabel(s.date)} [${timeLabel(s)}] ${getDisplayTitle(s)}`);
-        if (s.location) lines.push(`   장소: ${s.location}`);
+        lines.push(`${idx + 1}. ${formatShortDateLabel(s.date)}${timeSegment} ${cleanTitle}`);
+        if (s.location) lines.push(`   장소 : ${s.location}`);
         lines.push(`   ${formatScheduleAssignmentSummary(s)}`);
       });
       return lines.join('\n');
@@ -7240,7 +7530,8 @@
           const options = [...deptMembers, ...extraSaved, ...(task.external ? [task.external] : [])];
           const hasInternalSelected = !isNone && Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m));
           const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
-          const vOpts = curVehicle && !VEHICLE_LIST.includes(curVehicle) ? [curVehicle, ...VEHICLE_LIST] : VEHICLE_LIST;
+          const deptVehicles = getVehiclesForDept(activeDept.key);
+          const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
 
           const pillsHtml = options.map((opt) => {
             const isExt = opt === task.external;
@@ -7278,7 +7569,10 @@
                 <option value="">차량 없음</option>
                 ${vOpts.map((v) => {
                   const used = vehUsageMap.get(v) || [];
-                  const usedTag = used.length > 0 ? ` · 사용중 (${used[0].artistLabel}${used.length > 1 ? ` 외 ${used.length - 1}` : ''})` : '';
+                  const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
+                  const usedTag = used.length > 0
+                    ? ` · ${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} (${used[0].artistLabel}${used.length > 1 ? ` 외 ${used.length - 1}` : ''})`
+                    : '';
                   return `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v + usedTag)}</option>`;
                 }).join('')}
               </select>
@@ -7867,7 +8161,8 @@
                     task.vehicle
                       ? (() => {
                           const curV = hasInternalSelected ? vehicleVal : '';
-                          const vOpts = curV && !VEHICLE_LIST.includes(curV) ? [curV, ...VEHICLE_LIST] : VEHICLE_LIST;
+                          const deptVehList = getVehiclesForDept(dept.key);
+                          const vOpts = curV && !deptVehList.includes(curV) ? [curV, ...deptVehList] : deptVehList;
                           return `
                             <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
                               <div class="vehicle-dropdown" data-vehicle-dropdown="${dept.key}_${task.key}">
@@ -7881,8 +8176,9 @@
                                   ${vOpts
                                     .map((v) => {
                                       const used = modalVehUsageMap.get(v) || [];
+                                      const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
                                       const statusTag = used.length > 0
-                                        ? `<span class="v-usage-tag">사용중 · ${esc(used[0].artistLabel)}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}</span>`
+                                        ? `<span class="v-usage-tag">${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} · ${esc(used[0].artistLabel)}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}</span>`
                                         : '<span class="v-free-tag">배차가능</span>';
                                       return `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''} ${used.length > 0 ? 'is-in-use' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}"><span>${esc(v)}</span>${statusTag}</button>`;
                                     })
@@ -7949,9 +8245,16 @@
 
       $('schId').value = item?.id || '';
       $('schTitle').value = item ? getDisplayTitle(item) : '';
-      $('schDate').value = item?.date || presetDate || getTodayKstStr();
-      $('schStart').value = item?.startTime || '00:00';
-      $('schEnd').value = item?.endTime || '00:00';
+      const dateVal = item?.date || presetDate || getTodayKstStr();
+      const startVal = item?.startTime || '00:00';
+      const endVal = item?.endTime || '00:00';
+      const allDayVal = !startVal || (startVal === '00:00' && (!endVal || endVal === '00:00'));
+
+      $('schDate').value = dateVal;
+      $('schStart').value = allDayVal ? '09:00' : startVal;
+      $('schEnd').value = allDayVal ? '18:00' : endVal;
+      $('schAllDayToggle').checked = allDayVal;
+      $('schTimeRow').classList.toggle('hidden', allDayVal);
       $('schLocation').value = item?.location || '';
       $('schMemo').value = item?.memo || '';
 
@@ -8003,9 +8306,29 @@
 
       const isDaou = item?.source === 'daouoffice';
       $('schTitle').disabled = !isNew;
-      ['schDate', 'schStart', 'schEnd', 'schLocation'].forEach((id) => {
-        $(id).disabled = isDaou || !canModifyFields;
+      $('schLocation').disabled = isDaou || !canModifyFields;
+
+      const showReadonlyDt = isDaou || !canModifyFields;
+      $('schDateTimeReadonlyWrap').classList.toggle('hidden', !showReadonlyDt);
+      $('schDateTimeEditWrap').classList.toggle('hidden', showReadonlyDt);
+      ['schDate', 'schStart', 'schEnd', 'schAllDayToggle'].forEach((id) => {
+        $(id).disabled = showReadonlyDt;
       });
+      if (showReadonlyDt) {
+        const dObj = new Date(`${dateVal}T00:00:00+09:00`);
+        const dowIdx = isNaN(dObj.getTime()) ? -1 : dObj.getDay();
+        const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+        const dowCls = dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+        const [yy, mm, dd] = dateVal.split('-');
+        const dateLabel = `${yy}.${mm}.${dd} (${dowIdx >= 0 ? dowNames[dowIdx] : ''})`;
+        const timeText = allDayVal
+          ? '종일'
+          : (endVal && endVal !== startVal ? `${startVal} ~ ${endVal}` : startVal);
+        $('schDateTimeReadonly').innerHTML = `
+          <span class="sch-dt-date-text ${dowCls}">${esc(dateLabel)}</span>
+          <span class="sch-dt-time-pill ${allDayVal ? 'is-allday' : ''}">${esc(timeText)}</span>
+        `;
+      }
 
       const visField = $('schVisibilityField');
       if (isDaou) {
@@ -8180,18 +8503,22 @@
         const ds = state.vbDate || getTodayKstStr();
         $('vbDateLabel').textContent = formatShortDateLabel(ds);
         const usageMap = getVehicleUsageMapForDate(ds);
-        const allPlates = [...VEHICLE_LIST];
-        for (const v of usageMap.keys()) {
-          if (!allPlates.includes(v)) allPlates.push(v);
-        }
 
         let usedCount = 0;
         let loanCount = 0;
         let conflictCount = 0;
-        const rowsHtml = allPlates.map((plate) => {
+        let mngTotal = 0;
+        let mngFree = 0;
+
+        const renderCarRow = (plate, ownerKey) => {
           const usages = usageMap.get(plate) || [];
           const isFree = usages.length === 0;
+          const hasAllDay = usages.some((u) => isUsageAllDay(u));
           if (!isFree) usedCount++;
+          if (ownerKey === 'management') {
+            mngTotal++;
+            if (isFree) mngFree++;
+          }
           const plateLoanCnt = usages.filter((u) => u.type === 'loan').length;
           loanCount += plateLoanCnt;
           const distinctKeys = new Set(usages.map((u) => u.conflictKey || u.artist)).size;
@@ -8202,12 +8529,16 @@
             ? '<span class="badge badge-confirmed">운행 가능</span>'
             : isConflict
               ? `<span class="badge badge-conflict">중복 배차 · ${usages.length}건</span>`
-              : plateLoanCnt === usages.length
-                ? `<span class="badge badge-loan">타팀 대여 · ${usages.length}건</span>`
-                : `<span class="badge badge-assigned">배차됨 · ${usages.length}건</span>`;
+              : hasAllDay
+                ? `<span class="badge badge-allday-lock">종일 배차</span>`
+                : plateLoanCnt === usages.length
+                  ? `<span class="badge badge-loan">타팀 배차 · ${usages.length}건</span>`
+                  : `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
 
-          const addLoanBtn = canLoan
-            ? `<button type="button" class="btn-vb-loan-mini" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}">+ 대여</button>`
+          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우에만 타팀 배차 버튼 표시
+          const canBookThisCar = canLoan && ownerKey === 'management' && !hasAllDay;
+          const addLoanBtn = canBookThisCar
+            ? `<button type="button" class="btn-vb-loan-mini" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}">+ 배차</button>`
             : '';
 
           const itemsHtml = usages.length === 0
@@ -8222,7 +8553,7 @@
                         <span style="font-size:11px;font-weight:700;color:#0f766e;margin-right:6px;">${esc(u.time)}</span>
                         <strong style="color:var(--text);">${esc(u.title)}</strong>
                       </div>
-                      <span class="badge badge-loan" style="font-size:11px;">타팀 대여${canLoan ? ' · 수정' : ''}</span>
+                      <span class="badge badge-loan" style="font-size:11px;">타팀 배차${canLoan ? ' · 수정' : ''}</span>
                     </button>
                   `;
                 }
@@ -8251,19 +8582,36 @@
               ${itemsHtml}
             </div>
           `;
+        };
+
+        const extraPlates = Array.from(usageMap.keys()).filter((p) => !VEHICLE_LIST.includes(p));
+        const sectionsHtml = VEHICLE_OWNER_GROUPS.map((grp) => {
+          const plates = VEHICLE_META.filter((v) => v.owner === grp.key).map((v) => v.plate);
+          if (grp.key === 'management' && extraPlates.length > 0) {
+            plates.push(...extraPlates);
+          }
+          return `
+            <div class="vb-owner-section">
+              <div class="vb-owner-head">
+                <span class="uc-team ${grp.cls}">${esc(grp.label)}</span>
+                <span class="vb-owner-note">${plates.length}대 · ${esc(grp.note)}</span>
+              </div>
+              <div class="vb-list">${plates.map((p) => renderCarRow(p, grp.key)).join('')}</div>
+            </div>
+          `;
         }).join('');
 
         $('vbSummaryStrip').innerHTML = `
-          <span class="badge badge-assigned">배차 ${usedCount}대</span>
-          <span class="badge badge-confirmed">운행 가능 ${allPlates.length - usedCount}대</span>
-          ${loanCount > 0 ? `<span class="badge badge-loan">타팀 대여 ${loanCount}건</span>` : ''}
+          <span class="badge badge-confirmed">매니지먼트 가용 ${mngFree}/${mngTotal}대</span>
+          <span class="badge badge-assigned">전체 배차 ${usedCount}대</span>
+          ${loanCount > 0 ? `<span class="badge badge-loan">타팀 배차 ${loanCount}건</span>` : ''}
           ${conflictCount > 0 ? `<span class="badge badge-conflict">중복 주의 ${conflictCount}대</span>` : ''}
         `;
-        $('vbContent').innerHTML = `<div class="vb-list">${rowsHtml}</div>`;
+        $('vbContent').innerHTML = sectionsHtml;
         return;
       }
 
-      // 주간 차량 배차표
+      // 주간 차량 배차표 (소유 부서 배지 함께 표기)
       const weekDates = getWeekDates(state.vbDate || getTodayKstStr());
       $('vbDateLabel').textContent = `${formatShortDateLabel(weekDates[0])} ~ ${formatShortDateLabel(weekDates[6])}`;
       const dayMaps = weekDates.map((ds) => getVehicleUsageMapForDate(ds));
@@ -8277,6 +8625,12 @@
       let totalBookedSlots = 0;
       const headCols = weekDates.map((ds) => `<th>${dateBadgeHtml(ds, true)}</th>`).join('');
       const bodyRows = allPlates.map((plate) => {
+        const owner = getVehicleOwner(plate);
+        const ownerTag = owner === 'creative'
+          ? '<div style="font-size:10px;font-weight:700;color:#6d28d9;margin-top:2px;">크리에이티브</div>'
+          : owner === 'mintpaper'
+            ? '<div style="font-size:10px;font-weight:700;color:#0e7490;margin-top:2px;">민트페이퍼</div>'
+            : '<div style="font-size:10px;font-weight:700;color:#2563eb;margin-top:2px;">매니지먼트</div>';
         const tds = weekDates.map((ds, idx) => {
           const usages = dayMaps[idx].get(plate) || [];
           if (usages.length === 0) {
@@ -8286,13 +8640,13 @@
           return `<td>${usages.map((u) => {
             if (u.type === 'loan') {
               const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
-              return `<button type="button" class="vb-week-pill" style="--accent:#0f766e;--row-bg:#f0fdfa;color:#115e59;" ${dataAttr} title="${esc(`[타팀 대여] ${u.time} ${u.title}`)}">타팀 · ${esc(u.taskLabel)}</button>`;
+              return `<button type="button" class="vb-week-pill" style="--accent:#0f766e;--row-bg:#f0fdfa;color:#115e59;" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
             }
             const theme = getArtistTheme(u.schedule);
             return `<button type="button" class="vb-week-pill" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}" title="${esc(`${u.time} ${u.title} (${u.members.join(', ')})`)}">${esc(u.artistLabel)} · ${esc(u.members[0] || u.taskLabel)}</button>`;
           }).join('')}</td>`;
         }).join('');
-        return `<tr><td>${esc(plate)}</td>${tds}</tr>`;
+        return `<tr><td><div>${esc(plate)}</div>${ownerTag}</td>${tds}</tr>`;
       }).join('');
 
       $('vbSummaryStrip').innerHTML = `
@@ -8317,32 +8671,121 @@
       openModal('vehicleBoardModal');
     }
 
+    function refreshVehicleLoanOptions(preferredPlate = '') {
+      const dateStr = $('vlDate').value || getTodayKstStr();
+      const editingId = $('vlId').value || '';
+      const mngPlates = getVehiclesForDept('management');
+      const curSelected = preferredPlate || $('vlVehicle').value || '';
+      const allOpts = curSelected && !mngPlates.includes(curSelected) && getVehicleOwner(curSelected) === 'management'
+        ? [curSelected, ...mngPlates]
+        : mngPlates;
+
+      let firstAvailable = '';
+      const optHtmlList = allOpts.map((plate) => {
+        const st = getVehicleDayStatus(plate, dateStr, editingId);
+        const disabled = st.hasAllDay;
+        if (!disabled && !firstAvailable) firstAvailable = plate;
+        const suffix = st.hasAllDay
+          ? ' (종일 배차 · 불가)'
+          : st.timedUsages.length > 0
+            ? ` (시간 배차 · ${st.timedUsages.map((u) => u.time).join(', ')} 외 가능)`
+            : ' (배차 가능)';
+        return `<option value="${esc(plate)}" ${disabled ? 'disabled' : ''}>${esc(plate + suffix)}</option>`;
+      });
+
+      const selEl = $('vlVehicle');
+      selEl.innerHTML = optHtmlList.join('');
+
+      const canPickPreferred = curSelected && !getVehicleDayStatus(curSelected, dateStr, editingId).hasAllDay && allOpts.includes(curSelected);
+      if (canPickPreferred) {
+        selEl.value = curSelected;
+      } else if (firstAvailable) {
+        selEl.value = firstAvailable;
+      } else {
+        selEl.value = '';
+      }
+
+      updateVehicleLoanHint();
+    }
+
+    function updateVehicleLoanHint() {
+      const hintEl = $('vlVehicleHint');
+      const saveBtn = $('btnSaveVehicleLoan');
+      const dateStr = $('vlDate').value || getTodayKstStr();
+      const editingId = $('vlId').value || '';
+      const plate = $('vlVehicle').value;
+
+      if (!plate) {
+        hintEl.classList.remove('hidden');
+        hintEl.classList.add('is-error');
+        hintEl.textContent = '선택한 날짜에 모든 매니지먼트 차량이 종일 배차되어 타팀 배차가 불가합니다.';
+        if (saveBtn) saveBtn.disabled = true;
+        return;
+      }
+
+      const st = getVehicleDayStatus(plate, dateStr, editingId);
+      if (st.hasAllDay) {
+        hintEl.classList.remove('hidden');
+        hintEl.classList.add('is-error');
+        hintEl.textContent = `${plate} 차량은 해당 날짜에 종일 배차되어 있어 선택할 수 없습니다.`;
+        if (saveBtn) saveBtn.disabled = true;
+      } else if (st.timedUsages.length > 0) {
+        hintEl.classList.remove('hidden');
+        hintEl.classList.remove('is-error');
+        const listStr = st.timedUsages.map((u) => `${u.time} (${u.title})`).join(' / ');
+        hintEl.textContent = `시간 배차 차량입니다. 기존 일정 시간(${listStr})을 피해 배차해 주세요.`;
+        if (saveBtn) saveBtn.disabled = false;
+      } else {
+        hintEl.classList.add('hidden');
+        hintEl.classList.remove('is-error');
+        hintEl.textContent = '';
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    }
+
     function openVehicleLoanModal(loanId = '', presetPlate = '', presetDate = '') {
       const user = getEffectiveUser();
       if (!canManageVehicleLoans(user)) {
-        showToast('타팀 차량 배차 기록은 매니지먼트팀 및 관리자만 관리할 수 있습니다.', 'warn');
+        showToast('타팀 배차 기록은 매니지먼트팀만 관리할 수 있습니다.', 'warn');
         return;
       }
       const existing = loanId ? (state.vehicleLoans || []).find((l) => l.id === loanId) : null;
       const isEdit = Boolean(existing);
 
-      $('vehicleLoanModalTitle').textContent = isEdit ? '타팀 차량 배차 수정' : '타팀 차량 배차 기록';
+      const dateVal = existing?.date || presetDate || state.vbDate || getTodayKstStr();
+      const startVal = existing?.startTime || '00:00';
+      const endVal = existing?.endTime || '00:00';
+      const isAllDay = !startVal || (startVal === '00:00' && (!endVal || endVal === '00:00'));
+
+      // 만약 presetPlate가 종일 배차된 경우 바로 안내
+      if (!isEdit && presetPlate) {
+        const st = getVehicleDayStatus(presetPlate, dateVal);
+        if (st.hasAllDay) {
+          showToast(`${presetPlate} 차량은 종일 배차되어 타팀 배차가 불가합니다.`, 'warn');
+          return;
+        }
+      }
+
+      $('vehicleLoanModalTitle').textContent = isEdit ? '타팀 배차 수정' : '타팀 배차 기록';
       $('vlId').value = existing?.id || '';
+      $('vlDate').value = dateVal;
+      $('vlAllDayToggle').checked = isAllDay;
+      $('vlTimeRow').classList.toggle('hidden', isAllDay);
+      $('vlStart').value = isAllDay ? '09:00' : startVal;
+      $('vlEnd').value = isAllDay ? '18:00' : endVal;
 
-      const curPlate = existing?.vehicle || presetPlate || VEHICLE_LIST[0];
-      const plates = curPlate && !VEHICLE_LIST.includes(curPlate) ? [curPlate, ...VEHICLE_LIST] : VEHICLE_LIST;
-      $('vlVehicle').innerHTML = plates.map((v) => `<option value="${esc(v)}" ${v === curPlate ? 'selected' : ''}>${esc(v)}</option>`).join('');
+      refreshVehicleLoanOptions(existing?.vehicle || presetPlate || '');
 
-      $('vlDate').value = existing?.date || presetDate || state.vbDate || getTodayKstStr();
-      $('vlStart').value = existing?.startTime || '00:00';
-      $('vlEnd').value = existing?.endTime || '00:00';
-      $('vlTeam').value = existing?.borrowerTeam || '';
+      const initTeam = ALLOWED_LOAN_TEAMS.includes(existing?.borrowerTeam)
+        ? existing.borrowerTeam
+        : ALLOWED_LOAN_TEAMS[0];
+      $('vlTeam').value = initTeam;
+      document.querySelectorAll('#vlTeamPresets .loan-team-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.vlTeam === initTeam);
+      });
+
       $('vlBorrower').value = existing?.borrowerName || '';
       $('vlPurpose').value = existing?.purpose || '';
-
-      document.querySelectorAll('#vlTeamPresets .loan-team-chip').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.vlTeam === (existing?.borrowerTeam || ''));
-      });
 
       const metaEl = $('vlMetaNote');
       if (isEdit && existing.createdByName) {
@@ -8732,6 +9175,16 @@
       showToast(ok ? '선택한 스케줄 내용이 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'default' : 'warn');
     });
 
+    $('vlDate').addEventListener('change', () => {
+      const y = Number(($('vlDate').value || '').slice(0, 4));
+      if (y && state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      refreshVehicleLoanOptions();
+    });
+    $('vlVehicle').addEventListener('change', updateVehicleLoanHint);
+    $('vlAllDayToggle').addEventListener('change', (e) => {
+      $('vlTimeRow').classList.toggle('hidden', e.target.checked);
+    });
+
     $('vehicleLoanForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const user = getEffectiveUser();
@@ -8739,12 +9192,13 @@
       const real = getRealStaffProfile() || user;
       const id = $('vlId').value || `vl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const isEdit = Boolean($('vlId').value);
+      const isAllDay = Boolean($('vlAllDayToggle').checked);
       const entry = {
         id,
         vehicle: $('vlVehicle').value,
         date: $('vlDate').value,
-        startTime: $('vlStart').value || '00:00',
-        endTime: $('vlEnd').value || '00:00',
+        startTime: isAllDay ? '00:00' : ($('vlStart').value || '00:00'),
+        endTime: isAllDay ? '00:00' : ($('vlEnd').value || '00:00'),
         borrowerTeam: $('vlTeam').value.trim(),
         borrowerName: $('vlBorrower').value.trim(),
         purpose: $('vlPurpose').value.trim(),
@@ -8753,7 +9207,20 @@
         updatedAtMs: Date.now(),
       };
       if (!entry.vehicle || !entry.date || !entry.borrowerTeam) {
-        showToast('차량번호, 날짜, 대여 팀을 입력해 주세요.', 'warn');
+        showToast('차량번호, 날짜, 배차 팀을 선택해 주세요.', 'warn');
+        return;
+      }
+      if (getVehicleOwner(entry.vehicle) !== 'management') {
+        showToast('매니지먼트 보유 차량만 타팀 배차가 가능합니다.', 'warn');
+        return;
+      }
+      if (!ALLOWED_LOAN_TEAMS.includes(entry.borrowerTeam)) {
+        showToast('배차 가능한 팀(크리에이티브·마케팅·A&R·the vault)을 선택해 주세요.', 'warn');
+        return;
+      }
+      const st = getVehicleDayStatus(entry.vehicle, entry.date, isEdit ? id : '');
+      if (st.hasAllDay) {
+        showToast('해당 차량은 선택한 날짜에 종일 배차되어 타팀 배차가 불가합니다.', 'warn');
         return;
       }
 
@@ -8889,6 +9356,10 @@
       if (canModifyManagers) {
         renderModalManagerBox(infoOnly, item, canModifyManagers);
       }
+    });
+
+    $('schAllDayToggle').addEventListener('change', (e) => {
+      $('schTimeRow').classList.toggle('hidden', e.target.checked);
     });
 
     $('schMemo').addEventListener('input', (e) => {
@@ -9418,9 +9889,13 @@
       const payload = {
         artist: artistVal,
         title: $('schTitle').value.trim(),
-        date: $('schDate').value,
-        startTime: $('schStart').value || '00:00',
-        endTime: $('schEnd').value || '00:00',
+        date: isDaouItem ? (existingItem?.date || $('schDate').value) : $('schDate').value,
+        startTime: isDaouItem
+          ? (existingItem?.startTime || '00:00')
+          : ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart').value || '00:00')),
+        endTime: isDaouItem
+          ? (existingItem?.endTime || '00:00')
+          : ($('schAllDayToggle')?.checked ? '00:00' : ($('schEnd').value || '00:00')),
         location: $('schLocation').value.trim(),
         status: existingItem?.status || 'confirmed',
         memo: nextMemo,
@@ -9724,6 +10199,12 @@
     $('btnResetMonthAssign').addEventListener('click', () => runAssignmentReset('month'));
     $('btnResetAllAssign').addEventListener('click', () => runAssignmentReset('all'));
 
+    // 팝업 내부 드래그 후 바깥에서 마우스를 뗄 때 닫히는 오동작 방지
+    let backdropPointerDownId = '';
+    document.addEventListener('pointerdown', (e) => {
+      backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
+    });
+
     // 전역 이벤트 위임
     document.addEventListener('click', (e) => {
       const monthShiftBtn = e.target.closest('[data-month-shift]');
@@ -9760,7 +10241,10 @@
       }
 
       if (e.target.classList.contains('modal-backdrop')) {
-        closeModal(e.target.id);
+        if (backdropPointerDownId === e.target.id) {
+          closeModal(e.target.id);
+        }
+        backdropPointerDownId = '';
         return;
       }
 
