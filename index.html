@@ -28,6 +28,42 @@
       --nav-h: 55px;
       --sched-sticky-h: 96px;
       --thead-h: 40px;
+
+      /* 전 페이지 통일 팀별 컬러 토큰 */
+      --team-management-bg: #eff6ff;
+      --team-management-text: #1d4ed8;
+      --team-management-accent: #2563eb;
+      --team-management-border: #bfdbfe;
+
+      --team-creative-bg: #f5f3ff;
+      --team-creative-text: #6d28d9;
+      --team-creative-accent: #7c3aed;
+      --team-creative-border: #ddd6fe;
+
+      --team-marketing-bg: #ecfdf5;
+      --team-marketing-text: #047857;
+      --team-marketing-accent: #059669;
+      --team-marketing-border: #a7f3d0;
+
+      --team-anr-bg: #fffbeb;
+      --team-anr-text: #b45309;
+      --team-anr-accent: #d97706;
+      --team-anr-border: #fde68a;
+
+      --team-thevault-bg: #f4f4f5;
+      --team-thevault-text: #27272a;
+      --team-thevault-accent: #3f3f46;
+      --team-thevault-border: #d4d4d8;
+
+      --team-mpmgmusic-bg: #eef2ff;
+      --team-mpmgmusic-text: #3730a3;
+      --team-mpmgmusic-accent: #4f46e5;
+      --team-mpmgmusic-border: #c7d2fe;
+
+      --team-mintpaper-bg: #ecfeff;
+      --team-mintpaper-text: #0e7490;
+      --team-mintpaper-accent: #0891b2;
+      --team-mintpaper-border: #a5f3fc;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -106,7 +142,7 @@
 
     /* 공통 폼 & 버튼 */
     .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field > label, .memo-label-row > label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
     .input, .select, .textarea {
       width: 100%;
       min-height: 42px;
@@ -230,10 +266,10 @@
       color: #1d4ed8;
       margin-bottom: 2px;
     }
-    .readonly-dept-title.dept-management { background: #eff6ff; color: #1d4ed8; }
-    .readonly-dept-title.dept-creative { background: #f5f3ff; color: #6d28d9; }
-    .readonly-dept-title.dept-marketing { background: #ecfdf5; color: #047857; }
-    .readonly-dept-title.dept-anr { background: #fffbeb; color: #b45309; }
+    .readonly-dept-title.dept-management { background: var(--team-management-bg); color: var(--team-management-text); }
+    .readonly-dept-title.dept-creative { background: var(--team-creative-bg); color: var(--team-creative-text); }
+    .readonly-dept-title.dept-marketing { background: var(--team-marketing-bg); color: var(--team-marketing-text); }
+    .readonly-dept-title.dept-anr { background: var(--team-anr-bg); color: var(--team-anr-text); }
     .readonly-dept-title.dept-default { background: #f1f5f9; color: #475569; }
     .readonly-task-row {
       display: flex;
@@ -1141,8 +1177,8 @@
     .qa-pill:hover { background: #f1f5f9; border-color: #cbd5e1; }
     .qa-pill:active { transform: scale(0.96); }
     .qa-pill.active {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: var(--dept-accent, var(--primary));
+      border-color: var(--dept-accent, var(--primary));
       color: #ffffff;
       font-weight: 700;
     }
@@ -1398,10 +1434,10 @@
       font-weight: 800;
       color: #334155;
     }
-    .memo-editor-name.team-management { color: #1d4ed8; }
-    .memo-editor-name.team-creative { color: #6d28d9; }
-    .memo-editor-name.team-marketing { color: #047857; }
-    .memo-editor-name.team-anr { color: #b45309; }
+    .memo-editor-name.team-management { color: var(--team-management-text); }
+    .memo-editor-name.team-creative { color: var(--team-creative-text); }
+    .memo-editor-name.team-marketing { color: var(--team-marketing-text); }
+    .memo-editor-name.team-anr { color: var(--team-anr-text); }
     .memo-history-toggle {
       border: 1px solid #e2e8f0;
       background: #f8fafc;
@@ -1481,30 +1517,7 @@
       border-color: #5eead4;
       color: #0f766e;
     }
-    .loan-team-presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 7px;
-    }
-    .loan-team-chip {
-      height: 26px;
-      padding: 0 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #475569;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
-    }
-    .loan-team-chip:hover { border-color: #94a3b8; color: var(--text); }
-    .loan-team-chip.active {
-      background: #0f766e;
-      border-color: #0f766e;
-      color: #ffffff;
-    }
+
     .cal-head-right-group {
       margin-left: auto;
       display: flex;
@@ -1578,8 +1591,8 @@
       background: #fffdf5;
     }
     .qa-pill.is-busy.active {
-      border-color: var(--primary);
-      background: var(--primary);
+      border-color: var(--dept-accent, var(--primary));
+      background: var(--dept-accent, var(--primary));
     }
     .qa-busy-dot {
       display: inline-flex;
@@ -1626,20 +1639,6 @@
       color: #64748b;
     }
 
-    /* [v20] 빠른 배정 프리셋 적용 버튼 */
-    .btn-qa-preset {
-      min-height: 34px;
-      padding: 0 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #1d4ed8;
-      background: #eff6ff;
-      border-color: #bfdbfe;
-    }
-    .btn-qa-preset:hover {
-      background: #dbeafe;
-      border-color: #93c5fd;
-    }
 
     /* [v20] 주간 보드 뷰 */
     .week-board-grid {
@@ -1950,46 +1949,6 @@
       padding-top: 2px;
     }
 
-    /* [v20] 아티스트 기본 담당자 프리셋 모달 */
-    .modal.modal-preset {
-      max-width: 640px;
-      padding: 22px;
-    }
-    .preset-artist-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .preset-artist-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: #475569;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.13s, border-color 0.13s, color 0.13s;
-    }
-    .preset-artist-chip.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-    .preset-has-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #16a34a;
-    }
-    .preset-artist-chip.active .preset-has-dot {
-      background: #ffffff;
-    }
 
     /* [v20] PC 단축키 안내 모달 */
     .shortcut-grid {
@@ -2027,7 +1986,7 @@
       color: #334155;
     }
 
-    /* [v22] 일정 상세 일시(종일/시간) 깔끔 표기 & 종일 토글 */
+    /* [v23] 일정 상세 일시(종일/시간) & 슬라이딩 종일 스위치 통일 디자인 */
     .sch-dt-readonly-card {
       display: flex;
       align-items: center;
@@ -2057,9 +2016,9 @@
       font-size: 11.5px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
+      background: var(--team-management-bg);
+      color: var(--team-management-text);
+      border: 1px solid var(--team-management-border);
     }
     .sch-dt-time-pill.is-allday {
       background: #f1f5f9;
@@ -2068,7 +2027,7 @@
     }
     .sch-dt-edit-row {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       gap: 8px;
     }
     .sch-dt-edit-row .input {
@@ -2076,22 +2035,30 @@
       min-width: 0;
     }
     .allday-toggle-pill {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      min-height: 42px;
-      padding: 0 12px;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 13px;
+      margin: 0;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: #f8fafc;
       color: #475569;
       font-size: 12.5px;
       font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
       cursor: pointer;
       user-select: none;
       flex-shrink: 0;
-      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .allday-toggle-pill:hover {
+      border-color: #cbd5e1;
+      color: var(--text);
     }
     .allday-toggle-pill input {
       position: absolute;
@@ -2100,20 +2067,37 @@
       height: 0;
       pointer-events: none;
     }
-    .allday-toggle-pill:has(input:checked) {
-      background: #eff6ff;
-      border-color: #93c5fd;
-      color: #1d4ed8;
-    }
-    .allday-toggle-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
+    .allday-toggle-pill .ad-track {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
       background: #cbd5e1;
-      transition: background-color 0.14s;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease;
     }
-    .allday-toggle-pill:has(input:checked) .allday-toggle-dot {
+    .allday-toggle-pill .ad-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+      transition: transform 0.16s ease;
+    }
+    .allday-toggle-pill:has(input:checked) {
+      background: var(--team-management-bg);
+      border-color: #93c5fd;
+      color: var(--team-management-text);
+    }
+    .allday-toggle-pill:has(input:checked) .ad-track {
       background: var(--primary);
+    }
+    .allday-toggle-pill:has(input:checked) .ad-track::after {
+      transform: translateX(12px);
     }
     .sch-time-grid {
       display: grid;
@@ -2125,9 +2109,82 @@
       margin-bottom: 0;
     }
 
-    /* [v22] 차량 소유 부서 배지 & 섹션 구분 & 타팀 배차 4팀 선택기 */
+    /* [v23] 전 페이지 팀별 필터 칩 & 배차 팀 선택기 통일 컬러 */
+    .chip-team-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .chip-team-dot.team-management { background: var(--team-management-accent); }
+    .chip-team-dot.team-creative { background: var(--team-creative-accent); }
+    .chip-team-dot.team-marketing { background: var(--team-marketing-accent); }
+    .chip-team-dot.team-anr { background: var(--team-anr-accent); }
+    .chip-team-dot.team-thevault { background: var(--team-thevault-accent); }
+    .chip-team-dot.team-mpmgmusic { background: var(--team-mpmgmusic-accent); }
+    .chip-team-dot.team-mintpaper { background: var(--team-mintpaper-accent); }
+
+    .chip.active .chip-team-dot,
+    .loan-team-chip.active .chip-team-dot {
+      background: #ffffff !important;
+    }
+    .chip.team-chip-management.active,
+    .chip.team-chip-management.active:hover { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
+    .chip.team-chip-creative.active,
+    .chip.team-chip-creative.active:hover { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
+    .chip.team-chip-marketing.active,
+    .chip.team-chip-marketing.active:hover { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
+    .chip.team-chip-anr.active,
+    .chip.team-chip-anr.active:hover { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+
+    .imp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* [v23] 차량 배차표 소유 부서 섹션 & 민트페이퍼 전용 차량 중립 표기 */
+    .modal.modal-vehicle-board {
+      padding: 0 22px 22px;
+    }
+    .modal.modal-vehicle-board .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 18px 0 12px;
+      margin: 0 0 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal.modal-vehicle-loan {
+      padding: 0 22px;
+    }
+    .modal.modal-vehicle-loan .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 18px 0 12px;
+      margin: 0 0 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal.modal-vehicle-loan .modal-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 6;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 12px 0 18px;
+      margin: 14px 0 0;
+      border-top: 1px solid #f1f5f9;
+    }
     .vb-owner-section {
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .vb-owner-section:last-child {
       margin-bottom: 0;
@@ -2137,43 +2194,67 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 8px;
-      padding-bottom: 5px;
+      padding-bottom: 6px;
       border-bottom: 1px solid #f1f5f9;
     }
     .uc-team.team-mintpaper {
-      background: #ecfeff;
-      color: #0e7490;
+      background: var(--team-mintpaper-bg);
+      color: var(--team-mintpaper-text);
     }
     .vb-owner-note {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--muted);
     }
-    .vb-plate-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+    .vb-car-row.is-external-fleet {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    .badge-mintpaper-only {
+      background: var(--team-mintpaper-bg);
+      color: var(--team-mintpaper-text);
+      border: 1px solid var(--team-mintpaper-border);
     }
     .badge-allday-lock {
       background: #f1f5f9;
       color: #475569;
       border: 1px solid #cbd5e1;
     }
+    .badge-team-creative { background: var(--team-creative-bg); color: var(--team-creative-text); border: 1px solid var(--team-creative-border); }
+    .badge-team-marketing { background: var(--team-marketing-bg); color: var(--team-marketing-text); border: 1px solid var(--team-marketing-border); }
+    .badge-team-anr { background: var(--team-anr-bg); color: var(--team-anr-text); border: 1px solid var(--team-anr-border); }
+    .badge-team-thevault { background: var(--team-thevault-bg); color: var(--team-thevault-text); border: 1px solid var(--team-thevault-border); }
+    .badge-team-mpmgmusic { background: var(--team-mpmgmusic-bg); color: var(--team-mpmgmusic-text); border: 1px solid var(--team-mpmgmusic-border); }
+
     .loan-team-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
     .loan-team-grid .loan-team-chip {
-      height: 36px;
+      height: 35px;
+      padding: 0 12px;
       border-radius: 9px;
       font-size: 12.5px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0 6px;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
     }
+    .loan-team-grid .loan-team-chip:hover { border-color: #94a3b8; color: var(--text); }
+    .loan-team-grid .loan-team-chip:active { transform: scale(0.97); }
+    .loan-team-chip.team-creative.active { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
+    .loan-team-chip.team-marketing.active { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
+    .loan-team-chip.team-anr.active { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+    .loan-team-chip.team-thevault.active { background: var(--team-thevault-accent); border-color: var(--team-thevault-accent); color: #ffffff; }
+    .loan-team-chip.team-mpmgmusic.active { background: var(--team-mpmgmusic-accent); border-color: var(--team-mpmgmusic-accent); color: #ffffff; }
+
     .vl-vehicle-hint {
       margin-top: 6px;
       padding: 7px 10px;
@@ -2326,10 +2407,12 @@
       font-weight: 800;
       letter-spacing: -0.02em;
     }
-    .uc-team.team-management { background: #eff6ff; color: #1d4ed8; }
-    .uc-team.team-creative { background: #f5f3ff; color: #6d28d9; }
-    .uc-team.team-marketing { background: #ecfdf5; color: #047857; }
-    .uc-team.team-anr { background: #fffbeb; color: #b45309; }
+    .uc-team.team-management { background: var(--team-management-bg); color: var(--team-management-text); }
+    .uc-team.team-creative { background: var(--team-creative-bg); color: var(--team-creative-text); }
+    .uc-team.team-marketing { background: var(--team-marketing-bg); color: var(--team-marketing-text); }
+    .uc-team.team-anr { background: var(--team-anr-bg); color: var(--team-anr-text); }
+    .uc-team.team-thevault { background: var(--team-thevault-bg); color: var(--team-thevault-text); }
+    .uc-team.team-mpmgmusic { background: var(--team-mpmgmusic-bg); color: var(--team-mpmgmusic-text); }
     .uc-name {
       color: #0f172a;
       font-weight: 700;
@@ -2694,14 +2777,14 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    .dept-chip.dept-management { background: #eff6ff; color: #1e40af; border-color: #dbeafe; }
-    .dept-chip.dept-management .dept-tag { color: #2563eb; }
-    .dept-chip.dept-creative { background: #f5f3ff; color: #5b21b6; border-color: #ede9fe; }
-    .dept-chip.dept-creative .dept-tag { color: #7c3aed; }
-    .dept-chip.dept-marketing { background: #ecfdf5; color: #065f46; border-color: #d1fae5; }
-    .dept-chip.dept-marketing .dept-tag { color: #059669; }
-    .dept-chip.dept-anr { background: #fffbeb; color: #92400e; border-color: #fde68a; }
-    .dept-chip.dept-anr .dept-tag { color: #d97706; }
+    .dept-chip.dept-management { background: var(--team-management-bg); color: var(--team-management-text); border-color: var(--team-management-border); }
+    .dept-chip.dept-management .dept-tag { color: var(--team-management-accent); }
+    .dept-chip.dept-creative { background: var(--team-creative-bg); color: var(--team-creative-text); border-color: var(--team-creative-border); }
+    .dept-chip.dept-creative .dept-tag { color: var(--team-creative-accent); }
+    .dept-chip.dept-marketing { background: var(--team-marketing-bg); color: var(--team-marketing-text); border-color: var(--team-marketing-border); }
+    .dept-chip.dept-marketing .dept-tag { color: var(--team-marketing-accent); }
+    .dept-chip.dept-anr { background: var(--team-anr-bg); color: var(--team-anr-text); border-color: var(--team-anr-border); }
+    .dept-chip.dept-anr .dept-tag { color: var(--team-anr-accent); }
 
     /* 부서 칩 호버/탭 툴팁 */
     .floating-tooltip {
@@ -3711,9 +3794,18 @@
       background: #cbd5e1;
       transition: background-color 0.14s;
     }
+    .dept-panel[data-dept-panel="management"] { --dept-accent: var(--team-management-accent); }
+    .dept-panel[data-dept-panel="creative"] { --dept-accent: var(--team-creative-accent); }
+    .dept-panel[data-dept-panel="marketing"] { --dept-accent: var(--team-marketing-accent); }
+    .dept-panel[data-dept-panel="anr"] { --dept-accent: var(--team-anr-accent); }
+    .qa-card-list[data-qa-active-dept="management"] { --dept-accent: var(--team-management-accent); }
+    .qa-card-list[data-qa-active-dept="creative"] { --dept-accent: var(--team-creative-accent); }
+    .qa-card-list[data-qa-active-dept="marketing"] { --dept-accent: var(--team-marketing-accent); }
+    .qa-card-list[data-qa-active-dept="anr"] { --dept-accent: var(--team-anr-accent); }
+
     .mgr-pill.toggle-pill:has(input:checked) {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: var(--dept-accent, var(--primary));
+      border-color: var(--dept-accent, var(--primary));
       color: #fff;
     }
     .mgr-pill.toggle-pill:has(input:checked) .toggle-dot {
@@ -4015,7 +4107,7 @@
       .week-day-col { min-height: auto; }
       .week-mobile-strip { display: grid; }
       .shortcut-grid { grid-template-columns: 1fr; }
-      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff, .modal.modal-cal-day, .modal.modal-vehicle-board, .modal.modal-preset, .modal.modal-vehicle-loan {
+      .modal, .modal.modal-schedule-wide, .modal.modal-staff-refined, .modal.modal-bulk-staff, .modal.modal-cal-day, .modal.modal-vehicle-board, .modal.modal-vehicle-loan {
         border-radius: 22px 22px 0 0;
         max-height: 90vh;
         max-height: 90dvh;
@@ -4034,10 +4126,11 @@
       }
       .modal-head h3 { font-size: 16px; letter-spacing: -0.02em; }
       .modal .field { margin-bottom: 12px; }
-      .modal .field label { font-size: 11.5px; margin-bottom: 4px; }
+      .modal .field > label, .modal .memo-label-row > label { font-size: 11.5px; margin-bottom: 4px; }
       .modal .input, .modal .select { min-height: 38px; padding: 6px 10px; font-size: 14px; border-radius: 10px; }
-      .allday-toggle-pill { min-height: 38px; }
-      .loan-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .allday-toggle-pill { height: 38px; padding: 0 11px; }
+      .modal.modal-vehicle-board,
+      .modal.modal-vehicle-loan { padding: 0 16px; }
       .modal .textarea { font-size: 14px; border-radius: 10px; line-height: 1.65; }
       .staff-grid-2 { grid-template-columns: 1fr; gap: 0; }
       .perm-switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4448,7 +4541,7 @@
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button type="button" id="btnVbModeDay" class="btn btn-sm btn-primary">일간</button>
           <button type="button" id="btnVbModeWeek" class="btn btn-sm">주간</button>
-          <button type="button" id="btnAddVehicleLoan" class="btn btn-primary btn-sm hidden">+ 타팀 배차</button>
+          <button type="button" id="btnAddVehicleLoan" class="btn btn-primary btn-sm hidden">+ 배차</button>
         </div>
       </div>
       <div id="vbSummaryStrip" class="vb-summary-strip"></div>
@@ -4475,8 +4568,8 @@
             <input id="vlDate" class="input" type="date" required />
             <label class="allday-toggle-pill" title="종일 배차로 설정">
               <input type="checkbox" id="vlAllDayToggle" />
-              <span class="allday-toggle-dot"></span>
               <span>종일</span>
+              <span class="ad-track"></span>
             </label>
           </div>
           <div id="vlTimeRow" class="sch-time-grid">
@@ -4499,10 +4592,11 @@
           <label>배차 팀</label>
           <input type="hidden" id="vlTeam" />
           <div id="vlTeamPresets" class="loan-team-grid">
-            <button type="button" class="loan-team-chip" data-vl-team="크리에이티브">크리에이티브</button>
-            <button type="button" class="loan-team-chip" data-vl-team="마케팅">마케팅</button>
-            <button type="button" class="loan-team-chip" data-vl-team="A&R">A&amp;R</button>
-            <button type="button" class="loan-team-chip" data-vl-team="the vault">the vault</button>
+            <button type="button" class="loan-team-chip team-creative" data-vl-team="크리에이티브"><span class="chip-team-dot team-creative"></span>크리에이티브</button>
+            <button type="button" class="loan-team-chip team-marketing" data-vl-team="마케팅"><span class="chip-team-dot team-marketing"></span>마케팅</button>
+            <button type="button" class="loan-team-chip team-anr" data-vl-team="A&R"><span class="chip-team-dot team-anr"></span>A&amp;R</button>
+            <button type="button" class="loan-team-chip team-thevault" data-vl-team="the vault"><span class="chip-team-dot team-thevault"></span>the vault</button>
+            <button type="button" class="loan-team-chip team-mpmgmusic" data-vl-team="MPMG MUSIC"><span class="chip-team-dot team-mpmgmusic"></span>MPMG MUSIC</button>
           </div>
         </div>
         <div class="field">
@@ -4521,36 +4615,6 @@
           </div>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- 아티스트 기본 담당자 프리셋 모달 -->
-  <div id="presetModal" class="modal-backdrop hidden">
-    <div class="modal modal-preset">
-      <div class="sheet-handle"></div>
-      <div class="modal-head">
-        <div>
-          <h3 style="margin:0;">아티스트 기본 담당자 프리셋</h3>
-          <p class="staff-modal-sub">아티스트별 기본 담당자를 저장해 두면 빠른 배정에서 1클릭으로 자동 입력됩니다.</p>
-        </div>
-        <button type="button" class="modal-close-icon" data-close="presetModal" aria-label="닫기">×</button>
-      </div>
-      <div class="field">
-        <label>아티스트 선택</label>
-        <div id="presetArtistChips" class="preset-artist-chips"></div>
-      </div>
-      <div class="field">
-        <label>부서별 기본 담당자</label>
-        <div id="presetDeptTabs" class="dept-tabs"></div>
-        <div id="presetTasksBox" class="dept-panel"></div>
-      </div>
-      <div class="modal-foot">
-        <button type="button" id="btnClearPresetArtist" class="btn btn-ghost-danger btn-sm">현재 부서 초기화</button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
-          <button type="button" class="btn btn-sm" data-close="presetModal">닫기</button>
-          <button type="button" id="btnSavePreset" class="btn btn-primary btn-sm">프리셋 저장</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -4609,8 +4673,8 @@
                 <input id="schDate" class="input" type="date" required />
                 <label class="allday-toggle-pill" title="시간 없이 종일 일정으로 설정">
                   <input type="checkbox" id="schAllDayToggle" />
-                  <span class="allday-toggle-dot"></span>
                   <span>종일</span>
+                  <span class="ad-track"></span>
                 </label>
               </div>
               <div id="schTimeRow" class="sch-time-grid">
@@ -5255,9 +5319,6 @@
       calDayMap: new Map(),
       calConflictsMap: new Map(),
       calDayModalDate: '',
-      artistPresets: {},
-      presetArtist: 'SRN',
-      presetDept: 'management',
       vbMode: 'day',
       vbDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       vehicleLoans: [],
@@ -5344,9 +5405,27 @@
     const VEHICLE_OWNER_GROUPS = [
       { key: 'management', label: '매니지먼트', cls: 'team-management', note: '매니지먼트 배정 · 타팀 배차 가능' },
       { key: 'creative', label: '크리에이티브 전용', cls: 'team-creative', note: '크리에이티브 팀 전용' },
-      { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '민트페이퍼 팀 전용' },
+      { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '별도 관리 · 일간 현황만 표기' },
     ];
-    const ALLOWED_LOAN_TEAMS = ['크리에이티브', '마케팅', 'A&R', 'the vault'];
+    const ALLOWED_LOAN_TEAMS = ['크리에이티브', '마케팅', 'A&R', 'the vault', 'MPMG MUSIC'];
+    const LOAN_TEAM_THEME = {
+      '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: '#7c3aed', bg: '#f5f3ff', text: '#6d28d9' },
+      '마케팅': { key: 'marketing', cls: 'team-marketing', badgeCls: 'badge-team-marketing', accent: '#059669', bg: '#ecfdf5', text: '#047857' },
+      'A&R': { key: 'anr', cls: 'team-anr', badgeCls: 'badge-team-anr', accent: '#d97706', bg: '#fffbeb', text: '#b45309' },
+      'the vault': { key: 'thevault', cls: 'team-thevault', badgeCls: 'badge-team-thevault', accent: '#3f3f46', bg: '#f4f4f5', text: '#27272a' },
+      'MPMG MUSIC': { key: 'mpmgmusic', cls: 'team-mpmgmusic', badgeCls: 'badge-team-mpmgmusic', accent: '#4f46e5', bg: '#eef2ff', text: '#3730a3' },
+    };
+
+    function getLoanTeamTheme(teamName) {
+      return LOAN_TEAM_THEME[teamName] || {
+        key: 'default',
+        cls: '',
+        badgeCls: 'badge-loan',
+        accent: '#0f766e',
+        bg: '#f0fdfa',
+        text: '#0f766e',
+      };
+    }
 
     function getVehicleOwner(plate) {
       return VEHICLE_OWNER_MAP.get(plate) || 'management';
@@ -5729,25 +5808,19 @@
       if (isReferenceSchedule(s)) return '구분 : 참고일정';
       const parts = [];
       if (s.assignments) {
-        // 1. 매니지먼트 (현장을 대표 담당으로 최우선 표기, 소통이 현장과 다를 때만 추가 표기)
+        // 1. 매니지먼트: 소통 → 현장 → 추가지원 → 스타일링
         const mng = s.assignments.management || {};
-        const fieldTd = mng.field;
-        const fieldMembers = (fieldTd && !fieldTd.none && Array.isArray(fieldTd.members)) ? fieldTd.members : [];
-        const fieldSet = new Set(fieldMembers);
-        if (fieldMembers.length > 0) {
-          const vStr = fieldTd.vehicle ? ` · ${fieldTd.vehicle}` : '';
-          parts.push(`${fieldMembers.join(', ')}${vStr}`);
-        }
-
         const commTd = mng.comm;
         const commMembers = (commTd && !commTd.none && Array.isArray(commTd.members)) ? commTd.members : [];
         if (commMembers.length > 0) {
-          const diffComm = commMembers.filter((m) => !fieldSet.has(m));
-          if (fieldMembers.length === 0) {
-            parts.push(`소통 - ${commMembers.join(', ')}`);
-          } else if (diffComm.length > 0) {
-            parts.push(`소통 - ${diffComm.join(', ')}`);
-          }
+          parts.push(`소통 - ${commMembers.join(', ')}`);
+        }
+
+        const fieldTd = mng.field;
+        const fieldMembers = (fieldTd && !fieldTd.none && Array.isArray(fieldTd.members)) ? fieldTd.members : [];
+        if (fieldMembers.length > 0) {
+          const vStr = fieldTd.vehicle ? ` · ${fieldTd.vehicle}` : '';
+          parts.push(`현장 - ${fieldMembers.join(', ')}${vStr}`);
         }
 
         const supTd = mng.support;
@@ -5765,58 +5838,35 @@
           parts.push(`스타일링 - ${styMembers.join(', ')}`);
         }
 
-        // 2. 크리에이티브 (촬영 · 사진 우선, 소통은 미중복 시 표기)
+        // 2. 크리에이티브: 소통 제외 · 촬영 → 사진
         const cre = s.assignments.creative || {};
-        const creAssigned = new Set();
         const vidTd = cre.video;
         const vidMembers = (vidTd && !vidTd.none && Array.isArray(vidTd.members)) ? vidTd.members : [];
         if (vidMembers.length > 0) {
-          vidMembers.forEach((m) => creAssigned.add(m));
           const vStr = vidTd.vehicle ? ` · ${vidTd.vehicle}` : '';
           parts.push(`촬영 - ${vidMembers.join(', ')}${vStr}`);
         }
         const phoTd = cre.photo;
         const phoMembers = (phoTd && !phoTd.none && Array.isArray(phoTd.members)) ? phoTd.members : [];
         if (phoMembers.length > 0) {
-          phoMembers.forEach((m) => creAssigned.add(m));
           const vStr = phoTd.vehicle ? ` · ${phoTd.vehicle}` : '';
           parts.push(`사진 - ${phoMembers.join(', ')}${vStr}`);
         }
-        const creCommTd = cre.comm;
-        const creCommMembers = (creCommTd && !creCommTd.none && Array.isArray(creCommTd.members)) ? creCommTd.members : [];
-        const diffCreComm = creCommMembers.filter((m) => !creAssigned.has(m));
-        if (diffCreComm.length > 0) {
-          parts.push(`크리에이티브 소통 - ${diffCreComm.join(', ')}`);
-        }
 
-        // 3. 마케팅
+        // 3. 마케팅: 소통 제외 · 현장(마케팅)
         const mkt = s.assignments.marketing || {};
         const mktFieldTd = mkt.field;
         const mktFieldMembers = (mktFieldTd && !mktFieldTd.none && Array.isArray(mktFieldTd.members)) ? mktFieldTd.members : [];
-        const mktSet = new Set(mktFieldMembers);
         if (mktFieldMembers.length > 0) {
           parts.push(`마케팅 - ${mktFieldMembers.join(', ')}`);
         }
-        const mktCommTd = mkt.comm;
-        const mktCommMembers = (mktCommTd && !mktCommTd.none && Array.isArray(mktCommTd.members)) ? mktCommTd.members : [];
-        const diffMktComm = mktCommMembers.filter((m) => !mktSet.has(m));
-        if (diffMktComm.length > 0) {
-          parts.push(`마케팅 소통 - ${diffMktComm.join(', ')}`);
-        }
 
-        // 4. A&R
+        // 4. A&R: 소통 제외 · MD판매
         const anr = s.assignments.anr || {};
         const mdTd = anr.md;
         const mdMembers = (mdTd && !mdTd.none && Array.isArray(mdTd.members)) ? mdTd.members : [];
-        const anrSet = new Set(mdMembers);
         if (mdMembers.length > 0) {
           parts.push(`MD판매 - ${mdMembers.join(', ')}`);
-        }
-        const anrCommTd = anr.comm;
-        const anrCommMembers = (anrCommTd && !anrCommTd.none && Array.isArray(anrCommTd.members)) ? anrCommTd.members : [];
-        const diffAnrComm = anrCommMembers.filter((m) => !anrSet.has(m));
-        if (diffAnrComm.length > 0) {
-          parts.push(`A&R 소통 - ${diffAnrComm.join(', ')}`);
         }
       }
 
@@ -6391,15 +6441,6 @@
         );
       }
 
-      const presetsDocRef = doc(db, 'app_settings', 'artist_presets');
-      state.baseUnsubs.push(
-        onSnapshot(presetsDocRef, (snap) => {
-          state.artistPresets = snap.exists() && snap.data()?.presets ? snap.data().presets : {};
-          if (state.activeTab === 'quickassign') renderQuickAssignTab();
-          if (!$('presetModal').classList.contains('hidden')) renderPresetModal();
-        })
-      );
-
       const loansDocRef = doc(db, 'app_settings', 'vehicle_loans');
       state.baseUnsubs.push(
         onSnapshot(loansDocRef, (snap) => {
@@ -6466,10 +6507,11 @@
       const chips = [
         `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인 · ${esc(SHORT_ROLE_LABELS[real.role] || '관리자')}</button>`,
       ].concat(
-        others.map(
-          (s) =>
-            `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${esc(s.name)} · ${esc(SHORT_ROLE_LABELS[s.role] || s.role)}</button>`
-        )
+        others.map((s) => {
+          const tCls = TEAM_META[s.team]?.cls || '';
+          const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
+          return `<button type="button" class="imp-chip ${state.impersonateEmail.toLowerCase() === s.email.toLowerCase() ? 'active' : ''}" data-impersonate="${esc(s.email)}">${dotHtml}${esc(s.name)} · ${esc(SHORT_ROLE_LABELS[s.role] || s.role)}</button>`;
+        })
       );
       box.innerHTML = chips.join('');
     }
@@ -7338,7 +7380,9 @@
           ? staffEntries.length
           : staffEntries.filter((st) => (st.team || 'none') === t.key).length;
         if (t.key !== 'all' && count === 0) return '';
-        return `<button type="button" class="chip ${state.managerTeamFilter === t.key ? 'active' : ''}" data-mgr-team-filter="${t.key}">${esc(t.label)} (${count})</button>`;
+        const tCls = TEAM_META[t.key]?.cls || '';
+        const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
+        return `<button type="button" class="chip ${tCls ? `team-chip-${t.key}` : ''} ${state.managerTeamFilter === t.key ? 'active' : ''}" data-mgr-team-filter="${t.key}">${dotHtml}${esc(t.label)} (${count})</button>`;
       }).join('');
 
       const groupsToRender = state.managerTeamFilter === 'all'
@@ -7474,14 +7518,13 @@
         <div class="qa-selector-row">
           <span class="qa-selector-label">부서</span>
           ${availableDepts.map((d) => `
-            <button type="button" class="chip qa-dept-${esc(d.key)} ${d.key === activeDept.key ? 'active' : ''}" data-qa-dept="${esc(d.key)}">${esc(d.label)}</button>
+            <button type="button" class="chip qa-dept-${esc(d.key)} ${d.key === activeDept.key ? 'active' : ''}" data-qa-dept="${esc(d.key)}"><span class="chip-team-dot team-${esc(d.key)}"></span>${esc(d.label)}</button>
           `).join('')}
         </div>
         <div class="qa-status-controls">
           <button type="button" class="chip ${state.quickAssignFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
           <button type="button" class="chip ${state.quickAssignFilter === 'all' ? 'active' : ''}" data-qa-filter="all">전체 (${visible.length})</button>
           ${state.quickAssignFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
-          <button type="button" class="btn btn-sm" data-open-preset-modal>기본 담당자 설정</button>
         </div>
       `;
 
@@ -7509,14 +7552,6 @@
         const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
         const busyMap = getMemberBusyMapForDate(s.date, s.id);
         const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
-        const deptPreset = state.artistPresets?.[s.artist]?.[activeDept.key] || null;
-        const hasDeptPreset = Boolean(
-          deptPreset &&
-          activeDept.tasks.some((t) => {
-            const p = deptPreset[t.key];
-            return p && (p.none || (Array.isArray(p.members) && p.members.length > 0));
-          })
-        );
 
         const taskRowsHtml = activeDept.tasks.map((task) => {
           const td = s.assignments?.[activeDept.key]?.[task.key] || {};
@@ -7601,7 +7636,6 @@
               </div>
               <div class="qa-card-head-right">
                 <span class="qa-status-tag ${statusCls}">${statusText}</span>
-                ${hasDeptPreset ? `<button type="button" class="btn btn-sm btn-qa-preset" data-qa-apply-preset="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" title="${esc(getArtistDisplayName(s.artist))} 기본 담당자 자동 배정">기본 배정</button>` : ''}
                 ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" title="${esc(activeDept.label)} 전체 업무를 없음으로 처리">전부 없음</button>` : ''}
                 <button type="button" class="btn btn-sm" data-open-schedule="${esc(s.id)}">상세</button>
               </div>
@@ -7613,7 +7647,7 @@
         `;
       }).join('');
 
-      $('quickAssignList').innerHTML = `<div class="qa-card-list">${cardsHtml}</div>`;
+      $('quickAssignList').innerHTML = `<div class="qa-card-list" data-qa-active-dept="${esc(activeDept.key)}">${cardsHtml}</div>`;
     }
 
     function renderArtistsTab() {
@@ -7733,7 +7767,9 @@
           ? state.staffList.length
           : state.staffList.filter((s) => (s.team || 'none') === t.key).length;
         if (t.key !== 'all' && count === 0) return '';
-        return `<button type="button" class="chip ${state.staffTeamFilter === t.key ? 'active' : ''}" data-staff-team-filter="${t.key}">${esc(t.label)} (${count})</button>`;
+        const tCls = TEAM_META[t.key]?.cls || '';
+        const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
+        return `<button type="button" class="chip ${tCls ? `team-chip-${t.key}` : ''} ${state.staffTeamFilter === t.key ? 'active' : ''}" data-staff-team-filter="${t.key}">${dotHtml}${esc(t.label)} (${count})</button>`;
       }).join('');
 
       const q = (state.staffSearch || '').toLowerCase();
@@ -8513,8 +8549,9 @@
         const renderCarRow = (plate, ownerKey) => {
           const usages = usageMap.get(plate) || [];
           const isFree = usages.length === 0;
+          const isMintpaper = ownerKey === 'mintpaper';
           const hasAllDay = usages.some((u) => isUsageAllDay(u));
-          if (!isFree) usedCount++;
+          if (!isFree && !isMintpaper) usedCount++;
           if (ownerKey === 'management') {
             mngTotal++;
             if (isFree) mngFree++;
@@ -8525,15 +8562,21 @@
           const isConflict = usages.length >= 2 && distinctKeys >= 2;
           if (isConflict) conflictCount++;
 
-          const badgeHtml = isFree
-            ? '<span class="badge badge-confirmed">운행 가능</span>'
-            : isConflict
-              ? `<span class="badge badge-conflict">중복 배차 · ${usages.length}건</span>`
-              : hasAllDay
-                ? `<span class="badge badge-allday-lock">종일 배차</span>`
-                : plateLoanCnt === usages.length
-                  ? `<span class="badge badge-loan">타팀 배차 · ${usages.length}건</span>`
-                  : `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
+          let badgeHtml;
+          if (isMintpaper && isFree) {
+            badgeHtml = '<span class="badge badge-mintpaper-only">전용 차량 · 별도 관리</span>';
+          } else if (isFree) {
+            badgeHtml = '<span class="badge badge-confirmed">운행 가능</span>';
+          } else if (isConflict) {
+            badgeHtml = `<span class="badge badge-conflict">중복 배차 · ${usages.length}건</span>`;
+          } else if (hasAllDay) {
+            badgeHtml = '<span class="badge badge-allday-lock">종일 배차</span>';
+          } else if (plateLoanCnt === usages.length) {
+            const loneTheme = getLoanTeamTheme(usages[0]?.taskLabel);
+            badgeHtml = `<span class="badge ${loneTheme.badgeCls}">${esc(usages[0]?.taskLabel || '타팀')} 배차 · ${usages.length}건</span>`;
+          } else {
+            badgeHtml = `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
+          }
 
           // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우에만 타팀 배차 버튼 표시
           const canBookThisCar = canLoan && ownerKey === 'management' && !hasAllDay;
@@ -8545,15 +8588,16 @@
             ? ''
             : `<div class="vb-car-items">${usages.map((u) => {
                 if (u.type === 'loan') {
+                  const lTheme = getLoanTeamTheme(u.taskLabel);
                   const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
                   const cursorStyle = canLoan ? '' : 'cursor:default;';
                   return `
-                    <button type="button" class="vb-assign-btn" style="--accent:#0f766e;--row-bg:#f0fdfa;${cursorStyle}" ${dataAttr}>
+                    <button type="button" class="vb-assign-btn" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};${cursorStyle}" ${dataAttr}>
                       <div style="min-width:0;flex:1;">
-                        <span style="font-size:11px;font-weight:700;color:#0f766e;margin-right:6px;">${esc(u.time)}</span>
+                        <span style="font-size:11px;font-weight:700;color:${lTheme.text};margin-right:6px;">${esc(u.time)}</span>
                         <strong style="color:var(--text);">${esc(u.title)}</strong>
                       </div>
-                      <span class="badge badge-loan" style="font-size:11px;">타팀 배차${canLoan ? ' · 수정' : ''}</span>
+                      <span class="badge ${lTheme.badgeCls}" style="font-size:11px;">${esc(u.taskLabel)}${canLoan ? ' · 수정' : ''}</span>
                     </button>
                   `;
                 }
@@ -8570,8 +8614,16 @@
                 `;
               }).join('')}</div>`;
 
+          const rowStateCls = isConflict
+            ? 'is-conflict'
+            : isMintpaper
+              ? 'is-external-fleet'
+              : isFree
+                ? 'is-free'
+                : '';
+
           return `
-            <div class="vb-car-row ${isFree ? 'is-free' : ''} ${isConflict ? 'is-conflict' : ''}">
+            <div class="vb-car-row ${rowStateCls}">
               <div class="vb-car-head">
                 <span class="vb-car-plate">${esc(plate)}</span>
                 <div class="vb-car-head-right">
@@ -8603,7 +8655,7 @@
 
         $('vbSummaryStrip').innerHTML = `
           <span class="badge badge-confirmed">매니지먼트 가용 ${mngFree}/${mngTotal}대</span>
-          <span class="badge badge-assigned">전체 배차 ${usedCount}대</span>
+          <span class="badge badge-assigned">배차중 ${usedCount}대</span>
           ${loanCount > 0 ? `<span class="badge badge-loan">타팀 배차 ${loanCount}건</span>` : ''}
           ${conflictCount > 0 ? `<span class="badge badge-conflict">중복 주의 ${conflictCount}대</span>` : ''}
         `;
@@ -8611,14 +8663,14 @@
         return;
       }
 
-      // 주간 차량 배차표 (소유 부서 배지 함께 표기)
+      // 주간 차량 배차표 (민트페이퍼 전용 차량 제외 · 매니지먼트 + 크리에이티브 차량 표시)
       const weekDates = getWeekDates(state.vbDate || getTodayKstStr());
       $('vbDateLabel').textContent = `${formatShortDateLabel(weekDates[0])} ~ ${formatShortDateLabel(weekDates[6])}`;
       const dayMaps = weekDates.map((ds) => getVehicleUsageMapForDate(ds));
-      const allPlates = [...VEHICLE_LIST];
+      const allPlates = VEHICLE_META.filter((v) => v.owner !== 'mintpaper').map((v) => v.plate);
       for (const m of dayMaps) {
         for (const v of m.keys()) {
-          if (!allPlates.includes(v)) allPlates.push(v);
+          if (getVehicleOwner(v) !== 'mintpaper' && !allPlates.includes(v)) allPlates.push(v);
         }
       }
 
@@ -8627,10 +8679,8 @@
       const bodyRows = allPlates.map((plate) => {
         const owner = getVehicleOwner(plate);
         const ownerTag = owner === 'creative'
-          ? '<div style="font-size:10px;font-weight:700;color:#6d28d9;margin-top:2px;">크리에이티브</div>'
-          : owner === 'mintpaper'
-            ? '<div style="font-size:10px;font-weight:700;color:#0e7490;margin-top:2px;">민트페이퍼</div>'
-            : '<div style="font-size:10px;font-weight:700;color:#2563eb;margin-top:2px;">매니지먼트</div>';
+          ? '<div style="font-size:10px;font-weight:700;color:var(--team-creative-text);margin-top:2px;">크리에이티브</div>'
+          : '<div style="font-size:10px;font-weight:700;color:var(--team-management-text);margin-top:2px;">매니지먼트</div>';
         const tds = weekDates.map((ds, idx) => {
           const usages = dayMaps[idx].get(plate) || [];
           if (usages.length === 0) {
@@ -8639,8 +8689,9 @@
           totalBookedSlots++;
           return `<td>${usages.map((u) => {
             if (u.type === 'loan') {
+              const lTheme = getLoanTeamTheme(u.taskLabel);
               const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
-              return `<button type="button" class="vb-week-pill" style="--accent:#0f766e;--row-bg:#f0fdfa;color:#115e59;" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
+              return `<button type="button" class="vb-week-pill" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};color:${lTheme.text};" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
             }
             const theme = getArtistTheme(u.schedule);
             return `<button type="button" class="vb-week-pill" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}" title="${esc(`${u.time} ${u.title} (${u.members.join(', ')})`)}">${esc(u.artistLabel)} · ${esc(u.members[0] || u.taskLabel)}</button>`;
@@ -8798,98 +8849,6 @@
 
       $('btnDeleteVehicleLoan').classList.toggle('hidden', !isEdit);
       openModal('vehicleLoanModal');
-    }
-
-    // =========================================================
-    // [v20] 아티스트 기본 담당자 프리셋 모달 렌더링
-    // =========================================================
-    function getPresetAvailableDepts() {
-      const user = getEffectiveUser();
-      const restrictToOwnTeam =
-        !isAdminRole(user?.role) &&
-        !user?.canAssignAllDepts &&
-        (user?.role === 'lead' || user?.role === 'manager') &&
-        DEPT_TASKS.some((d) => d.key === user.team);
-      return restrictToOwnTeam ? DEPT_TASKS.filter((d) => d.key === user.team) : DEPT_TASKS;
-    }
-
-    function renderPresetModal() {
-      const artists = ARTIST_SUMMARY_ORDER.filter((a) => !INFO_ONLY_CATEGORIES.has(a));
-      if (!artists.includes(state.presetArtist)) state.presetArtist = artists[0] || 'SRN';
-
-      const availDepts = getPresetAvailableDepts();
-      if (!availDepts.some((d) => d.key === state.presetDept)) {
-        state.presetDept = availDepts[0].key;
-      }
-      const activeDept = availDepts.find((d) => d.key === state.presetDept) || availDepts[0];
-      const deptMembers = getTeamSortedMembers(activeDept.key);
-      const savedDeptPreset = state.artistPresets?.[state.presetArtist]?.[activeDept.key] || {};
-
-      $('presetArtistChips').innerHTML = artists.map((code) => {
-        const hasAny = Boolean(
-          state.artistPresets?.[code] &&
-          Object.values(state.artistPresets[code]).some((dObj) =>
-            dObj && Object.values(dObj).some((t) => t && (t.none || (Array.isArray(t.members) && t.members.length > 0)))
-          )
-        );
-        return `
-          <button type="button" class="preset-artist-chip ${state.presetArtist === code ? 'active' : ''}" data-preset-artist="${esc(code)}">
-            <span>${esc(getArtistDisplayName(code))}</span>
-            ${hasAny ? '<span class="preset-has-dot"></span>' : ''}
-          </button>
-        `;
-      }).join('');
-
-      $('presetDeptTabs').innerHTML = availDepts.map((d) => {
-        const dPreset = state.artistPresets?.[state.presetArtist]?.[d.key] || {};
-        const hasDot = d.tasks.some((t) => {
-          const td = dPreset[t.key];
-          return td && (td.none || (Array.isArray(td.members) && td.members.length > 0));
-        });
-        return `<button type="button" class="dept-tab-btn dept-${esc(d.key)} ${d.key === activeDept.key ? 'active' : ''}" data-preset-dept="${esc(d.key)}">${esc(d.label)}${hasDot ? '<span class="dept-dot"></span>' : ''}</button>`;
-      }).join('');
-
-      $('presetTasksBox').innerHTML = activeDept.tasks.map((task) => {
-        const td = savedDeptPreset[task.key] || {};
-        const isNone = Boolean(td.none);
-        const selected = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : []));
-        const options = [...deptMembers, ...(task.external ? [task.external] : [])];
-        const inputType = task.multiple ? 'checkbox' : 'radio';
-        const inputName = `preset_${activeDept.key}_${task.key}`;
-
-        const pillsHtml = options.map((opt) => {
-          const isExt = opt === task.external;
-          return `
-            <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''}">
-              <input type="${inputType}" name="${inputName}" data-preset-member="${task.key}" value="${esc(opt)}" ${selected.has(opt) ? 'checked' : ''} />
-              <span class="toggle-dot"></span>
-              <span>${esc(opt)}</span>
-            </label>
-          `;
-        }).join('') + `
-          <label class="mgr-pill toggle-pill is-none-pill">
-            <input type="checkbox" data-preset-none="${task.key}" ${isNone ? 'checked' : ''} />
-            <span class="toggle-dot"></span>
-            <span>없음</span>
-          </label>
-        `;
-
-        return `
-          <div class="task-card" data-preset-task-card="${task.key}">
-            <div class="task-head"><span class="task-title">${esc(task.label)}</span></div>
-            <div class="task-body"><div class="mgr-check-grid">${pillsHtml}</div></div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openPresetModal() {
-      const avail = getPresetAvailableDepts();
-      if (state.quickAssignDept && avail.some((d) => d.key === state.quickAssignDept)) {
-        state.presetDept = state.quickAssignDept;
-      }
-      renderPresetModal();
-      openModal('presetModal');
     }
 
     function openMyAccountModal() {
@@ -9215,7 +9174,7 @@
         return;
       }
       if (!ALLOWED_LOAN_TEAMS.includes(entry.borrowerTeam)) {
-        showToast('배차 가능한 팀(크리에이티브·마케팅·A&R·the vault)을 선택해 주세요.', 'warn');
+        showToast('배차 가능한 팀(크리에이티브·마케팅·A&R·the vault·MPMG MUSIC)을 선택해 주세요.', 'warn');
         return;
       }
       const st = getVehicleDayStatus(entry.vehicle, entry.date, isEdit ? id : '');
@@ -9265,43 +9224,6 @@
       showToast('타팀 배차 기록이 삭제되었습니다.', 'danger');
     });
 
-    // 아티스트 기본 담당자 프리셋 저장/초기화
-    $('btnSavePreset').addEventListener('click', async () => {
-      const activeDept = DEPT_TASKS.find((d) => d.key === state.presetDept);
-      if (!activeDept || !state.presetArtist) return;
-      const nextPresets = JSON.parse(JSON.stringify(state.artistPresets || {}));
-      if (!nextPresets[state.presetArtist]) nextPresets[state.presetArtist] = {};
-      const deptPayload = {};
-      for (const task of activeDept.tasks) {
-        const noneChk = document.querySelector(`[data-preset-none="${task.key}"]`);
-        const isNone = Boolean(noneChk?.checked);
-        const members = isNone
-          ? []
-          : Array.from(document.querySelectorAll(`input[name="preset_${activeDept.key}_${task.key}"]:checked`)).map((el) => el.value);
-        deptPayload[task.key] = { none: isNone, members };
-      }
-      nextPresets[state.presetArtist][activeDept.key] = deptPayload;
-      await setDoc(doc(db, 'app_settings', 'artist_presets'), {
-        presets: nextPresets,
-        updatedAt: serverTimestamp(),
-      });
-      await writeLog('프리셋 저장', `${getArtistDisplayName(state.presetArtist)} · ${activeDept.label}`);
-      showToast(`${getArtistDisplayName(state.presetArtist)} · ${activeDept.label} 기본 담당자 저장됨`);
-    });
-
-    $('btnClearPresetArtist').addEventListener('click', async () => {
-      const activeDept = DEPT_TASKS.find((d) => d.key === state.presetDept);
-      if (!activeDept || !state.presetArtist) return;
-      const nextPresets = JSON.parse(JSON.stringify(state.artistPresets || {}));
-      if (nextPresets[state.presetArtist]) {
-        delete nextPresets[state.presetArtist][activeDept.key];
-      }
-      await setDoc(doc(db, 'app_settings', 'artist_presets'), {
-        presets: nextPresets,
-        updatedAt: serverTimestamp(),
-      });
-      showToast(`${getArtistDisplayName(state.presetArtist)} · ${activeDept.label} 프리셋 초기화됨`);
-    });
     $('btnToggleFilters').addEventListener('click', () => {
       const box = $('filtersBox');
       const isClosing = !box.classList.contains('hidden');
@@ -10504,64 +10426,6 @@
         return;
       }
 
-      if (e.target.closest('[data-open-preset-modal]')) {
-        openPresetModal();
-        return;
-      }
-
-      const presetArtistBtn = e.target.closest('[data-preset-artist]');
-      if (presetArtistBtn) {
-        state.presetArtist = presetArtistBtn.dataset.presetArtist;
-        renderPresetModal();
-        return;
-      }
-
-      const presetDeptBtn = e.target.closest('[data-preset-dept]');
-      if (presetDeptBtn) {
-        state.presetDept = presetDeptBtn.dataset.presetDept;
-        renderPresetModal();
-        return;
-      }
-
-      const qaApplyPresetBtn = e.target.closest('[data-qa-apply-preset]');
-      if (qaApplyPresetBtn) {
-        const schId = qaApplyPresetBtn.dataset.qaApplyPreset;
-        const deptKey = qaApplyPresetBtn.dataset.qaDeptKey;
-        const targetSch = state.schedules.find((s) => s.id === schId);
-        const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
-        const deptPreset = state.artistPresets?.[targetSch?.artist]?.[deptKey];
-        if (!targetSch || !deptDef || !deptPreset) return;
-
-        const nextAssignments = cloneScheduleAssignments(targetSch);
-        if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
-        for (const t of deptDef.tasks) {
-          const p = deptPreset[t.key];
-          if (!p) continue;
-          const isNone = Boolean(p.none);
-          const members = isNone ? [] : (Array.isArray(p.members) ? [...p.members] : []);
-          const curVeh = nextAssignments[deptKey][t.key]?.vehicle || '';
-          const hasInt = members.some((m) => !EXTERNAL_LABELS.has(m));
-          if (isNone || members.length > 0) {
-            nextAssignments[deptKey][t.key] = {
-              none: isNone,
-              members,
-              ...(t.vehicle ? { vehicle: isNone || !hasInt ? '' : curVeh } : {}),
-            };
-          }
-        }
-        const nextManagers = rebuildManagersFromAssignments(nextAssignments);
-        state.qaTouchedIds.add(schId);
-        updateDoc(doc(db, 'schedules', schId), {
-          managers: nextManagers,
-          assignments: nextAssignments,
-          updatedAt: serverTimestamp(),
-        }).then(() => {
-          writeLog('빠른 배정(기본 프리셋)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label})`);
-          showToast(`${getArtistDisplayName(targetSch.artist)} 기본 배정이 적용되었습니다.`);
-        });
-        return;
-      }
-
       const qaAllNoneBtn = e.target.closest('[data-qa-all-none]');
       if (qaAllNoneBtn) {
         const schId = qaAllNoneBtn.dataset.qaAllNone;
@@ -10715,28 +10579,6 @@
           b.classList.toggle('selected', b.dataset.vehicleOpt === '')
         );
       };
-
-      const presetNoneChk = e.target.closest('[data-preset-none]');
-      if (presetNoneChk) {
-        const tKey = presetNoneChk.dataset.presetNone;
-        const card = document.querySelector(`[data-preset-task-card="${tKey}"]`);
-        if (card && presetNoneChk.checked) {
-          card.querySelectorAll(`input[data-preset-member="${tKey}"]`).forEach((inp) => { inp.checked = false; });
-        }
-        return;
-      }
-
-      const presetMemInp = e.target.closest('[data-preset-member]');
-      if (presetMemInp) {
-        const tKey = presetMemInp.dataset.presetMember;
-        const card = document.querySelector(`[data-preset-task-card="${tKey}"]`);
-        if (card) {
-          const anyOn = card.querySelectorAll(`input[data-preset-member="${tKey}"]:checked`).length > 0;
-          const noneInp = card.querySelector(`[data-preset-none="${tKey}"]`);
-          if (anyOn && noneInp) noneInp.checked = false;
-        }
-        return;
-      }
 
       const noneChk = e.target.closest('[data-task-none]');
       if (noneChk) {
