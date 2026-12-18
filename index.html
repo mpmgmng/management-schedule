@@ -2,12 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>MPMG MUSIC 스케줄</title>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f4f6f9;
       --surface: #ffffff;
       --border: #e2e8f0;
@@ -86,7 +88,7 @@
       font-size: 16px;
       touch-action: manipulation;
     }
-    @media (min-width: 769px) {
+    @media (min-width: 961px) {
       button, input, select, textarea { font-size: 14px; }
     }
 
@@ -179,19 +181,27 @@
       white-space: nowrap;
       transition: background-color 0.14s, border-color 0.14s, color 0.14s;
     }
-    .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    }
     .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
+    }
     .btn-ghost-danger {
       background: #fff;
       color: var(--danger);
       border-color: #fecaca;
     }
-    .btn-ghost-danger:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .btn-ghost-danger:hover {
       background: var(--danger-bg);
       border-color: #fca5a5;
+    }
     }
     .btn-sm { min-height: 34px; padding: 0 10px; font-size: 12.5px; }
     .btn-block { width: 100%; }
@@ -225,7 +235,9 @@
       border-radius: 8px;
       transition: opacity 0.14s;
     }
-    .brand:hover { opacity: 0.78; }
+    @media (hover: hover) and (pointer: fine) {
+      .brand:hover { opacity: 0.78; }
+    }
     .brand-sub {
       font-size: 12.5px;
       font-weight: 700;
@@ -322,8 +334,10 @@
       cursor: pointer;
       transition: filter 0.12s;
     }
-    .inline-detail-row:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .inline-detail-row:hover {
       filter: brightness(0.98);
+    }
     }
     .inline-detail-row.is-cancelled .inline-detail-title {
       text-decoration: line-through;
@@ -453,8 +467,10 @@
     .grouped-item-row:last-child {
       border-bottom: none;
     }
-    .grouped-item-row:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .grouped-item-row:hover {
       filter: brightness(0.98);
+    }
     }
     .grouped-item-row.is-cancelled .inline-detail-title {
       text-decoration: line-through;
@@ -539,7 +555,9 @@
       cursor: pointer;
       transition: background-color 0.15s, border-color 0.15s, color 0.15s;
     }
-    .toggle-chip:hover { border-color: #cbd5e1; color: var(--text); }
+    @media (hover: hover) and (pointer: fine) {
+      .toggle-chip:hover { border-color: #cbd5e1; color: var(--text); }
+    }
     .toggle-chip .tc-track {
       position: relative;
       width: 26px;
@@ -614,7 +632,9 @@
       cursor: pointer;
       transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
-    .imp-chip:hover { border-color: #94a3b8; color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .imp-chip:hover { border-color: #94a3b8; color: #ffffff; }
+    }
     .imp-chip.active {
       background: var(--primary);
       border-color: var(--primary);
@@ -675,7 +695,9 @@
       flex-wrap: wrap;
     }
     .staff-row-item:last-child { border-bottom: none; }
-    .staff-row-item:hover { background: #f8fafc; }
+    @media (hover: hover) and (pointer: fine) {
+      .staff-row-item:hover { background: #f8fafc; }
+    }
     .staff-row-main {
       display: flex;
       align-items: center;
@@ -751,7 +773,9 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
     }
-    .pulse-item:hover { border-color: #cbd5e1; }
+    @media (hover: hover) and (pointer: fine) {
+      .pulse-item:hover { border-color: #cbd5e1; }
+    }
     .pulse-item:active { transform: scale(0.97); }
     .pulse-item.is-warn { color: #b45309; background: #fffbeb; border-color: #fde68a; }
     .pulse-item.is-danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
@@ -850,10 +874,12 @@
       background: #f8fafc;
       border-color: #cbd5e1;
     }
-    .btn-qa-none:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .btn-qa-none:hover {
       background: #475569;
       border-color: #475569;
       color: #ffffff;
+    }
     }
 
     /* 카드 호버 & 탭 촉감 개선 */
@@ -1174,7 +1200,9 @@
       white-space: nowrap;
       transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
     }
-    .qa-pill:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    @media (hover: hover) and (pointer: fine) {
+      .qa-pill:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    }
     .qa-pill:active { transform: scale(0.96); }
     .qa-pill.active {
       background: var(--dept-accent, var(--primary));
@@ -1381,11 +1409,13 @@
       flex-shrink: 0;
       transition: background-color 0.14s, border-color 0.14s, color 0.14s, opacity 0.14s;
     }
-    .btn-briefing-copy:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .btn-briefing-copy:hover {
       background: #eff6ff;
       border-color: #bfdbfe;
       color: var(--primary);
       opacity: 1 !important;
+    }
     }
     .btn-briefing-copy svg {
       width: 14px;
@@ -1395,9 +1425,13 @@
     tr.date-divider-row .btn-briefing-copy {
       opacity: 0.45;
     }
-    tr.date-divider-row:hover .btn-briefing-copy,
     tr.date-divider-row .btn-briefing-copy:focus-visible {
       opacity: 1;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      tr.date-divider-row:hover .btn-briefing-copy {
+      opacity: 1;
+    }
     }
     .btn-copy-label {
       display: inline-flex;
@@ -1448,10 +1482,12 @@
       padding: 1px 6px;
       cursor: pointer;
     }
-    .memo-history-toggle:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .memo-history-toggle:hover {
       background: #eff6ff;
       border-color: #bfdbfe;
       color: var(--primary);
+    }
     }
     .memo-history-box {
       margin-bottom: 8px;
@@ -1473,19 +1509,27 @@
     }
 
     /* 빠른 배정 부서 칩 팀별 포인트 컬러 */
-    .chip.qa-dept-management.active,
-    .chip.qa-dept-management.active:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-    .chip.qa-dept-creative.active,
-    .chip.qa-dept-creative.active:hover { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
-    .chip.qa-dept-marketing.active,
-    .chip.qa-dept-marketing.active:hover { background: #059669; border-color: #059669; color: #ffffff; }
-    .chip.qa-dept-anr.active,
-    .chip.qa-dept-anr.active:hover { background: #d97706; border-color: #d97706; color: #ffffff; }
+    .chip.qa-dept-management.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.qa-dept-management.active:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    }
+    .chip.qa-dept-creative.active { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.qa-dept-creative.active:hover { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    }
+    .chip.qa-dept-marketing.active { background: #059669; border-color: #059669; color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.qa-dept-marketing.active:hover { background: #059669; border-color: #059669; color: #ffffff; }
+    }
+    .chip.qa-dept-anr.active { background: #d97706; border-color: #d97706; color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.qa-dept-anr.active:hover { background: #d97706; border-color: #d97706; color: #ffffff; }
+    }
 
     /* 타팀 별도 차량 배차 모달 & 배지 */
     #vehicleLoanModal { z-index: 68; }
     .modal.modal-vehicle-loan {
-      max-width: 480px;
+      max-width: 540px;
       padding: 22px;
     }
     .badge-loan {
@@ -1512,10 +1556,12 @@
       cursor: pointer;
       transition: background-color 0.13s, border-color 0.13s, color 0.13s;
     }
-    .btn-vb-loan-mini:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .btn-vb-loan-mini:hover {
       background: #f0fdfa;
       border-color: #5eead4;
       color: #0f766e;
+    }
     }
 
     .cal-head-right-group {
@@ -1697,10 +1743,12 @@
       cursor: pointer;
       transition: background-color 0.12s, color 0.12s, border-color 0.12s;
     }
-    .week-icon-btn:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .week-icon-btn:hover {
       background: #eff6ff;
       border-color: #93c5fd;
       color: var(--primary);
+    }
     }
     .week-day-body {
       padding: 7px;
@@ -1723,7 +1771,9 @@
       gap: 4px;
       transition: filter 0.12s, transform 0.1s;
     }
-    .week-card:hover { filter: brightness(0.975); }
+    @media (hover: hover) and (pointer: fine) {
+      .week-card:hover { filter: brightness(0.975); }
+    }
     .week-card:active { transform: scale(0.99); }
     .week-card.is-cancelled {
       background: #fff5f5;
@@ -1888,7 +1938,9 @@
       font-size: 12.5px;
       transition: filter 0.12s;
     }
-    .vb-assign-btn:hover { filter: brightness(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .vb-assign-btn:hover { filter: brightness(0.97); }
+    }
     .vb-week-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -2056,9 +2108,11 @@
       flex-shrink: 0;
       transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
     }
-    .allday-toggle-pill:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .allday-toggle-pill:hover {
       border-color: #cbd5e1;
       color: var(--text);
+    }
     }
     .allday-toggle-pill input {
       position: absolute;
@@ -2128,14 +2182,22 @@
     .loan-team-chip.active .chip-team-dot {
       background: #ffffff !important;
     }
-    .chip.team-chip-management.active,
-    .chip.team-chip-management.active:hover { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
-    .chip.team-chip-creative.active,
-    .chip.team-chip-creative.active:hover { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
-    .chip.team-chip-marketing.active,
-    .chip.team-chip-marketing.active:hover { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
-    .chip.team-chip-anr.active,
-    .chip.team-chip-anr.active:hover { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+    .chip.team-chip-management.active { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.team-chip-management.active:hover { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
+    }
+    .chip.team-chip-creative.active { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.team-chip-creative.active:hover { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
+    }
+    .chip.team-chip-marketing.active { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.team-chip-marketing.active:hover { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
+    }
+    .chip.team-chip-anr.active { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.team-chip-anr.active:hover { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+    }
 
     .imp-chip {
       display: inline-flex;
@@ -2227,27 +2289,33 @@
     .badge-team-mpmgmusic { background: var(--team-mpmgmusic-bg); color: var(--team-mpmgmusic-text); border: 1px solid var(--team-mpmgmusic-border); }
 
     .loan-team-grid {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 6px;
     }
     .loan-team-grid .loan-team-chip {
-      height: 35px;
-      padding: 0 12px;
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 6px;
       border-radius: 9px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       border: 1px solid var(--border);
       background: #f8fafc;
       color: #475569;
       cursor: pointer;
       transition: background-color 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
     }
-    .loan-team-grid .loan-team-chip:hover { border-color: #94a3b8; color: var(--text); }
+    @media (hover: hover) and (pointer: fine) {
+      .loan-team-grid .loan-team-chip:hover { border-color: #94a3b8; color: var(--text); }
+    }
     .loan-team-grid .loan-team-chip:active { transform: scale(0.97); }
     .loan-team-chip.team-creative.active { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
     .loan-team-chip.team-marketing.active { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
@@ -2308,8 +2376,10 @@
       cursor: pointer;
       transition: background-color 0.12s;
     }
-    .past-schedule-row:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .past-schedule-row:hover {
       background: #f1f5f9;
+    }
     }
     .past-schedule-row.is-cancelled .past-title {
       text-decoration: line-through;
@@ -2392,10 +2462,12 @@
     }
     .user-chip.has-team { padding-left: 6px; }
     .user-chip.has-role { padding-right: 6px; }
-    .user-chip:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .user-chip:hover {
       border-color: #cbd5e1;
       background: #f8fafc;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
     }
     .uc-team {
       display: inline-flex;
@@ -2502,7 +2574,9 @@
       cursor: pointer;
       transition: color 0.15s;
     }
-    .tab-btn:hover { color: var(--text); }
+    @media (hover: hover) and (pointer: fine) {
+      .tab-btn:hover { color: var(--text); }
+    }
     .tab-btn.active {
       color: var(--text);
       font-weight: 800;
@@ -2585,10 +2659,12 @@
       border-radius: 7px;
       transition: background-color 0.14s, color 0.14s;
     }
-    .month-nav .nav-arrow:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .month-nav .nav-arrow:hover {
       background: #ffffff;
       color: var(--text);
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
     }
     .month-label {
       font-size: 14.5px;
@@ -2611,8 +2687,10 @@
       border-radius: 7px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
-    .month-nav .nav-today:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .month-nav .nav-today:hover {
       background: #eff6ff;
+    }
     }
 
     /* 데스크톱 목록 일자별 구분 헤더 (스크롤 시 현재 날짜 고정) */
@@ -2681,27 +2759,47 @@
       -webkit-appearance: none;
       transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
-    .chip:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .chip:hover {
       border-color: #cbd5e1;
       color: var(--text);
     }
-    .chip.active,
-    .chip.active:hover {
+    }
+    .chip.active {
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
     }
-    .chip.warn.active,
-    .chip.warn.active:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .chip.active:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    }
+    .chip.warn.active {
       background: var(--warn);
       color: #ffffff;
       border-color: var(--warn);
     }
-    .chip.danger.active,
-    .chip.danger.active:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .chip.warn.active:hover {
+      background: var(--warn);
+      color: #ffffff;
+      border-color: var(--warn);
+    }
+    }
+    .chip.danger.active {
       background: var(--danger);
       color: #ffffff;
       border-color: var(--danger);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.danger.active:hover {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
     }
 
     .filters-grid {
@@ -3035,8 +3133,10 @@
       background: var(--row-bg, #ffffff);
       transition: background-color 0.14s ease, box-shadow 0.14s ease;
     }
-    tr.schedule-row:hover {
+    @media (hover: hover) and (pointer: fine) {
+      tr.schedule-row:hover {
       box-shadow: inset 0 0 0 999px rgba(15, 23, 42, 0.028);
+    }
     }
     tr.schedule-row td {
       padding: 13px 14px;
@@ -3241,9 +3341,11 @@
       user-select: none;
       transition: border-color 0.12s, background-color 0.12s;
     }
-    .cal-cell:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .cal-cell:hover {
       border-color: #94a3b8;
       background: #fafcff;
+    }
     }
     .cal-cell.other {
       background: #f8fafc;
@@ -3371,8 +3473,10 @@
       background: #fff;
       transition: filter 0.14s ease, border-color 0.14s ease;
     }
-    button.stat-card:hover {
+    @media (hover: hover) and (pointer: fine) {
+      button.stat-card:hover {
       filter: brightness(0.97);
+    }
     }
     .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
@@ -3418,8 +3522,10 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       transition: box-shadow 0.14s ease;
     }
-    .quick-assign-item:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .quick-assign-item:hover {
       box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    }
     }
     .quick-assign-info {
       display: flex;
@@ -3569,9 +3675,11 @@
       flex-shrink: 0;
       transition: background-color 0.14s, color 0.14s;
     }
-    .modal-close-icon:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .modal-close-icon:hover {
       background: #f1f5f9;
       color: var(--text);
+    }
     }
     .modal-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 
@@ -3705,9 +3813,11 @@
       user-select: none;
       transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
     }
-    .perm-switch-card:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .perm-switch-card:hover {
       border-color: #cbd5e1;
       background: #f1f5f9;
+    }
     }
     .perm-switch-card input {
       position: absolute;
@@ -3916,8 +4026,10 @@
       border-color: #e2e8f0;
       background: #f8fafc;
     }
-    .task-card .mgr-pill:hover {
+    @media (hover: hover) and (pointer: fine) {
+      .task-card .mgr-pill:hover {
       background: #f1f5f9;
+    }
     }
     .mgr-pill.toggle-pill.is-none-pill:has(input:checked) {
       background: #475569;
@@ -3949,7 +4061,9 @@
       cursor: pointer;
       transition: border-color 0.14s, background-color 0.14s;
     }
-    .vehicle-trigger:hover { background: #f1f5f9; }
+    @media (hover: hover) and (pointer: fine) {
+      .vehicle-trigger:hover { background: #f1f5f9; }
+    }
     .vehicle-trigger.is-empty { color: var(--muted); font-weight: 500; }
     .vehicle-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
     .vehicle-trigger .v-caret {
@@ -3987,7 +4101,9 @@
       align-items: center;
       justify-content: space-between;
     }
-    .vehicle-option:hover { background: #f1f5f9; }
+    @media (hover: hover) and (pointer: fine) {
+      .vehicle-option:hover { background: #f1f5f9; }
+    }
     .vehicle-option.selected {
       background: #eff6ff;
       color: var(--primary);
@@ -4127,11 +4243,14 @@
       .modal-head h3 { font-size: 16px; letter-spacing: -0.02em; }
       .modal .field { margin-bottom: 12px; }
       .modal .field > label, .modal .memo-label-row > label { font-size: 11.5px; margin-bottom: 4px; }
-      .modal .input, .modal .select { min-height: 38px; padding: 6px 10px; font-size: 14px; border-radius: 10px; }
-      .allday-toggle-pill { height: 38px; padding: 0 11px; }
+      .modal .input, .modal .select { min-height: 40px; padding: 6px 10px; font-size: 16px; border-radius: 10px; }
+      .modal input[type="date"].input, .modal input[type="time"].input { min-height: 40px; height: 40px; }
+      .allday-toggle-pill { height: 40px; padding: 0 11px; }
+      .filter-item .select, .filter-item .input { min-height: 40px; font-size: 16px; }
+      .bulk-textarea { font-size: 16px; }
       .modal.modal-vehicle-board,
       .modal.modal-vehicle-loan { padding: 0 16px; }
-      .modal .textarea { font-size: 14px; border-radius: 10px; line-height: 1.65; }
+      .modal .textarea { font-size: 16px; border-radius: 10px; line-height: 1.65; }
       .staff-grid-2 { grid-template-columns: 1fr; gap: 0; }
       .perm-switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dept-tabs { padding: 3px; border-radius: 10px; }
@@ -4196,6 +4315,351 @@
       }
       .quick-assign-select {
         width: 136px;
+      }
+    }
+
+    /* [v24] 크로스 플랫폼 date/time 정렬 · 차량번호 클릭 배차 · 지도 길찾기 · 헤더 복사 · 모바일 선택 바텀시트 */
+    input[type="date"].input,
+    input[type="time"].input {
+      -webkit-appearance: none;
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      min-height: 42px;
+      height: 42px;
+      line-height: 1.25;
+    }
+    input[type="date"].input::-webkit-date-and-time-value,
+    input[type="time"].input::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
+
+    .staff-search-input {
+      max-width: 220px;
+      min-height: 34px;
+      font-size: 13px;
+    }
+
+    /* 차량번호 클릭 배차 버튼 */
+    button.vb-car-plate.is-bookable {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      margin: -4px 0 -4px -10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
+    }
+    button.vb-car-plate.is-bookable .vb-plate-cue {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      transition: background-color 0.14s, color 0.14s;
+    }
+    button.vb-car-plate.is-bookable:active {
+      transform: scale(0.98);
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    /* 일정 상세 장소 우측 지도 길찾기 칩 */
+    .loc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .loc-input-row .input {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+    .loc-map-chips {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .loc-map-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
+    }
+    .loc-map-chip:active { transform: scale(0.97); }
+    .loc-map-chip.is-naver {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .loc-map-chip.is-kakao {
+      background: #fefce8;
+      color: #854d0e;
+      border-color: #fde047;
+    }
+    .loc-map-chip svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    /* 담당자 배정 현황 · 아티스트 요약 헤더 미니멀 복사 아이콘 */
+    .btn-briefing-copy.is-header-icon {
+      margin-left: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      opacity: 1;
+    }
+    .btn-briefing-copy.is-header-icon:active {
+      transform: scale(0.96);
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    /* 대휴 정산 배지 보강 */
+    .cond-pill.is-comp-used {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    /* 모바일 공용 선택 바텀시트 (#selectSheetModal) */
+    #selectSheetModal {
+      z-index: 85;
+    }
+    .modal.modal-select-sheet {
+      max-width: 480px;
+      padding: 0 18px 18px;
+    }
+    .modal.modal-select-sheet .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 16px 0 12px;
+      margin: 0 0 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .select-sheet-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 6px;
+    }
+    .select-sheet-group-label {
+      padding: 10px 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .select-sheet-group-label:first-child {
+      padding-top: 2px;
+    }
+    .select-sheet-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .select-sheet-opt:active {
+      background: #f1f5f9;
+    }
+    .select-sheet-opt.selected {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .select-sheet-opt:disabled,
+    .select-sheet-opt.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: transparent;
+    }
+    .select-sheet-check {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* 공용 선택 트리거 버튼 (PC 숨김 · 모바일 표시) */
+    .mobile-select-trigger {
+      display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      button.vb-car-plate.is-bookable:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: var(--primary);
+      }
+      button.vb-car-plate.is-bookable:hover .vb-plate-cue {
+        background: var(--primary);
+        color: #ffffff;
+      }
+      .loc-map-chip.is-naver:hover {
+        background: #d1fae5;
+        border-color: #6ee7b7;
+      }
+      .loc-map-chip.is-kakao:hover {
+        background: #fef08a;
+        border-color: #facc15;
+      }
+      .select-sheet-opt:not(:disabled):hover {
+        background: #f8fafc;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .topbar {
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+      }
+      .mobile-nav {
+        padding-left: max(8px, env(safe-area-inset-left));
+        padding-right: max(8px, env(safe-area-inset-right));
+      }
+      .staff-search-input {
+        max-width: 100%;
+        width: 100%;
+        min-height: 40px;
+        font-size: 16px;
+      }
+      .loc-map-chip {
+        height: 40px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      /* 배차 팀 5버튼 모바일 3+2 대칭 그리드 */
+      .loan-team-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .loan-team-grid .loan-team-chip {
+        height: 38px;
+        padding: 0 6px;
+        font-size: 12.5px;
+      }
+      .loan-team-grid .loan-team-chip:nth-child(1),
+      .loan-team-grid .loan-team-chip:nth-child(2),
+      .loan-team-grid .loan-team-chip:nth-child(3) {
+        grid-column: span 2;
+      }
+      .loan-team-grid .loan-team-chip:nth-child(4),
+      .loan-team-grid .loan-team-chip:nth-child(5) {
+        grid-column: span 3;
+      }
+      /* 모바일 네이티브 <select> 숨김 & 공용 선택 바텀시트 트리거 표시 */
+      select.mobile-select-native {
+        display: none !important;
+      }
+      .mobile-select-trigger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.14s, border-color 0.14s;
+      }
+      .mobile-select-trigger.is-form-sel {
+        width: 100%;
+        min-height: 40px;
+        padding: 6px 11px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .mobile-select-trigger.is-form-sel:disabled {
+        background: #f8fafc;
+        color: #475569;
+        opacity: 0.72;
+        cursor: not-allowed;
+      }
+      .mobile-select-trigger.is-qa-veh {
+        height: 28px;
+        min-height: 28px;
+        padding: 0 9px;
+        border-radius: 8px;
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: 12px;
+        font-weight: 700;
+        max-width: 156px;
+      }
+      .mobile-select-trigger.is-qa-veh.is-empty {
+        border-color: #e2e8f0;
+        background: #ffffff;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .mobile-select-trigger .ms-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 1;
+      }
+      .mobile-select-trigger .ms-caret {
+        font-size: 11px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .modal.modal-select-sheet {
+        border-radius: 22px 22px 0 0;
+        max-height: 78dvh;
+        max-width: 100%;
+        padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+        animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
     }
   </style>
@@ -4307,11 +4771,11 @@
           <div id="filtersBox" class="filters-grid hidden">
             <div class="filter-item">
               <label for="filterArtist">아티스트</label>
-              <select id="filterArtist" class="select"></select>
+              <select id="filterArtist" class="select" data-sheet-title="아티스트 선택"></select>
             </div>
             <div class="filter-item">
               <label for="filterManager">담당자</label>
-              <select id="filterManager" class="select"></select>
+              <select id="filterManager" class="select" data-sheet-title="담당자 선택"></select>
             </div>
             <div class="filter-item">
               <label for="filterSearch">키워드 검색</label>
@@ -4372,11 +4836,14 @@
                 <div id="mySchedulesTitle" style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;">내 배정 일정</div>
                 <span id="mySchedulesCountBadge" class="badge badge-artist">0건</span>
               </div>
-              <div class="month-nav">
-                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-                <div class="month-label" data-month-label></div>
-                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="panel-head-actions">
+                <div class="month-nav">
+                  <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                  <div class="month-label" data-month-label></div>
+                  <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                  <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+                </div>
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-my-briefing title="내 월간 배정 스케줄 복사" aria-label="내 월간 배정 스케줄 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
             </div>
           </div>
@@ -4393,11 +4860,14 @@
           <div class="tab-sticky-head">
             <div class="panel-head-inline">
               <strong>팀별·직원별 배정 현황</strong>
-              <div class="month-nav">
-                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-                <div class="month-label" data-month-label></div>
-                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="panel-head-actions">
+                <div class="month-nav">
+                  <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                  <div class="month-label" data-month-label></div>
+                  <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                  <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+                </div>
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-managers-summary title="담당자 배정 현황 브리핑 복사" aria-label="담당자 배정 현황 브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
             </div>
           </div>
@@ -4434,11 +4904,14 @@
           <div class="tab-sticky-head">
             <div class="panel-head-inline">
               <strong>아티스트·구분별 활동 요약</strong>
-              <div class="month-nav">
-                <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
-                <div class="month-label" data-month-label></div>
-                <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
-                <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+              <div class="panel-head-actions">
+                <div class="month-nav">
+                  <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                  <div class="month-label" data-month-label></div>
+                  <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                  <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+                </div>
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artists-summary title="아티스트별 활동 요약 브리핑 복사" aria-label="아티스트별 활동 요약 브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
             </div>
           </div>
@@ -4459,7 +4932,7 @@
             </div>
             <div class="staff-toolbar-bar">
               <div id="staffTeamChips" class="quick-chips" style="margin-bottom:0;"></div>
-              <input id="staffSearchInput" class="input" type="search" placeholder="이름·이메일 검색" style="max-width:220px;min-height:34px;font-size:13px;" />
+              <input id="staffSearchInput" class="input staff-search-input" type="search" placeholder="이름·이메일 검색" />
             </div>
           </div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
@@ -4585,7 +5058,7 @@
         </div>
         <div class="field">
           <label for="vlVehicle">차량번호 (매니지먼트 차량)</label>
-          <select id="vlVehicle" class="select" required></select>
+          <select id="vlVehicle" class="select" data-sheet-title="차량번호 선택" required></select>
           <div id="vlVehicleHint" class="vl-vehicle-hint hidden"></div>
         </div>
         <div class="field">
@@ -4657,7 +5130,7 @@
           <div class="modal-col-left">
             <div class="field" id="schArtistField">
               <label for="schArtist">아티스트</label>
-              <select id="schArtist" class="select"></select>
+              <select id="schArtist" class="select" data-sheet-title="아티스트 선택"></select>
             </div>
             <div class="field">
               <label for="schTitle">일정명</label>
@@ -4690,7 +5163,13 @@
             </div>
             <div class="field">
               <label for="schLocation">장소</label>
-              <input id="schLocation" class="input" />
+              <div class="loc-input-row">
+                <input id="schLocation" class="input" />
+                <div id="schMapLinks" class="loc-map-chips hidden">
+                  <a id="schNaverMapLink" class="loc-map-chip is-naver" href="#" target="_blank" rel="noopener noreferrer" title="네이버 지도에서 길찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>네이버지도</span></a>
+                  <a id="schKakaoMapLink" class="loc-map-chip is-kakao" href="#" target="_blank" rel="noopener noreferrer" title="카카오맵에서 길찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>카카오맵</span></a>
+                </div>
+              </div>
             </div>
             <div class="field" id="schVisibilityField">
               <label>공개 범위</label>
@@ -4802,7 +5281,7 @@
         <div class="staff-grid-2">
           <div class="field">
             <label for="stfTeam">소속 팀</label>
-            <select id="stfTeam" class="select">
+            <select id="stfTeam" class="select" data-sheet-title="소속 팀 선택">
               <option value="none">소속 없음</option>
               <option value="management">매니지먼트</option>
               <option value="creative">크리에이티브</option>
@@ -4812,7 +5291,7 @@
           </div>
           <div class="field">
             <label for="stfRole">권한 등급</label>
-            <select id="stfRole" class="select">
+            <select id="stfRole" class="select" data-sheet-title="권한 등급 선택">
               <option value="admin">총괄 관리자 (ADMIN)</option>
               <option value="subadmin">부 관리자 (ADMIN)</option>
               <option value="lead">팀장 (LEADER)</option>
@@ -4997,6 +5476,18 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 모바일 공용 선택 바텀시트 -->
+  <div id="selectSheetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selectSheetTitle">
+    <div class="modal modal-select-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3 id="selectSheetTitle">선택</h3>
+        <button type="button" class="modal-close-icon" data-close="selectSheetModal" aria-label="닫기">×</button>
+      </div>
+      <div id="selectSheetBody" class="select-sheet-body"></div>
     </div>
   </div>
 
@@ -5403,7 +5894,7 @@
     const VEHICLE_LIST = VEHICLE_META.map((v) => v.plate);
     const VEHICLE_OWNER_MAP = new Map(VEHICLE_META.map((v) => [v.plate, v.owner]));
     const VEHICLE_OWNER_GROUPS = [
-      { key: 'management', label: '매니지먼트', cls: 'team-management', note: '매니지먼트 배정 · 타팀 배차 가능' },
+      { key: 'management', label: '매니지먼트', cls: 'team-management', note: '배정 · 차량번호 클릭 시 타팀 배차' },
       { key: 'creative', label: '크리에이티브 전용', cls: 'team-creative', note: '크리에이티브 팀 전용' },
       { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '별도 관리 · 일간 현황만 표기' },
     ];
@@ -5943,6 +6434,147 @@
         if (s.location) lines.push(`   장소 : ${s.location}`);
         lines.push(`   ${formatScheduleAssignmentSummary(s)}`);
       });
+      return lines.join('\n');
+    }
+
+    // [v24] 다우오피스 근태 일정 기반 대휴 발생 / 사용 / 잔여 정산
+    const COMP_LEAVE_REGEX = /대체\s*휴무|대체\s*휴가|대휴|보상\s*휴가|보상\s*휴무/;
+    const COMP_HALF_DAY_REGEX = /반차|오전|오후|0\.5|반일/;
+
+    function formatLeaveDays(val) {
+      const rounded = Math.round(Number(val || 0) * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function computeCompLeaveStats(staffName, workItems, attendanceItems) {
+      const weekendDates = new Set(
+        (workItems || [])
+          .filter((s) => !isCancelledSchedule(s) && !isAttendanceSchedule(s) && (s.managers || []).includes(staffName))
+          .map((s) => s.date)
+          .filter((ds) => {
+            if (!ds) return false;
+            const d = new Date(`${ds}T00:00:00+09:00`).getDay();
+            return d === 0 || d === 6;
+          })
+      );
+      const earned = weekendDates.size;
+
+      const usedByDate = new Map();
+      const usedItems = [];
+      const cleanName = String(staffName || '').trim();
+      if (cleanName) {
+        for (const s of (attendanceItems || [])) {
+          if (isCancelledSchedule(s) || !isAttendanceSchedule(s)) continue;
+          const title = String(s.title || '');
+          const nameMatched = title.includes(cleanName) || (s.managers || []).includes(cleanName);
+          if (!nameMatched || !COMP_LEAVE_REGEX.test(title)) continue;
+          const dayVal = COMP_HALF_DAY_REGEX.test(title) ? 0.5 : 1;
+          const prev = usedByDate.get(s.date) || 0;
+          usedByDate.set(s.date, Math.min(1, prev + dayVal));
+          usedItems.push({ date: s.date, title, days: dayVal });
+        }
+      }
+
+      let used = 0;
+      for (const v of usedByDate.values()) used += v;
+      used = Math.round(used * 10) / 10;
+      const remaining = Math.round((earned - used) * 10) / 10;
+      return { earned, used, remaining, usedItems };
+    }
+
+    function buildManagerSchedulesBriefingText(staffName, items, year, month, compStats = null) {
+      const valid = (items || []).filter((s) => !isCancelledSchedule(s));
+      const compSuffix = compStats && (compStats.earned > 0 || compStats.used > 0)
+        ? `\n대휴 정산 : 발생 ${formatLeaveDays(compStats.earned)}일 / 사용 ${formatLeaveDays(compStats.used)}일 / 잔여 ${formatLeaveDays(compStats.remaining)}일`
+        : '';
+      if (valid.length === 0) {
+        return `[${staffName}] ${year}년 ${month}월 배정된 스케줄이 없습니다.${compSuffix}`;
+      }
+      const lines = [`[${staffName}] ${year}년 ${month}월 배정 스케줄 (${valid.length}건)`];
+      if (compSuffix) lines.push(compSuffix.trim());
+      valid.forEach((s, idx) => {
+        const hasArtistTag = s.artist && s.artist !== '기타' && s.artist !== '미분류';
+        const artistPrefix = hasArtistTag ? `[${getArtistDisplayName(s.artist)}] ` : '';
+        const cleanTitle = stripArtistPrefixFromTitle(getDisplayTitle(s), s.artist);
+        const timeSegment = isAllDaySchedule(s) ? '' : ` ${timeLabel(s)}`;
+        lines.push('');
+        lines.push(`${idx + 1}. ${formatShortDateLabel(s.date)}${timeSegment} ${artistPrefix}${cleanTitle}`);
+        if (s.location) lines.push(`   장소 : ${s.location}`);
+        lines.push(`   ${formatScheduleAssignmentSummary(s)}`);
+      });
+      return lines.join('\n');
+    }
+
+    function buildManagersSummaryBriefingText(year, month) {
+      const ym = ymKey(year, month);
+      const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
+      const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
+      const staffEntries = getAssignableStaff();
+      const teamDefs = [
+        { key: 'management', label: '매니지먼트' },
+        { key: 'creative', label: '크리에이티브' },
+        { key: 'marketing', label: '마케팅' },
+        { key: 'anr', label: 'A&R' },
+        { key: 'none', label: '소속 없음' },
+      ];
+      const filterKey = state.managerTeamFilter || 'all';
+      const targetGroups = filterKey === 'all' ? teamDefs : teamDefs.filter((t) => t.key === filterKey);
+      const scopeLabel = filterKey === 'all' ? '전체 팀' : (teamDefs.find((t) => t.key === filterKey)?.label || filterKey);
+      const lines = [`[MPMG MUSIC] ${year}년 ${month}월 담당자 배정 현황 (${scopeLabel})`];
+
+      for (const grp of targetGroups) {
+        const members = staffEntries
+          .filter((st) => (st.team || 'none') === grp.key)
+          .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        if (members.length === 0) continue;
+        lines.push('');
+        lines.push(`■ ${grp.label}`);
+        for (const st of members) {
+          const mine = visible.filter((s) => (s.managers || []).includes(st.name));
+          const weekdayJobs = mine.filter((s) => {
+            const d = new Date(`${s.date}T00:00:00+09:00`).getDay();
+            return d !== 0 && d !== 6;
+          }).length;
+          const comp = computeCompLeaveStats(st.name, mine, attendanceMonth);
+          const compStr = (comp.earned > 0 || comp.used > 0)
+            ? ` · 대휴 발생 ${formatLeaveDays(comp.earned)}/사용 ${formatLeaveDays(comp.used)}/잔여 ${formatLeaveDays(comp.remaining)}`
+            : '';
+          lines.push(`- ${st.name} : 총 ${mine.length}건 (평일 ${weekdayJobs} · 주말 ${comp.earned}일${compStr})`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function buildArtistsSummaryBriefingText(year, month) {
+      const ym = ymKey(year, month);
+      const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+      const map = new Map();
+      for (const code of ARTIST_SUMMARY_ORDER) map.set(code, []);
+      for (const s of visible) {
+        if (!map.has(s.artist)) map.set(s.artist, []);
+        map.get(s.artist).push(s);
+      }
+      const orderedKeys = [
+        ...ARTIST_SUMMARY_ORDER,
+        ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+      ];
+      const lines = [`[MPMG MUSIC] ${year}년 ${month}월 아티스트별 활동 요약`];
+      let hasAny = false;
+      for (const artist of orderedKeys) {
+        const list = (map.get(artist) || []).filter((s) => !isCancelledSchedule(s));
+        if (list.length === 0) continue;
+        hasAny = true;
+        const name = getArtistDisplayName(artist);
+        if (INFO_ONLY_CATEGORIES.has(artist)) {
+          lines.push(`- ${name} : ${list.length}건 (참고)`);
+        } else {
+          const assignable = list.filter((s) => !isInfoOnly(s));
+          const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+          const unassigned = assignable.length - assigned;
+          lines.push(`- ${name} : 총 ${list.length}건 (배정 ${assigned} / 미배정 ${unassigned})`);
+        }
+      }
+      if (!hasAny) lines.push('등록된 스케줄이 없습니다.');
       return lines.join('\n');
     }
 
@@ -6637,6 +7269,7 @@
           '</optgroup>';
       }
       $('filterManager').innerHTML = mgrHtml;
+      syncMobileSelectTriggers($('filtersBox'));
     }
 
     function renderSchedulesTab() {
@@ -7272,14 +7905,19 @@
 
       const todayStr = getTodayKstStr();
       const upcoming = mine.find((s) => s.date >= todayStr);
-      const weekendDays = new Set(
-        mine
-          .map((s) => s.date)
-          .filter((ds) => {
-            const d = new Date(`${ds}T00:00:00+09:00`).getDay();
-            return d === 0 || d === 6;
-          })
-      ).size;
+      const attendanceMonth = state.schedules.filter(
+        (s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s)
+      );
+      const comp = computeCompLeaveStats(user.name, mine, attendanceMonth);
+      const compUsedTip = comp.usedItems.length > 0
+        ? comp.usedItems.map((it) => `${formatShortDateLabel(it.date)} ${it.title}`).join('\n')
+        : '';
+      const compValueText = comp.earned > 0 || comp.used > 0
+        ? (comp.remaining >= 0 ? `잔여 ${formatLeaveDays(comp.remaining)}일` : `사용 ${formatLeaveDays(comp.used)}일`)
+        : '대휴 내역 없음';
+      const compSubText = comp.earned > 0 || comp.used > 0
+        ? `발생 ${formatLeaveDays(comp.earned)}일 · 사용 ${formatLeaveDays(comp.used)}일${comp.remaining < 0 ? ' (이월 포함)' : ''}`
+        : '주말 근무 및 대휴 사용 없음';
 
       const nextDdayDiff = upcoming ? getDdayDiff(upcoming.date) : null;
       const nextDdayLabel =
@@ -7304,10 +7942,10 @@
             <span class="my-sum-value">${mine.length}건</span>
             <span class="my-sum-sub">평일 ${mine.filter((s) => { const d = new Date(`${s.date}T00:00:00+09:00`).getDay(); return d !== 0 && d !== 6; }).length}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
           </div>
-          <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
-            <span class="my-sum-label">주말 근무 · 보상</span>
-            <span class="my-sum-value">${weekendDays > 0 ? `주말 ${weekendDays}일` : '주말 근무 없음'}</span>
-            <span class="my-sum-sub">${weekendDays > 0 ? `대체휴무 ${weekendDays}일 발생` : '평일 일정만 배정됨'}</span>
+          <div class="my-summary-card ${comp.remaining > 0 ? 'is-comp' : ''}" ${compUsedTip ? `title="${esc(compUsedTip)}"` : ''}>
+            <span class="my-sum-label">${state.month}월 대휴 정산</span>
+            <span class="my-sum-value">${esc(compValueText)}</span>
+            <span class="my-sum-sub">${esc(compSubText)}</span>
           </div>
         `;
       }
@@ -7322,8 +7960,7 @@
       const ym = ymKey(state.year, state.month);
       syncAllMonthLabels();
       const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
-
-
+      const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
 
       const staffEntries = getAssignableStaff();
       const detailPanel = $('managerDetailPanel');
@@ -7336,6 +7973,10 @@
         const mine = visible
           .filter((s) => (s.managers || []).includes(targetName))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+        const detComp = computeCompLeaveStats(targetName, mine, attendanceMonth);
+        const detCompBadge = (detComp.earned > 0 || detComp.used > 0)
+          ? `<span class="cond-pill ${detComp.remaining > 0 ? 'is-weekend' : detComp.remaining === 0 ? 'is-ok' : 'is-comp-used'}">대휴 발생 ${formatLeaveDays(detComp.earned)} · 사용 ${formatLeaveDays(detComp.used)} · 잔여 ${formatLeaveDays(detComp.remaining)}</span>`
+          : '';
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
@@ -7345,9 +7986,11 @@
                 ${tTeamHtml}
                 <strong>${esc(targetName)} 님 배정 스케줄</strong>
                 <span class="badge badge-artist">${mine.length}건</span>
+                ${detCompBadge}
               </div>
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-manager-briefing="${esc(targetName)}" title="${esc(targetName)} 님 월간 배정 스케줄 복사" aria-label="배정 스케줄 복사">${COPY_ICON_SVG}</button>
                 <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
               </div>
             </div>
@@ -7405,28 +8048,27 @@
           const name = st.name;
           const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
           const mine = visible.filter((s) => (s.managers || []).includes(name));
-          const weekendDates = new Set(
-            mine
-              .map((s) => s.date)
-              .filter((ds) => {
-                const day = new Date(`${ds}T00:00:00+09:00`).getDay();
-                return day === 0 || day === 6;
-              })
-          );
-          const weekendCount = weekendDates.size;
+          const comp = computeCompLeaveStats(name, mine, attendanceMonth);
+          const weekendCount = comp.earned;
           const weekdayJobs = mine.filter((s) => {
             const day = new Date(`${s.date}T00:00:00+09:00`).getDay();
             return day !== 0 && day !== 6;
           }).length;
 
-          let condBadge = '';
-          if (weekendCount >= 3 || mine.length >= 15) {
-            condBadge = '<span class="cond-pill is-high">컨디션 주의</span>';
-          } else if (weekendCount > 0) {
-            condBadge = `<span class="cond-pill is-weekend">대체휴무 ${weekendCount}일</span>`;
-          } else if (mine.length > 0) {
-            condBadge = '<span class="cond-pill is-ok">여유</span>';
+          const compBadges = [];
+          if (comp.earned > 0 || comp.used > 0) {
+            const compCls = comp.remaining > 0 ? 'is-weekend' : comp.remaining === 0 ? 'is-ok' : 'is-comp-used';
+            const compTip = comp.usedItems.length > 0
+              ? ` title="${esc(comp.usedItems.map((it) => `${formatShortDateLabel(it.date)} ${it.title}`).join('\n'))}"`
+              : '';
+            compBadges.push(`<span class="cond-pill ${compCls}"${compTip}>대휴 발생 ${formatLeaveDays(comp.earned)} · 사용 ${formatLeaveDays(comp.used)} · 잔여 ${formatLeaveDays(comp.remaining)}</span>`);
           }
+          if (weekendCount >= 3 || mine.length >= 15) {
+            compBadges.push('<span class="cond-pill is-high">컨디션 주의</span>');
+          } else if (compBadges.length === 0 && mine.length > 0) {
+            compBadges.push('<span class="cond-pill is-ok">여유</span>');
+          }
+          const condBadge = compBadges.join('');
 
           const isSelected = state.selectedManagerDetail === name;
           return `
@@ -7597,6 +8239,7 @@
           const vehicleHtml = task.vehicle && hasInternalSelected
             ? `
               <select class="qa-vehicle-select ${curVehicle ? '' : 'is-empty'}"
+                data-sheet-title="차량 선택"
                 data-qa-vehicle="${esc(s.id)}"
                 data-qa-dept-key="${esc(activeDept.key)}"
                 data-qa-task-key="${esc(task.key)}"
@@ -7648,6 +8291,7 @@
       }).join('');
 
       $('quickAssignList').innerHTML = `<div class="qa-card-list" data-qa-active-dept="${esc(activeDept.key)}">${cardsHtml}</div>`;
+      syncMobileSelectTriggers($('quickAssignList'));
     }
 
     function renderArtistsTab() {
@@ -7684,7 +8328,7 @@
               </div>
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
-                <button type="button" class="btn btn-sm btn-copy-label" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사">${COPY_ICON_SVG}<span>목록 복사</span></button>
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
                 <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
               </div>
             </div>
@@ -7861,9 +8505,122 @@
               .join('');
     }
 
+    let lockedScrollY = 0;
+    let isBodyScrollLocked = false;
     function syncBodyScrollLock() {
       const hasOpenModal = document.querySelector('.modal-backdrop:not(.hidden)') !== null;
-      document.body.classList.toggle('modal-open', hasOpenModal);
+      if (hasOpenModal && !isBodyScrollLocked) {
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        isBodyScrollLocked = true;
+        document.body.classList.add('modal-open');
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+      } else if (!hasOpenModal && isBodyScrollLocked) {
+        isBodyScrollLocked = false;
+        document.body.classList.remove('modal-open');
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        window.scrollTo(0, lockedScrollY);
+      }
+    }
+
+    // [v24] 모바일 공용 선택 바텀시트 (네이티브 OS 선택 팝업 일괄 통일)
+    const MOBILE_SELECT_SELECTOR = '#filterArtist, #filterManager, #vlVehicle, #schArtist, #stfTeam, #stfRole, .qa-vehicle-select';
+    let activeSelectSheetTarget = null;
+
+    function syncMobileSelectTrigger(sel) {
+      if (!sel || sel.tagName !== 'SELECT') return;
+      sel.classList.add('mobile-select-native');
+      let trigger = sel._mobileTrigger;
+      if (!trigger || !trigger.isConnected || trigger.previousElementSibling !== sel) {
+        const nextEl = sel.nextElementSibling;
+        if (nextEl && nextEl.classList?.contains('mobile-select-trigger')) {
+          trigger = nextEl;
+        } else {
+          trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'mobile-select-trigger';
+          trigger.innerHTML = '<span class="ms-label"></span><span class="ms-caret">▾</span>';
+          sel.insertAdjacentElement('afterend', trigger);
+        }
+        sel._mobileTrigger = trigger;
+        trigger._targetSelect = sel;
+      }
+
+      const isQaVeh = sel.classList.contains('qa-vehicle-select');
+      trigger.classList.toggle('is-qa-veh', isQaVeh);
+      trigger.classList.toggle('is-form-sel', !isQaVeh);
+      trigger.classList.toggle('is-empty', isQaVeh && !sel.value);
+      trigger.classList.toggle('hidden', sel.classList.contains('hidden'));
+      trigger.disabled = Boolean(sel.disabled);
+
+      const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+      const labelText = selectedOpt ? selectedOpt.textContent.trim() : '선택';
+      const lblEl = trigger.querySelector('.ms-label');
+      if (lblEl) lblEl.textContent = labelText;
+    }
+
+    function syncMobileSelectTriggers(root = document) {
+      if (!root) return;
+      root.querySelectorAll(MOBILE_SELECT_SELECTOR).forEach((sel) => {
+        syncMobileSelectTrigger(sel);
+      });
+    }
+
+    function getSelectSheetTitle(sel) {
+      if (!sel) return '항목 선택';
+      if (sel.dataset.sheetTitle) return sel.dataset.sheetTitle;
+      if (sel.id) {
+        const lbl = document.querySelector(`label[for="${sel.id}"]`);
+        if (lbl && lbl.textContent.trim()) return lbl.textContent.trim();
+      }
+      if (sel.getAttribute('aria-label')) return sel.getAttribute('aria-label');
+      return '항목 선택';
+    }
+
+    function openSelectSheet(sel) {
+      if (!sel || sel.disabled) return;
+      activeSelectSheetTarget = sel;
+      $('selectSheetTitle').textContent = getSelectSheetTitle(sel);
+
+      const parts = [];
+      let optIndex = 0;
+      const appendOptionBtn = (opt) => {
+        const idx = optIndex++;
+        const isSelected = idx === sel.selectedIndex;
+        const isDisabled = Boolean(opt.disabled);
+        parts.push(
+          `<button type="button" class="select-sheet-opt ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}" data-sheet-opt-idx="${idx}" ${isDisabled ? 'disabled' : ''}><span>${esc(opt.textContent.trim())}</span>${isSelected ? '<span class="select-sheet-check">✓</span>' : ''}</button>`
+        );
+      };
+
+      for (const child of Array.from(sel.children)) {
+        if (child.tagName === 'OPTGROUP') {
+          parts.push(`<div class="select-sheet-group-label">${esc(child.label || '')}</div>`);
+          for (const opt of Array.from(child.children)) {
+            if (opt.tagName === 'OPTION') appendOptionBtn(opt);
+          }
+        } else if (child.tagName === 'OPTION') {
+          appendOptionBtn(child);
+        }
+      }
+
+      const bodyEl = $('selectSheetBody');
+      bodyEl.innerHTML = parts.join('') || '<div class="grouped-empty-state">선택 가능한 항목이 없습니다.</div>';
+      openModal('selectSheetModal');
+
+      requestAnimationFrame(() => {
+        const selectedBtn = bodyEl.querySelector('.select-sheet-opt.selected');
+        if (selectedBtn) {
+          selectedBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      });
     }
 
     function getVisibleTabOrder() {
@@ -8031,6 +8788,9 @@
       if (!fromPopstate && history.state?.modalId === id) {
         ignoringPopstateCount++;
         history.back();
+      }
+      if (id === 'selectSheetModal') {
+        activeSelectSheetTarget = null;
       }
       if (id === 'appDialogModal' && activeDialogResolver) {
         resolveAppDialog(activeDialogCancelVal);
@@ -8250,6 +9010,20 @@
       }
     }
 
+    function updateScheduleMapLinks(locText) {
+      const box = $('schMapLinks');
+      if (!box) return;
+      const q = String(locText || '').trim();
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+      const enc = encodeURIComponent(q);
+      $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
+      $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
+      box.classList.remove('hidden');
+    }
+
     function openScheduleModal(scheduleId = null, presetDate = '') {
       const user = getEffectiveUser();
       const item = scheduleId ? state.schedules.find((s) => s.id === scheduleId) : null;
@@ -8292,6 +9066,7 @@
       $('schAllDayToggle').checked = allDayVal;
       $('schTimeRow').classList.toggle('hidden', allDayVal);
       $('schLocation').value = item?.location || '';
+      updateScheduleMapLinks(item?.location || '');
       $('schMemo').value = item?.memo || '';
 
       // 메모 마지막 수정자 및 이력 표시 (전 직원 열람 가능)
@@ -8387,6 +9162,7 @@
       $('btnCopySingleSchedule').classList.toggle('hidden', isNew);
       $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
       $('btnDeleteSchedule').classList.toggle('hidden', isNew || !canDeleteScheduleItem(item, user));
+      syncMobileSelectTrigger($('schArtist'));
       if (item) markScheduleSeen(item);
       openModal('scheduleModal');
       document.querySelector('#scheduleModal .modal').scrollTop = 0;
@@ -8469,6 +9245,7 @@
       $('staffFormMsg').textContent = '';
       $('btnDeleteStaff').classList.toggle('hidden', !isEdit);
       $('btnSaveStaff').textContent = isEdit ? '변경 저장' : '직원 등록';
+      syncMobileSelectTriggers($('staffModal'));
       openModal('staffModal');
     }
 
@@ -8578,11 +9355,11 @@
             badgeHtml = `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
           }
 
-          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우에만 타팀 배차 버튼 표시
+          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우 차량번호 클릭으로 바로 타팀 배차
           const canBookThisCar = canLoan && ownerKey === 'management' && !hasAllDay;
-          const addLoanBtn = canBookThisCar
-            ? `<button type="button" class="btn-vb-loan-mini" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}">+ 배차</button>`
-            : '';
+          const plateHtml = canBookThisCar
+            ? `<button type="button" class="vb-car-plate is-bookable" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}" title="클릭하여 타팀 배차 기록">${esc(plate)}<span class="vb-plate-cue">+</span></button>`
+            : `<span class="vb-car-plate">${esc(plate)}</span>`;
 
           const itemsHtml = usages.length === 0
             ? ''
@@ -8625,10 +9402,9 @@
           return `
             <div class="vb-car-row ${rowStateCls}">
               <div class="vb-car-head">
-                <span class="vb-car-plate">${esc(plate)}</span>
+                ${plateHtml}
                 <div class="vb-car-head-right">
                   ${badgeHtml}
-                  ${addLoanBtn}
                 </div>
               </div>
               ${itemsHtml}
@@ -8756,6 +9532,7 @@
         selEl.value = '';
       }
 
+      syncMobileSelectTrigger($('vlVehicle'));
       updateVehicleLoanHint();
     }
 
@@ -9278,6 +10055,10 @@
       if (canModifyManagers) {
         renderModalManagerBox(infoOnly, item, canModifyManagers);
       }
+    });
+
+    $('schLocation').addEventListener('input', (e) => {
+      updateScheduleMapLinks(e.target.value);
     });
 
     $('schAllDayToggle').addEventListener('change', (e) => {
@@ -10390,6 +11171,78 @@
         return;
       }
 
+      const msTrigger = e.target.closest('.mobile-select-trigger');
+      if (msTrigger && msTrigger._targetSelect) {
+        e.preventDefault();
+        openSelectSheet(msTrigger._targetSelect);
+        return;
+      }
+
+      const sheetOpt = e.target.closest('[data-sheet-opt-idx]');
+      if (sheetOpt && activeSelectSheetTarget) {
+        const idx = Number(sheetOpt.dataset.sheetOptIdx);
+        const sel = activeSelectSheetTarget;
+        if (Number.isInteger(idx) && idx >= 0 && idx < sel.options.length && !sel.options[idx].disabled) {
+          const prevIdx = sel.selectedIndex;
+          sel.selectedIndex = idx;
+          syncMobileSelectTrigger(sel);
+          closeModal('selectSheetModal');
+          if (prevIdx !== idx) {
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+        return;
+      }
+
+      const copyMyBtn = e.target.closest('[data-copy-my-briefing]');
+      if (copyMyBtn) {
+        e.stopPropagation();
+        const user = getEffectiveUser();
+        if (!user) return;
+        const ym = ymKey(state.year, state.month);
+        const mine = getVisibleSchedules()
+          .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
+          .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+        const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
+        const comp = computeCompLeaveStats(user.name, mine, attendanceMonth);
+        copyTextToClipboard(buildManagerSchedulesBriefingText(user.name, mine, state.year, state.month, comp)).then((ok) => {
+          showToast(ok ? `${user.name} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
+        return;
+      }
+
+      const copyMgrDetailBtn = e.target.closest('[data-copy-manager-briefing]');
+      if (copyMgrDetailBtn) {
+        e.stopPropagation();
+        const targetName = copyMgrDetailBtn.dataset.copyManagerBriefing;
+        const ym = ymKey(state.year, state.month);
+        const mine = getVisibleSchedules()
+          .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && (s.managers || []).includes(targetName))
+          .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+        const attendanceMonth = state.schedules.filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isAttendanceSchedule(s));
+        const comp = computeCompLeaveStats(targetName, mine, attendanceMonth);
+        copyTextToClipboard(buildManagerSchedulesBriefingText(targetName, mine, state.year, state.month, comp)).then((ok) => {
+          showToast(ok ? `${targetName} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
+        return;
+      }
+
+      if (e.target.closest('[data-copy-managers-summary]')) {
+        e.stopPropagation();
+        copyTextToClipboard(buildManagersSummaryBriefingText(state.year, state.month)).then((ok) => {
+          showToast(ok ? `${state.month}월 담당자 배정 현황이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
+        return;
+      }
+
+      if (e.target.closest('[data-copy-artists-summary]')) {
+        e.stopPropagation();
+        copyTextToClipboard(buildArtistsSummaryBriefingText(state.year, state.month)).then((ok) => {
+          showToast(ok ? `${state.month}월 아티스트별 활동 요약이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
+        return;
+      }
+
       const copyArtistBtn = e.target.closest('[data-copy-artist-briefing]');
       if (copyArtistBtn) {
         e.stopPropagation();
@@ -10567,6 +11420,9 @@
     });
 
     document.addEventListener('change', async (e) => {
+      if (e.target?.matches?.(MOBILE_SELECT_SELECTOR)) {
+        syncMobileSelectTrigger(e.target);
+      }
       const resetVehicleUI = (vWrap) => {
         if (!vWrap) return;
         const vInp = vWrap.querySelector('[data-task-vehicle]');
@@ -10926,9 +11782,15 @@
         swipeIgnore = true;
         return;
       }
+      const touchX = e.touches[0].clientX;
+      const edgeGuard = 28;
+      if (touchX <= edgeGuard || touchX >= window.innerWidth - edgeGuard) {
+        swipeIgnore = true;
+        return;
+      }
       const t = e.target;
       swipeIgnore = Boolean(t.closest('.quick-chips, .impersonate-chips, .table-wrap, .vb-week-wrap, input, select, textarea, .modal-backdrop'));
-      swipeStartX = e.touches[0].clientX;
+      swipeStartX = touchX;
       swipeStartY = e.touches[0].clientY;
       swipeStartTime = Date.now();
     }, { passive: true });
@@ -11094,6 +11956,7 @@
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
         if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
+        syncMobileSelectTriggers(document);
         startRealtimeListeners(user);
       } else {
         stopRealtimeListeners();
