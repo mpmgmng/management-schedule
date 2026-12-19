@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="31">
+<html lang="ko" data-app-version="32">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -4980,12 +4980,28 @@
       .staff-row-action { grid-column: 2; grid-row: 1; }
       .staff-row-perms { grid-column: 1 / -1; }
       .mng-addr-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) 36px;
+        grid-template-rows: auto auto;
         gap: 6px;
       }
       .mng-addr-field { height: 38px; }
+      .mng-addr-field:first-of-type { grid-column: 1; grid-row: 1; }
+      .mng-addr-field:last-of-type { grid-column: 1; grid-row: 2; }
       .mng-addr-input { font-size: 16px; }
-      .mng-swap-btn { display: none; }
+      .mng-swap-btn {
+        display: inline-flex;
+        grid-column: 2;
+        grid-row: 1 / 3;
+        width: 36px;
+        height: 100%;
+        min-height: 44px;
+        border-radius: 10px;
+        font-size: 15px;
+      }
+      .mng-swap-btn .swap-glyph {
+        display: inline-block;
+        transform: rotate(90deg);
+      }
       .annual-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
@@ -5457,6 +5473,53 @@
       font-size: 11px;
       color: #64748b;
       font-weight: 600;
+    }
+
+    /* [v32] 매니지먼트 툴팁 고도화: 대기 상태 · 경로 메타 · 클릭 가능 시간표 */
+    .mng-head-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .mng-t-chip.is-drive.is-idle {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    .mng-route-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .mng-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+    }
+    .mng-meta-pill.is-depart {
+      background: var(--brand-mpmg-soft);
+      border-color: var(--brand-mpmg-border);
+      color: var(--brand-mpmg);
+    }
+    a.mng-tt-pill {
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.12s;
+    }
+    a.mng-tt-pill:active { transform: scale(0.96); }
+    @media (hover: hover) and (pointer: fine) {
+      a.mng-tt-pill:hover { filter: brightness(0.95); }
     }
   </style>
 </head>
@@ -6506,7 +6569,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '31';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '32';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -11807,18 +11870,131 @@ function doGet(e) {
       return 2 * R * Math.asin(Math.sqrt(x));
     }
 
-    function refreshMngTransitLinks() {
+    let currentMngRouteInfo = null;
+
+    function detectLongDistKeywords(originText, destText, titleText = '') {
+      const origin = String(originText || '').trim();
+      const dest = String(destText || '').trim();
+      const combined = `${origin} ${dest} ${titleText}`;
+      const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combined.includes(kw)) || '';
+      const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combined.includes(kw)) || '';
+      const airHubRail = ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천', '청주'].includes(matchedRail);
+      return {
+        matchedRail,
+        matchedFlight,
+        isLongDist: Boolean(matchedRail || matchedFlight),
+        needRail: Boolean(matchedRail),
+        needFlight: Boolean(matchedFlight) || airHubRail,
+      };
+    }
+
+    function buildKakaoTransitUrl(origin, dest, routeData = null) {
+      const oText = String(origin || MNG_OFFICE_ORIGIN).trim();
+      const dText = String(dest || '').trim();
+      if (!dText) return 'https://map.kakao.com/';
+      const oc = routeData?.originCoord;
+      const dc = routeData?.destCoord;
+      if (oc?.lat && oc?.lng && dc?.lat && dc?.lng) {
+        const oName = String(routeData.originName || oText).replace(/[\/,]/g, ' ').trim();
+        const dName = String(routeData.destName || dText).replace(/[\/,]/g, ' ').trim();
+        return `https://map.kakao.com/link/by/traffic/${encodeURIComponent(oName)},${oc.lat},${oc.lng}/${encodeURIComponent(dName)},${dc.lat},${dc.lng}`;
+      }
+      return `https://map.kakao.com/?sName=${encodeURIComponent(oText)}&eName=${encodeURIComponent(dText)}`;
+    }
+
+    function computeRecommendedDeparture(durationMin) {
+      const isAllDay = Boolean($('schAllDayToggle')?.checked);
+      const startVal = $('schStart')?.value || '';
+      if (isAllDay || !startVal || startVal === '00:00') return '';
+      const startMin = timeToMin(startVal);
+      if (startMin === null || !Number.isFinite(durationMin)) return '';
+      const bufferMin = 15;
+      let depMin = startMin - Math.round(durationMin) - bufferMin;
+      let prevDay = false;
+      if (depMin < 0) {
+        depMin += 1440;
+        prevDay = true;
+      }
+      const hh = pad2(Math.floor(depMin / 60) % 24);
+      const mm = pad2(depMin % 60);
+      return `${prevDay ? '전날 ' : ''}${hh}:${mm} 출발 권장`;
+    }
+
+    function renderMngRouteMeta(routeObj) {
+      const metaEl = $('mngRouteMeta');
+      const tipEl = $('mngTipBadge');
+      const copyBtn = $('btnMngCopyRoute');
+      currentMngRouteInfo = routeObj && !routeObj.isError && !routeObj.isIdle ? routeObj : null;
+
+      if (copyBtn) copyBtn.classList.toggle('hidden', !currentMngRouteInfo);
+
+      const baseTip = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 카카오 실시간 교통 기준 차량 소요시간을 계산합니다. 지방·제주 이동 시 당일 KTX·항공 시간표도 함께 조회됩니다.';
+      if (tipEl) {
+        if (currentMngRouteInfo) {
+          const lines = [];
+          if (currentMngRouteInfo.originName && currentMngRouteInfo.destName) {
+            lines.push(`경로: ${currentMngRouteInfo.originName} → ${currentMngRouteInfo.destName}`);
+          }
+          lines.push(`차량: ${currentMngRouteInfo.text}`);
+          if (currentMngRouteInfo.toll > 0) lines.push(`예상 통행료: ${currentMngRouteInfo.toll.toLocaleString('ko-KR')}원`);
+          if (currentMngRouteInfo.taxi > 0) lines.push(`예상 택시비: ${currentMngRouteInfo.taxi.toLocaleString('ko-KR')}원`);
+          lines.push(baseTip);
+          tipEl.dataset.mngTip = lines.join(' / ');
+        } else {
+          tipEl.dataset.mngTip = baseTip;
+        }
+      }
+
+      if (!metaEl) return;
+      if (!currentMngRouteInfo || !Number.isFinite(currentMngRouteInfo.durationMin)) {
+        metaEl.classList.add('hidden');
+        metaEl.innerHTML = '';
+        return;
+      }
+      const pills = [];
+      const depRec = computeRecommendedDeparture(currentMngRouteInfo.durationMin);
+      if (depRec) {
+        pills.push(`<span class="mng-meta-pill is-depart" title="일정 시작 15분 전 도착 기준">${esc(depRec)}</span>`);
+      }
+      if (currentMngRouteInfo.toll > 0) {
+        pills.push(`<span class="mng-meta-pill">통행료 ${currentMngRouteInfo.toll.toLocaleString('ko-KR')}원</span>`);
+      }
+      if (currentMngRouteInfo.taxi > 0) {
+        pills.push(`<span class="mng-meta-pill">택시 약 ${Math.round(currentMngRouteInfo.taxi / 1000) * 1000 ? (Math.round(currentMngRouteInfo.taxi / 1000) * 1000).toLocaleString('ko-KR') : currentMngRouteInfo.taxi.toLocaleString('ko-KR')}원</span>`);
+      }
+      if (pills.length > 0) {
+        metaEl.classList.remove('hidden');
+        metaEl.innerHTML = pills.join('');
+      } else {
+        metaEl.classList.add('hidden');
+        metaEl.innerHTML = '';
+      }
+    }
+
+    function refreshMngTransitLinks(routeData = null) {
       const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
       const dest = ($('mngDestInput')?.value || '').trim();
       const schDate = $('schDate')?.value || getTodayKstStr();
+      const schTitle = $('schTitle')?.value || '';
       const transitLink = $('mngTransitLink');
       const flightLink = $('mngFlightLink');
-      if (transitLink && dest) {
-        transitLink.href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=transit`;
+      const longDistBadge = $('mngLongDistBadge');
+
+      const ld = detectLongDistKeywords(origin, dest, schTitle);
+      if (longDistBadge) {
+        longDistBadge.classList.toggle('hidden', !ld.isLongDist);
       }
-      if (flightLink && dest) {
-        const matchedFlight = FLIGHT_KEYWORDS.find((kw) => dest.includes(kw)) || REGIONAL_RAIL_KEYWORDS.find((kw) => dest.includes(kw)) || dest;
-        flightLink.href = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${matchedFlight} ${schDate} 항공편`)}`;
+      if (transitLink) {
+        transitLink.href = buildKakaoTransitUrl(origin, dest, routeData);
+      }
+      if (flightLink) {
+        const flightDest = ld.matchedFlight || ld.matchedRail || dest || '제주';
+        const originCity = REGIONAL_RAIL_KEYWORDS.find((kw) => origin.includes(kw)) || FLIGHT_KEYWORDS.find((kw) => origin.includes(kw)) || '서울';
+        const destCity = dest.includes('서울') || dest.includes('마포') ? '서울' : flightDest;
+        const qFlight = originCity === destCity
+          ? `서울에서 ${flightDest} ${schDate} 항공편`
+          : `${originCity}에서 ${destCity} ${schDate} 항공편`;
+        flightLink.href = `https://www.google.com/travel/flights?q=${encodeURIComponent(qFlight)}`;
       }
     }
 
@@ -11830,14 +12006,17 @@ function doGet(e) {
       refreshMngTransitLinks();
 
       if (!origin || !dest) {
-        btn.className = 'mng-t-chip is-drive is-error';
-        btn.textContent = '출발·도착지 입력 필요';
+        btn.className = 'mng-t-chip is-drive is-idle';
+        btn.textContent = !dest ? '도착지 입력 시 실시간 계산' : '출발지 입력 시 실시간 계산';
+        btn.title = '출발지와 도착지를 입력하면 카카오 실시간 소요시간을 계산합니다.';
+        renderMngRouteMeta({ isIdle: true });
         return;
       }
 
       if (origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
         btn.className = 'mng-t-chip is-drive';
         btn.textContent = '차량 동일 위치 (0분)';
+        renderMngRouteMeta({ isIdle: true });
         return;
       }
 
@@ -11851,12 +12030,15 @@ function doGet(e) {
           btn.textContent = cached.text;
         }
         btn.title = cached.title || '클릭하여 소요시간 다시 계산';
+        refreshMngTransitLinks(cached);
+        renderMngRouteMeta(cached);
         return;
       }
 
       const mySeq = ++mngRouteReqSeq;
       btn.className = 'mng-t-chip is-drive is-loading';
       btn.textContent = '실시간 차량 시간 계산 중...';
+      renderMngRouteMeta({ isIdle: true });
 
       // 1순위: Cloudflare Worker -> 카카오 모빌리티 실시간 교통 소요시간
       if (MNG_TRANSIT_PROXY_URL) {
@@ -11876,6 +12058,14 @@ function doGet(e) {
               const resObj = {
                 isError: false,
                 isLive: true,
+                durationMin: pData.durationMin,
+                distanceKm: kmNum,
+                toll: pData.toll || 0,
+                taxi: pData.taxi || 0,
+                originName: pData.originName || origin,
+                destName: pData.destName || dest,
+                originCoord: pData.originCoord || null,
+                destCoord: pData.destCoord || null,
                 text: `실시간 ${durLabel} · ${kmLabel}`,
                 title: `카카오 실시간 교통 반영${tollStr}${routeNames ? `\n${routeNames}` : ''}\n클릭 시 다시 계산`,
               };
@@ -11883,6 +12073,8 @@ function doGet(e) {
               btn.className = 'mng-t-chip is-drive is-live';
               btn.innerHTML = `<span class="mng-live-dot" aria-hidden="true"></span><span>${esc(resObj.text)}</span>`;
               btn.title = resObj.title;
+              refreshMngTransitLinks(resObj);
+              renderMngRouteMeta(resObj);
               return;
             }
             if (pData && pData.code === 'SEA_ROUTE') {
@@ -11890,12 +12082,13 @@ function doGet(e) {
                 isError: false,
                 isLive: false,
                 text: '항공 이동 구간',
-                title: '육로 차량 이동 불가 구간입니다. 항공편 시간표 및 항공권 버튼을 이용해 주세요.',
+                title: '육로 차량 이동 불가 구간입니다. 아래 항공편 시간표 및 항공권 버튼을 이용해 주세요.',
               };
               mngRouteCache.set(routeKey, resObj);
               btn.className = 'mng-t-chip is-drive';
               btn.textContent = resObj.text;
               btn.title = resObj.title;
+              renderMngRouteMeta(resObj);
               return;
             }
           }
@@ -11919,6 +12112,7 @@ function doGet(e) {
         btn.className = 'mng-t-chip is-drive is-error';
         btn.textContent = resObj.text;
         btn.title = resObj.title;
+        renderMngRouteMeta(resObj);
         return;
       }
 
@@ -11927,12 +12121,13 @@ function doGet(e) {
         const resObj = {
           isError: false,
           text: '항공 이동 구간',
-          title: '육로 차량 이동 불가 구간입니다. 우측 항공권 버튼을 이용해 주세요.',
+          title: '육로 차량 이동 불가 구간입니다. 항공권 버튼을 이용해 주세요.',
         };
         mngRouteCache.set(routeKey, resObj);
         btn.className = 'mng-t-chip is-drive';
         btn.textContent = resObj.text;
         btn.title = resObj.title;
+        renderMngRouteMeta(resObj);
         return;
       }
 
@@ -11968,6 +12163,15 @@ function doGet(e) {
       const durLabel = formatDriveDuration(durMin);
       const resObj = {
         isError: false,
+        isLive: false,
+        durationMin: Math.round(durMin),
+        distanceKm: Number(distKm.toFixed(1)),
+        toll: 0,
+        taxi: 0,
+        originName: origin,
+        destName: dest,
+        originCoord: { lat: origCoord.lat, lng: origCoord.lon },
+        destCoord: { lat: destCoord.lat, lng: destCoord.lon },
         text: `차량 ${durLabel} · ${kmLabel}`,
         title: usedApprox
           ? '지역 중심 좌표 기준 추정치입니다. 상세 주소를 입력 후 클릭하면 재계산합니다.'
@@ -11977,26 +12181,30 @@ function doGet(e) {
       btn.className = 'mng-t-chip is-drive';
       btn.textContent = resObj.text;
       btn.title = resObj.title;
+      refreshMngTransitLinks(resObj);
+      renderMngRouteMeta(resObj);
     }
 
-    async function fetchMngTimetables(destText, dateStr, startTime, needRail, needFlight) {
+    async function fetchMngTimetables(originText, destText, dateStr, startTime, needRail, needFlight, force = false) {
       const box = $('mngTimetableBox');
       if (!box || !MNG_TRANSIT_PROXY_URL || (!needRail && !needFlight)) {
         if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
         return;
       }
-      const cacheKey = `${destText}|${dateStr}|${startTime || ''}|${needRail ? 1 : 0}|${needFlight ? 1 : 0}`;
+      const cacheKey = `${originText}|${destText}|${dateStr}|${startTime || ''}|${needRail ? 1 : 0}|${needFlight ? 1 : 0}`;
+      const flightUrl = $('mngFlightLink')?.href || 'https://www.google.com/travel/flights';
+
       const renderRows = (railRes, flightRes) => {
         const rows = [];
         if (needRail && railRes?.ok && Array.isArray(railRes.items) && railRes.items.length > 0) {
           const pills = railRes.items.slice(0, 4).map((it) =>
-            `<span class="mng-tt-pill is-rail" title="${esc(`${it.depStation}→${it.arrStation} ${it.trainType} ${it.trainNo || ''}${it.fare ? ` (${Number(it.fare).toLocaleString('ko-KR')}원)` : ''}`)}"><span class="tt-kind">${esc(it.trainType)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</span>`
+            `<a class="mng-tt-pill is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer" title="${esc(`${it.depStation}→${it.arrStation} ${it.trainType} ${it.trainNo || ''}${it.fare ? ` (${Number(it.fare).toLocaleString('ko-KR')}원)` : ''} · 클릭 시 예매 이동`)}"><span class="tt-kind">${esc(it.trainType)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</a>`
           ).join('');
           rows.push(`<div class="mng-tt-row"><span class="mng-tt-label">${esc(railRes.depStation || '서울')}→${esc(railRes.arrStation || '')}</span><div class="mng-tt-pills">${pills}</div></div>`);
         }
         if (needFlight && flightRes?.ok && Array.isArray(flightRes.items) && flightRes.items.length > 0) {
           const pills = flightRes.items.slice(0, 4).map((it) =>
-            `<span class="mng-tt-pill is-air" title="${esc(`${it.airline} ${it.flightNo || ''} (${it.depAirport}→${it.arrAirport})`)}"><span class="tt-kind">${esc(it.airline)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</span>`
+            `<a class="mng-tt-pill is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer" title="${esc(`${it.airline} ${it.flightNo || ''} (${it.depAirport}→${it.arrAirport}) · 클릭 시 항공권 조회`)}"><span class="tt-kind">${esc(it.airline)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</a>`
           ).join('');
           rows.push(`<div class="mng-tt-row"><span class="mng-tt-label">${esc(flightRes.depAirport || '김포')}→${esc(flightRes.arrAirport || '')}</span><div class="mng-tt-pills">${pills}</div></div>`);
         }
@@ -12004,12 +12212,18 @@ function doGet(e) {
           box.classList.remove('hidden');
           box.innerHTML = rows.join('');
         } else {
-          box.classList.add('hidden');
-          box.innerHTML = '';
+          const reasons = [];
+          if (needRail && railRes?.reason) reasons.push(`열차: ${railRes.reason}`);
+          if (needFlight && flightRes?.reason) reasons.push(`항공: ${flightRes.reason}`);
+          const noteMsg = reasons.length > 0
+            ? `시간표 조회 대기 (${reasons.join(' · ')})`
+            : '당일 KTX·항공 시간표는 위 예매/항공권 버튼에서 실시간 좌석과 함께 확인할 수 있습니다.';
+          box.classList.remove('hidden');
+          box.innerHTML = `<div class="mng-tt-note">${esc(noteMsg)}</div>`;
         }
       };
 
-      if (mngTimetableCache.has(cacheKey)) {
+      if (!force && mngTimetableCache.has(cacheKey)) {
         const c = mngTimetableCache.get(cacheKey);
         renderRows(c.rail, c.flight);
         return;
@@ -12020,14 +12234,15 @@ function doGet(e) {
       box.innerHTML = '<div class="mng-tt-note">당일 열차·항공 시간표 조회 중...</div>';
 
       const timeParam = startTime && startTime !== '00:00' ? `&time=${encodeURIComponent(startTime)}` : '';
+      const originParam = originText ? `&origin=${encodeURIComponent(originText)}` : '';
       const [railRes, flightRes] = await Promise.all([
         needRail
-          ? fetch(`${MNG_TRANSIT_PROXY_URL}/train?dest=${encodeURIComponent(destText)}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+          ? fetch(`${MNG_TRANSIT_PROXY_URL}/train?dest=${encodeURIComponent(destText)}${originParam}&date=${encodeURIComponent(dateStr)}${timeParam}`)
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null)
           : Promise.resolve(null),
         needFlight
-          ? fetch(`${MNG_TRANSIT_PROXY_URL}/flight?dest=${encodeURIComponent(destText)}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+          ? fetch(`${MNG_TRANSIT_PROXY_URL}/flight?dest=${encodeURIComponent(destText)}${originParam}&date=${encodeURIComponent(dateStr)}${timeParam}`)
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null)
           : Promise.resolve(null),
@@ -12037,23 +12252,44 @@ function doGet(e) {
       renderRows(railRes, flightRes);
     }
 
+    function refreshMngTimetablesFromInputs(force = false, scheduleCtx = null) {
+      const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
+      const dest = ($('mngDestInput')?.value || '').trim();
+      const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
+      const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
+      const schStart = scheduleCtx?.startTime ?? ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart')?.value || '00:00'));
+
+      if (!dest) {
+        const box = $('mngTimetableBox');
+        if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+        return;
+      }
+      const ld = detectLongDistKeywords(origin, dest, schTitle);
+      const longDistBadge = $('mngLongDistBadge');
+      if (longDistBadge) longDistBadge.classList.toggle('hidden', !ld.isLongDist);
+
+      if (ld.needRail || ld.needFlight) {
+        fetchMngTimetables(origin, `${dest} ${schTitle}`.trim(), schDate, schStart, ld.needRail, ld.needFlight, force);
+      } else {
+        const box = $('mngTimetableBox');
+        if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+      }
+    }
+
     function updateScheduleMapLinks(locText, scheduleCtx = null) {
       const box = $('schMapLinks');
       const transitBox = $('mngTransitPanel');
       if (!box) return;
       const q = String(locText || '').trim();
-      if (!q) {
+
+      if (q) {
+        const enc = encodeURIComponent(q);
+        $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
+        $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
+        box.classList.remove('hidden');
+      } else {
         box.classList.add('hidden');
-        if (transitBox) {
-          transitBox.classList.add('hidden');
-          transitBox.innerHTML = '';
-        }
-        return;
       }
-      const enc = encodeURIComponent(q);
-      $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
-      $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
-      box.classList.remove('hidden');
 
       if (!transitBox) return;
       const user = getEffectiveUser();
@@ -12065,54 +12301,49 @@ function doGet(e) {
 
       const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
       const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
-      const combinedText = `${q} ${schTitle}`;
-      const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
-      const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
-      const isLongDist = Boolean(matchedRail || matchedFlight);
+      const ld = detectLongDistKeywords(MNG_OFFICE_ORIGIN, q, schTitle);
 
-      const encOrigin = encodeURIComponent(MNG_OFFICE_ORIGIN);
-      const gmapTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=transit`;
-      const flightDest = matchedFlight || matchedRail || q;
+      const kakaoTransitUrl = buildKakaoTransitUrl(MNG_OFFICE_ORIGIN, q);
+      const flightDest = ld.matchedFlight || ld.matchedRail || q || '제주';
       const flightUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${flightDest} ${schDate} 항공편`)}`;
-      const schStart = scheduleCtx?.startTime ?? ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart')?.value || '00:00'));
-      const tipText = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 카카오 실시간 교통 기준 차량 소요시간을 계산합니다. 지방·제주 이동 시 당일 KTX·항공 시간표도 함께 표시됩니다.';
+      const tipText = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 카카오 실시간 교통 기준 차량 소요시간을 계산합니다. 지방·제주 이동 시 당일 KTX·항공 시간표도 함께 조회됩니다.';
 
       transitBox.classList.remove('hidden');
       transitBox.innerHTML = `
         <div class="mng-transit-head">
           <span class="mng-transit-title">
             <span>매니지먼트 이동 · 교통</span>
-            <span class="mng-tip-badge" data-mng-tip="${esc(tipText)}">tooltip</span>
-            ${isLongDist ? '<span class="mng-longdist-badge">원거리 이동</span>' : ''}
+            <span id="mngTipBadge" class="mng-tip-badge" data-mng-tip="${esc(tipText)}">tooltip</span>
+            <span id="mngLongDistBadge" class="mng-longdist-badge ${ld.isLongDist ? '' : 'hidden'}">원거리 이동</span>
           </span>
-          <button type="button" class="mng-reset-origin" id="btnMngResetAddr" title="출발지를 회사(서강로 78)로, 도착지를 스케줄 장소로 복원">기본 복원</button>
+          <div class="mng-head-actions">
+            <button type="button" class="mng-reset-origin hidden" id="btnMngCopyRoute" title="현재 출발·도착 실시간 이동 요약 복사">요약 복사</button>
+            <button type="button" class="mng-reset-origin" id="btnMngResetAddr" title="출발지를 회사(서강로 78)로, 도착지를 스케줄 장소로 복원">기본 복원</button>
+          </div>
         </div>
         <div class="mng-addr-row">
           <label class="mng-addr-field">
             <span class="mng-addr-tag">출발</span>
             <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(MNG_OFFICE_ORIGIN)}" placeholder="출발지 주소 입력" autocomplete="off" />
           </label>
-          <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" title="출발지 · 도착지 바꾸기" aria-label="출발지 도착지 바꾸기">⇄</button>
+          <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" title="출발지 · 도착지 바꾸기" aria-label="출발지 도착지 바꾸기"><span class="swap-glyph">⇄</span></button>
           <label class="mng-addr-field">
             <span class="mng-addr-tag is-dest">도착</span>
-            <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 주소 입력" autocomplete="off" />
+            <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 입력 (예: 부산 삼락공원, 목동SBS)" autocomplete="off" />
           </label>
         </div>
         <div class="mng-transit-actions">
-          <button type="button" id="btnMngDriveTime" class="mng-t-chip is-drive is-loading" title="클릭하여 차량 소요시간 계산">실시간 차량 시간 계산 중...</button>
-          <a id="mngTransitLink" class="mng-t-chip is-route" href="${gmapTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 소요시간</a>
+          <button type="button" id="btnMngDriveTime" class="mng-t-chip is-drive ${q ? 'is-loading' : 'is-idle'}" title="클릭하여 실시간 차량 소요시간 계산">${q ? '실시간 차량 시간 계산 중...' : '도착지 입력 시 실시간 계산'}</button>
+          <a id="mngTransitLink" class="mng-t-chip is-route" href="${kakaoTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 (카카오맵)</a>
           <a class="mng-t-chip is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer">KTX · SRT 예매</a>
           <a id="mngFlightLink" class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권(${esc(schDate.slice(5))})</a>
         </div>
+        <div id="mngRouteMeta" class="mng-route-meta hidden"></div>
         <div id="mngTimetableBox" class="mng-timetable-box hidden"></div>
       `;
 
       calculateMngDriveTime(false);
-      const needRail = Boolean(matchedRail);
-      const needFlight = Boolean(matchedFlight) || ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천'].includes(matchedRail);
-      if (needRail || needFlight) {
-        fetchMngTimetables(combinedText, schDate, schStart, needRail, needFlight);
-      }
+      refreshMngTimetablesFromInputs(false, scheduleCtx);
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
@@ -13167,7 +13398,10 @@ function doGet(e) {
       if (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput') {
         refreshMngTransitLinks();
         clearTimeout(mngAddrTimer);
-        mngAddrTimer = setTimeout(() => calculateMngDriveTime(false), 650);
+        mngAddrTimer = setTimeout(() => {
+          calculateMngDriveTime(false);
+          refreshMngTimetablesFromInputs(false);
+        }, 650);
       }
     });
     $('mngTransitPanel')?.addEventListener('keydown', (e) => {
@@ -13175,6 +13409,7 @@ function doGet(e) {
         e.preventDefault();
         clearTimeout(mngAddrTimer);
         calculateMngDriveTime(true);
+        refreshMngTimetablesFromInputs(true);
       }
     });
 
@@ -14475,6 +14710,23 @@ function doGet(e) {
 
       if (e.target.closest('#btnMngDriveTime')) {
         calculateMngDriveTime(true);
+        refreshMngTimetablesFromInputs(true);
+        return;
+      }
+
+      if (e.target.closest('#btnMngCopyRoute')) {
+        if (!currentMngRouteInfo) return;
+        const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
+        const dest = ($('mngDestInput')?.value || '').trim();
+        const depRec = computeRecommendedDeparture(currentMngRouteInfo.durationMin);
+        const lines = [
+          `[이동 안내] ${origin} → ${dest}`,
+          `차량 : ${currentMngRouteInfo.text}${currentMngRouteInfo.toll > 0 ? ` (통행료 ${currentMngRouteInfo.toll.toLocaleString('ko-KR')}원)` : ''}`,
+        ];
+        if (depRec) lines.push(`권장 : ${depRec}`);
+        copyTextToClipboard(lines.join('\n')).then((ok) => {
+          showToast(ok ? '이동 요약이 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+        });
         return;
       }
 
@@ -14486,6 +14738,7 @@ function doGet(e) {
           oEl.value = dEl.value;
           dEl.value = tmp;
           calculateMngDriveTime(false);
+          refreshMngTimetablesFromInputs(false);
         }
         return;
       }
@@ -14496,6 +14749,7 @@ function doGet(e) {
         if (oEl) oEl.value = MNG_OFFICE_ORIGIN;
         if (dEl) dEl.value = $('schLocation')?.value || '';
         calculateMngDriveTime(false);
+        refreshMngTimetablesFromInputs(false);
         return;
       }
 
