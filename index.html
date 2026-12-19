@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="28">
+<html lang="ko" data-app-version="29">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -34,16 +34,26 @@
       --sched-sticky-h: 96px;
       --thead-h: 40px;
 
-      /* 전 페이지 통일 팀별 컬러 토큰 */
-      --team-management-bg: #eff6ff;
-      --team-management-text: #1d4ed8;
-      --team-management-accent: #2563eb;
-      --team-management-border: #bfdbfe;
+      /* MPMG MUSIC 공식 로고 브랜드 컬러 */
+      --brand-mpmg: #29298c;
+      --brand-mpmg-soft: #ededf9;
+      --brand-mpmg-border: #c5c5eb;
 
-      --team-creative-bg: #f5f3ff;
-      --team-creative-text: #6d28d9;
-      --team-creative-accent: #7c3aed;
-      --team-creative-border: #ddd6fe;
+      /* 전 페이지 통일 팀별 컬러 토큰 (브랜드 #29298C와 중복되지 않도록 재분배) */
+      --team-mpmgmusic-bg: #ededf9;
+      --team-mpmgmusic-text: #29298c;
+      --team-mpmgmusic-accent: #29298c;
+      --team-mpmgmusic-border: #c5c5eb;
+
+      --team-management-bg: #f0f9ff;
+      --team-management-text: #0369a1;
+      --team-management-accent: #0284c7;
+      --team-management-border: #bae6fd;
+
+      --team-creative-bg: #fdf2f8;
+      --team-creative-text: #be185d;
+      --team-creative-accent: #db2777;
+      --team-creative-border: #fbcfe8;
 
       --team-marketing-bg: #ecfdf5;
       --team-marketing-text: #047857;
@@ -55,20 +65,15 @@
       --team-anr-accent: #d97706;
       --team-anr-border: #fde68a;
 
+      --team-mintpaper-bg: #f0fdfa;
+      --team-mintpaper-text: #0f766e;
+      --team-mintpaper-accent: #0d9488;
+      --team-mintpaper-border: #99f6e4;
+
       --team-thevault-bg: #f4f4f5;
       --team-thevault-text: #27272a;
       --team-thevault-accent: #3f3f46;
       --team-thevault-border: #d4d4d8;
-
-      --team-mpmgmusic-bg: #eef2ff;
-      --team-mpmgmusic-text: #3730a3;
-      --team-mpmgmusic-accent: #4f46e5;
-      --team-mpmgmusic-border: #c7d2fe;
-
-      --team-mintpaper-bg: #ecfeff;
-      --team-mintpaper-text: #0e7490;
-      --team-mintpaper-accent: #0891b2;
-      --team-mintpaper-border: #a5f3fc;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -123,15 +128,16 @@
       align-items: center;
       gap: 7px;
       margin-bottom: 10px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
-      background: #f1f5f9;
+      background: var(--brand-mpmg-soft);
+      border: 1px solid var(--brand-mpmg-border);
     }
     .auth-brand-eyebrow {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: 0.04em;
-      color: #0f172a;
+      color: var(--brand-mpmg);
     }
     .auth-card h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.02em; }
     .auth-card p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
@@ -240,6 +246,11 @@
     }
     @media (hover: hover) and (pointer: fine) {
       .brand:hover { opacity: 0.78; }
+    }
+    .brand-main {
+      color: var(--brand-mpmg);
+      font-weight: 900;
+      letter-spacing: -0.02em;
     }
     .brand-sub {
       font-size: 12.5px;
@@ -1347,8 +1358,8 @@
       align-items: center;
       gap: 7px;
       font-size: 14.5px;
-      font-weight: 800;
-      color: var(--text);
+      font-weight: 900;
+      color: var(--brand-mpmg);
       letter-spacing: -0.01em;
     }
     .dialog-message {
@@ -1497,22 +1508,22 @@
       gap: 8px;
     }
 
-    /* 빠른 배정 부서 칩 팀별 포인트 컬러 */
-    .chip.qa-dept-management.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    /* 빠른 배정 부서 칩 팀별 포인트 컬러 (토큰 통일) */
+    .chip.qa-dept-management.active { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
     @media (hover: hover) and (pointer: fine) {
-      .chip.qa-dept-management.active:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+      .chip.qa-dept-management.active:hover { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
     }
-    .chip.qa-dept-creative.active { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    .chip.qa-dept-creative.active { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
     @media (hover: hover) and (pointer: fine) {
-      .chip.qa-dept-creative.active:hover { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+      .chip.qa-dept-creative.active:hover { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
     }
-    .chip.qa-dept-marketing.active { background: #059669; border-color: #059669; color: #ffffff; }
+    .chip.qa-dept-marketing.active { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
     @media (hover: hover) and (pointer: fine) {
-      .chip.qa-dept-marketing.active:hover { background: #059669; border-color: #059669; color: #ffffff; }
+      .chip.qa-dept-marketing.active:hover { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
     }
-    .chip.qa-dept-anr.active { background: #d97706; border-color: #d97706; color: #ffffff; }
+    .chip.qa-dept-anr.active { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
     @media (hover: hover) and (pointer: fine) {
-      .chip.qa-dept-anr.active:hover { background: #d97706; border-color: #d97706; color: #ffffff; }
+      .chip.qa-dept-anr.active:hover { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
     }
 
     /* 타팀 별도 차량 배차 모달 & 배지 */
@@ -3891,10 +3902,10 @@
       color: var(--primary);
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
     }
-    .dept-tab-btn.dept-management.active { color: #1d4ed8; }
-    .dept-tab-btn.dept-creative.active { color: #6d28d9; }
-    .dept-tab-btn.dept-marketing.active { color: #047857; }
-    .dept-tab-btn.dept-anr.active { color: #b45309; }
+    .dept-tab-btn.dept-management.active { color: var(--team-management-text); }
+    .dept-tab-btn.dept-creative.active { color: var(--team-creative-text); }
+    .dept-tab-btn.dept-marketing.active { color: var(--team-marketing-text); }
+    .dept-tab-btn.dept-anr.active { color: var(--team-anr-text); }
     .dept-tab-btn .dept-dot {
       display: inline-block;
       width: 5px;
@@ -3904,10 +3915,10 @@
       margin-left: 3px;
       vertical-align: middle;
     }
-    .dept-tab-btn.dept-management .dept-dot { background: #2563eb; }
-    .dept-tab-btn.dept-creative .dept-dot { background: #7c3aed; }
-    .dept-tab-btn.dept-marketing .dept-dot { background: #059669; }
-    .dept-tab-btn.dept-anr .dept-dot { background: #d97706; }
+    .dept-tab-btn.dept-management .dept-dot { background: var(--team-management-accent); }
+    .dept-tab-btn.dept-creative .dept-dot { background: var(--team-creative-accent); }
+    .dept-tab-btn.dept-marketing .dept-dot { background: var(--team-marketing-accent); }
+    .dept-tab-btn.dept-anr .dept-dot { background: var(--team-anr-accent); }
     .dept-panel {
       width: 100%;
       display: flex;
@@ -5409,7 +5420,7 @@
     <header class="topbar">
       <div id="brandScrollTop" class="brand" title="클릭하면 맨 위로 이동">
         <span class="sync-dot" title="Firebase 실시간 연결됨"></span>
-        <span>MPMG MUSIC</span><span class="brand-sub">스케줄</span>
+        <span class="brand-main">MPMG MUSIC</span><span class="brand-sub">스케줄</span>
       </div>
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip" title="내 정보 및 비밀번호 변경"></button>
@@ -5649,7 +5660,7 @@
                   <button type="button" class="btn nav-today" data-annual-year-today>올해</button>
                 </div>
                 <button type="button" id="btnAnnualSyncNow" class="btn btn-sm hidden" title="연결된 구글 시트에서 최신 데이터 자동 동기화">시트 동기화</button>
-                <button type="button" id="btnOpenAnnualImport" class="btn btn-primary btn-sm">시트 가져오기</button>
+                <button type="button" id="btnOpenAnnualImport" class="btn btn-primary btn-sm hidden">시트 연동</button>
                 <button type="button" id="btnExportAnnualCsv" class="btn btn-sm" title="연간 요약 CSV 다운로드">CSV</button>
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-annual-summary title="연간 활동 요약 브리핑 복사" aria-label="연간 활동 요약 브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
@@ -6314,7 +6325,7 @@
         </div>
         <div class="field" style="margin-bottom:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-            <label style="margin:0;">설치용 Apps Script 코드 (주인님 시트 ID 자동 적용됨)</label>
+            <label style="margin:0;">설치용 Apps Script 코드 (연동 시트 ID 포함)</label>
             <button type="button" id="btnCopyAppsScript" class="btn btn-sm">코드 복사</button>
           </div>
           <pre id="aiAppsScriptCode" class="ai-code-box"></pre>
@@ -6417,7 +6428,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '28';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '29';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -6802,11 +6813,11 @@
     ];
     const ALLOWED_LOAN_TEAMS = ['크리에이티브', '마케팅', 'A&R', 'the vault', 'MPMG MUSIC'];
     const LOAN_TEAM_THEME = {
-      '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: '#7c3aed', bg: '#f5f3ff', text: '#6d28d9' },
+      '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: '#db2777', bg: '#fdf2f8', text: '#be185d' },
       '마케팅': { key: 'marketing', cls: 'team-marketing', badgeCls: 'badge-team-marketing', accent: '#059669', bg: '#ecfdf5', text: '#047857' },
       'A&R': { key: 'anr', cls: 'team-anr', badgeCls: 'badge-team-anr', accent: '#d97706', bg: '#fffbeb', text: '#b45309' },
       'the vault': { key: 'thevault', cls: 'team-thevault', badgeCls: 'badge-team-thevault', accent: '#3f3f46', bg: '#f4f4f5', text: '#27272a' },
-      'MPMG MUSIC': { key: 'mpmgmusic', cls: 'team-mpmgmusic', badgeCls: 'badge-team-mpmgmusic', accent: '#4f46e5', bg: '#eef2ff', text: '#3730a3' },
+      'MPMG MUSIC': { key: 'mpmgmusic', cls: 'team-mpmgmusic', badgeCls: 'badge-team-mpmgmusic', accent: '#29298c', bg: '#ededf9', text: '#29298c' },
     };
 
     function getLoanTeamTheme(teamName) {
@@ -9396,11 +9407,13 @@
 
     const APPS_SCRIPT_TEMPLATE = `// Google Sheets -> MPMG MUSIC 연간 활동 요약 자동 동기화 웹앱
 // [확장 프로그램 -> Apps Script]에 붙여넣고 [배포 -> 새 배포 -> 웹 앱(액세스: 모든 사용자)]으로 배포하세요.
-const EXPENSE_SHEET_ID = '1dTjfwkUkb1YnZtvx6-nEBpeHzB3hTu2WessAs5pQK70';
-const SUMMARY_SHEET_ID = '1h1xz8zsDXozum1sQMuwhiefiXg4k236TBzkD1bg4z8w';
+const EXPENSE_SHEET_ID = '1dTjfwkUkb1YnZtvx6-nEBpeHzB3hTu2WessAs5pQK70'; // 지출기록 시트 ID
+const SUMMARY_SHEET_ID = '1h1xz8zsDXozum1sQMuwhiefiXg4k236TBzkD1bg4z8w'; // 3개년 연간 정리 시트 ID
 
 function doGet(e) {
   const year = Number((e && e.parameter && e.parameter.year) || new Date().getFullYear());
+  const y4 = String(year);
+  const y2 = y4.slice(-2);
   const out = { year: year, expenseSheets: [] };
 
   try {
@@ -9408,8 +9421,14 @@ function doGet(e) {
     const sheets = expSs.getSheets();
     for (let i = 0; i < sheets.length; i++) {
       const sh = sheets[i];
-      const name = sh.getName();
-      if (name.indexOf(String(year)) !== -1 && name.indexOf('월') !== -1) {
+      const name = sh.getName().trim();
+      if (name.indexOf('월') === -1) continue;
+      const hasOtherYear = /(?:20\d{2}|\d{2}\s*년|\d{2}\.)/.test(name);
+      const matchesTargetYear =
+        name.indexOf(y4) !== -1 ||
+        name.indexOf(y2 + '년') !== -1 ||
+        name.indexOf(y2 + '.') !== -1;
+      if (matchesTargetYear || !hasOtherYear) {
         out.expenseSheets.push({ name: name, rows: sh.getDisplayValues() });
       }
     }
@@ -9530,7 +9549,7 @@ function doGet(e) {
       return Number.isFinite(num) ? num : 0;
     }
 
-    function parseKoreanSheetDate(raw, defaultYear) {
+    function parseKoreanSheetDate(raw, defaultYear, fallbackMonth = 0) {
       const s = String(raw || '').trim();
       if (!s) return { date: '', month: 0 };
       const mIso = s.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
@@ -9558,6 +9577,15 @@ function doGet(e) {
           return { date: `${defaultYear}-${pad2(mo)}-${pad2(d)}`, month: mo };
         }
       }
+      if (fallbackMonth >= 1 && fallbackMonth <= 12) {
+        const mDayOnly = s.match(/^(\d{1,2})\s*일?(?:\s|$|\()/);
+        if (mDayOnly) {
+          const d = Number(mDayOnly[1]);
+          if (d >= 1 && d <= 31) {
+            return { date: `${defaultYear}-${pad2(fallbackMonth)}-${pad2(d)}`, month: fallbackMonth };
+          }
+        }
+      }
       return { date: '', month: 0 };
     }
 
@@ -9570,8 +9598,10 @@ function doGet(e) {
       return 'other';
     }
 
-    function parseExpenseSheetRows(rows, defaultYear) {
+    function parseExpenseSheetRows(rows, defaultYear, sheetName = '') {
       if (!Array.isArray(rows) || rows.length === 0) return { records: [], months: [], rawRows: 0 };
+      const mSheetHint = String(sheetName || '').match(/(\d{1,2})\s*월/);
+      const fallbackMonth = mSheetHint ? Number(mSheetHint[1]) : 0;
       let headerIdx = -1;
       let colMap = {
         date: 0, artist: 1, rawType: 2, guarantee: 3, title: 5,
@@ -9617,7 +9647,7 @@ function doGet(e) {
         const rawDate = getCell(colMap.date);
         if (rawDate === '날짜' || rawDate.includes('합계') || rawDate.includes('총계')) continue;
 
-        const parsedDate = parseKoreanSheetDate(rawDate, defaultYear);
+        const parsedDate = parseKoreanSheetDate(rawDate, defaultYear, fallbackMonth);
         if (parsedDate.date) {
           cur.date = parsedDate.date;
           cur.month = parsedDate.month;
@@ -9974,9 +10004,21 @@ function doGet(e) {
       document.querySelectorAll('[data-annual-source]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.annualSource === state.annualSource);
       });
+      const isSuperAdmin = user.role === 'admin';
+      const hasSyncUrl = Boolean((state.annualConfig.syncUrl || '').trim());
       if ($('annualYearLabel')) $('annualYearLabel').textContent = `${y}년`;
       $('annualYearNav')?.classList.toggle('hidden', state.annualSource === 'multiyear');
-      $('btnAnnualSyncNow')?.classList.toggle('hidden', !state.annualConfig.syncUrl);
+      const syncBtn = $('btnAnnualSyncNow');
+      if (syncBtn) {
+        syncBtn.classList.toggle('hidden', !(isSuperAdmin && hasSyncUrl));
+        syncBtn.classList.toggle('btn-primary', isSuperAdmin && hasSyncUrl);
+      }
+      const impBtn = $('btnOpenAnnualImport');
+      if (impBtn) {
+        impBtn.classList.toggle('hidden', !isSuperAdmin);
+        impBtn.classList.toggle('btn-primary', !hasSyncUrl);
+        impBtn.textContent = hasSyncUrl ? '연동 설정' : '시트 연동';
+      }
 
       const controlsEl = $('annualControlsRow');
       const bodyEl = $('annualDashboardBody');
@@ -10007,10 +10049,11 @@ function doGet(e) {
           bodyEl.innerHTML = `
             <div class="annual-empty-card">
               <h4>${y}년 실적·매출 시트 데이터가 아직 연동되지 않았습니다</h4>
-              <p>지출기록 시트(개런티 유/무·헤메·세션·음향 지출)를 붙여넣거나 CSV로 올리면, 매출 발생 스케줄과 아티스트별 연간 지출·효율이 자동으로 정리되어 모든 팀장 이상에게 공유됩니다.</p>
+              <p>${isSuperAdmin
+                ? '지출기록 시트(개런티 유/무·헤메·세션·음향 지출)를 연동하면 매출 발생 스케줄과 아티스트별 연간 지출·효율이 자동으로 정리되어 팀장 이상에게 실시간 공유됩니다.'
+                : '총괄 관리자가 구글 시트를 연동하면 매출 발생 스케줄과 아티스트별 연간 활동 요약이 자동으로 표시됩니다.'}</p>
               <div class="annual-empty-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-open-annual-import="expense">지출기록 시트 붙여넣기</button>
-                <button type="button" class="btn btn-sm" data-open-annual-import="multiyear">3개년 통계 시트 불러오기</button>
+                ${isSuperAdmin ? `<button type="button" class="btn btn-primary btn-sm" data-open-annual-import="${hasSyncUrl ? 'autosync' : 'expense'}">${hasSyncUrl ? '자동 동기화 실행' : '지출기록 시트 연동'}</button><button type="button" class="btn btn-sm" data-open-annual-import="autosync">자동 동기화 설정</button>` : ''}
                 <button type="button" class="btn btn-sm" data-annual-source="schedule">배정표 참고 보기</button>
               </div>
             </div>
@@ -10344,10 +10387,11 @@ function doGet(e) {
           bodyEl.innerHTML = `
             <div class="annual-empty-card">
               <h4>3개년 전체 통계 시트가 아직 연동되지 않았습니다</h4>
-              <p><strong>MPMG MUSIC Artist 스케줄 정리</strong> 시트의 <strong>전체 통계</strong> 탭을 복사해 붙여넣으면 24년·25년·26년 3개년 아티스트별·활동구분별·월별 비교 대시보드가 즉시 생성됩니다.</p>
+              <p>${isSuperAdmin
+                ? '<strong>MPMG MUSIC Artist 스케줄 정리</strong> 시트의 <strong>전체 통계</strong> 탭을 연동하면 24년·25년·26년 3개년 아티스트별·활동구분별·월별 비교 대시보드가 즉시 생성됩니다.'
+                : '총괄 관리자가 3개년 전체 통계 시트를 연동하면 연도별·활동구분별 비교 대시보드가 자동으로 표시됩니다.'}</p>
               <div class="annual-empty-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-open-annual-import="multiyear">3개년 전체 통계 불러오기</button>
-                <button type="button" class="btn btn-sm" data-open-annual-import="autosync">Apps Script 자동 동기화 설정</button>
+                ${isSuperAdmin ? '<button type="button" class="btn btn-primary btn-sm" data-open-annual-import="multiyear">3개년 전체 통계 불러오기</button><button type="button" class="btn btn-sm" data-open-annual-import="autosync">자동 동기화 설정</button>' : '<button type="button" class="btn btn-sm" data-annual-source="schedule">배정표 참고 보기</button>'}
               </div>
             </div>
           `;
@@ -10691,6 +10735,11 @@ function doGet(e) {
     }
 
     function openAnnualImportModal(defaultTab = 'expense') {
+      const user = getEffectiveUser();
+      if (user?.role !== 'admin') {
+        showToast('시트 연동 설정은 총괄 관리자만 사용할 수 있습니다.', 'warn');
+        return;
+      }
       $('aiExpenseYear').value = String(state.annualYear);
       $('aiExpenseReplaceAll').checked = false;
       $('aiExpenseInput').value = '';
@@ -10822,6 +10871,11 @@ function doGet(e) {
     }
 
     async function runAnnualAutoSync() {
+      const user = getEffectiveUser();
+      if (user?.role !== 'admin') {
+        showToast('시트 동기화는 총괄 관리자만 실행할 수 있습니다.', 'warn');
+        return;
+      }
       const url = (state.annualConfig.syncUrl || '').trim();
       if (!url) {
         openAnnualImportModal('autosync');
@@ -10841,7 +10895,7 @@ function doGet(e) {
           const allNew = [];
           const allMonths = new Set();
           for (const sh of data.expenseSheets) {
-            const p = parseExpenseSheetRows(sh.rows || [], state.annualYear);
+            const p = parseExpenseSheetRows(sh.rows || [], state.annualYear, sh.name || '');
             allNew.push(...p.records);
             for (const m of p.months) allMonths.add(m);
           }
@@ -10850,6 +10904,7 @@ function doGet(e) {
             syncedCount += allNew.length;
           }
         }
+        let syncedMulti = false;
         if (Array.isArray(data.multiYearRows) && data.multiYearRows.length > 0) {
           const my = parseMultiYearStatsRows(data.multiYearRows);
           if (my) {
@@ -10860,9 +10915,19 @@ function doGet(e) {
               lastSyncedBy: real?.name || '',
               updatedAt: serverTimestamp(),
             }, { merge: true });
+            syncedMulti = true;
           }
         }
-        showToast(syncedCount > 0 ? `${state.annualYear}년 시트 동기화 완료 (${syncedCount}건)` : '시트 동기화가 완료되었습니다.');
+        if (data.expenseError || data.summaryError) {
+          showToast(`시트 접근 오류: ${data.expenseError || data.summaryError}`, 'warn');
+        } else if (syncedCount > 0 || syncedMulti) {
+          const msgParts = [];
+          if (syncedCount > 0) msgParts.push(`${state.annualYear}년 실적 ${syncedCount}건`);
+          if (syncedMulti) msgParts.push('3개년 통계');
+          showToast(`시트 동기화 완료 (${msgParts.join(' · ')})`);
+        } else {
+          showToast(`${state.annualYear}년 조건에 맞는 시트 탭을 찾지 못했습니다.`, 'warn');
+        }
       } catch (err) {
         showToast(`시트 동기화 실패: ${err?.message || 'URL 또는 배포 권한을 확인해 주세요.'}`, 'danger');
       } finally {
