@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="30">
+<html lang="ko" data-app-version="31">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -5380,6 +5380,84 @@
       .annual-rec-row { flex-direction: column; align-items: stretch; gap: 6px; }
       .annual-rec-right { justify-content: flex-end; }
     }
+
+    /* [v31] 카카오 실시간 교통 배지 & 열차·항공 시간표 미리보기 스트립 */
+    .mng-t-chip.is-drive.is-live {
+      background: linear-gradient(135deg, #29298c 0%, #0284c7 100%);
+      border-color: #29298c;
+      color: #ffffff;
+    }
+    .mng-live-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+      flex-shrink: 0;
+    }
+    .mng-timetable-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 7px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .mng-tt-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mng-tt-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #475569;
+      min-width: 58px;
+      flex-shrink: 0;
+    }
+    .mng-tt-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .mng-tt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .mng-tt-pill.is-rail {
+      border-color: #99f6e4;
+      background: #f0fdfa;
+      color: #0f766e;
+    }
+    .mng-tt-pill.is-air {
+      border-color: #fbcfe8;
+      background: #fdf2f8;
+      color: #be185d;
+    }
+    .mng-tt-pill .tt-kind {
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.85;
+    }
+    .mng-tt-note {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -6428,7 +6506,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '30';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '31';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -11570,6 +11648,9 @@ function doGet(e) {
 
     const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
     const KORAIL_UNIFIED_URL = 'https://www.korail.com/intro';
+    const MNG_TRANSIT_PROXY_URL = 'https://mpmg-transit.mpmgmng.workers.dev';
+    const mngTimetableCache = new Map();
+    let mngTimetableReqSeq = 0;
     const REGIONAL_RAIL_KEYWORDS = [
       '부산', '대구', '대전', '광주', '울산', '익산', '전주', '여수', '강릉', '춘천', '속초',
       '포항', '창원', '마산', '진주', '청주', '천안', '아산', '경주', '목포', '순천', '원주',
@@ -11763,16 +11844,65 @@ function doGet(e) {
       const routeKey = `${origin.toLowerCase()}__${dest.toLowerCase()}`;
       if (!forceRefresh && mngRouteCache.has(routeKey)) {
         const cached = mngRouteCache.get(routeKey);
-        btn.className = `mng-t-chip is-drive ${cached.isError ? 'is-error' : ''}`;
-        btn.textContent = cached.text;
+        btn.className = `mng-t-chip is-drive ${cached.isError ? 'is-error' : cached.isLive ? 'is-live' : ''}`;
+        if (cached.isLive) {
+          btn.innerHTML = `<span class="mng-live-dot" aria-hidden="true"></span><span>${esc(cached.text)}</span>`;
+        } else {
+          btn.textContent = cached.text;
+        }
         btn.title = cached.title || '클릭하여 소요시간 다시 계산';
         return;
       }
 
       const mySeq = ++mngRouteReqSeq;
       btn.className = 'mng-t-chip is-drive is-loading';
-      btn.textContent = '차량 시간 계산 중...';
+      btn.textContent = '실시간 차량 시간 계산 중...';
 
+      // 1순위: Cloudflare Worker -> 카카오 모빌리티 실시간 교통 소요시간
+      if (MNG_TRANSIT_PROXY_URL) {
+        try {
+          const pRes = await fetch(
+            `${MNG_TRANSIT_PROXY_URL}/drive?origin=${encodeURIComponent(origin)}&dest=${encodeURIComponent(dest)}`
+          );
+          if (mySeq !== mngRouteReqSeq) return;
+          if (pRes.ok) {
+            const pData = await pRes.json();
+            if (pData && pData.ok && Number.isFinite(pData.durationMin)) {
+              const durLabel = formatDriveDuration(pData.durationMin);
+              const kmNum = Number(pData.distanceKm || 0);
+              const kmLabel = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
+              const tollStr = pData.toll > 0 ? ` · 통행료 ${pData.toll.toLocaleString('ko-KR')}원` : '';
+              const routeNames = pData.originName && pData.destName ? `${pData.originName} → ${pData.destName}` : '';
+              const resObj = {
+                isError: false,
+                isLive: true,
+                text: `실시간 ${durLabel} · ${kmLabel}`,
+                title: `카카오 실시간 교통 반영${tollStr}${routeNames ? `\n${routeNames}` : ''}\n클릭 시 다시 계산`,
+              };
+              mngRouteCache.set(routeKey, resObj);
+              btn.className = 'mng-t-chip is-drive is-live';
+              btn.innerHTML = `<span class="mng-live-dot" aria-hidden="true"></span><span>${esc(resObj.text)}</span>`;
+              btn.title = resObj.title;
+              return;
+            }
+            if (pData && pData.code === 'SEA_ROUTE') {
+              const resObj = {
+                isError: false,
+                isLive: false,
+                text: '항공 이동 구간',
+                title: '육로 차량 이동 불가 구간입니다. 항공편 시간표 및 항공권 버튼을 이용해 주세요.',
+              };
+              mngRouteCache.set(routeKey, resObj);
+              btn.className = 'mng-t-chip is-drive';
+              btn.textContent = resObj.text;
+              btn.title = resObj.title;
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2순위 폴백: 내장 좌표 + OSRM 도로 경로
       const [origCoord, destCoord] = await Promise.all([
         geocodeKoreanPlace(origin),
         geocodeKoreanPlace(dest),
@@ -11849,6 +11979,64 @@ function doGet(e) {
       btn.title = resObj.title;
     }
 
+    async function fetchMngTimetables(destText, dateStr, startTime, needRail, needFlight) {
+      const box = $('mngTimetableBox');
+      if (!box || !MNG_TRANSIT_PROXY_URL || (!needRail && !needFlight)) {
+        if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+        return;
+      }
+      const cacheKey = `${destText}|${dateStr}|${startTime || ''}|${needRail ? 1 : 0}|${needFlight ? 1 : 0}`;
+      const renderRows = (railRes, flightRes) => {
+        const rows = [];
+        if (needRail && railRes?.ok && Array.isArray(railRes.items) && railRes.items.length > 0) {
+          const pills = railRes.items.slice(0, 4).map((it) =>
+            `<span class="mng-tt-pill is-rail" title="${esc(`${it.depStation}→${it.arrStation} ${it.trainType} ${it.trainNo || ''}${it.fare ? ` (${Number(it.fare).toLocaleString('ko-KR')}원)` : ''}`)}"><span class="tt-kind">${esc(it.trainType)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</span>`
+          ).join('');
+          rows.push(`<div class="mng-tt-row"><span class="mng-tt-label">${esc(railRes.depStation || '서울')}→${esc(railRes.arrStation || '')}</span><div class="mng-tt-pills">${pills}</div></div>`);
+        }
+        if (needFlight && flightRes?.ok && Array.isArray(flightRes.items) && flightRes.items.length > 0) {
+          const pills = flightRes.items.slice(0, 4).map((it) =>
+            `<span class="mng-tt-pill is-air" title="${esc(`${it.airline} ${it.flightNo || ''} (${it.depAirport}→${it.arrAirport})`)}"><span class="tt-kind">${esc(it.airline)}</span>${esc(it.depTime)}→${esc(it.arrTime)}</span>`
+          ).join('');
+          rows.push(`<div class="mng-tt-row"><span class="mng-tt-label">${esc(flightRes.depAirport || '김포')}→${esc(flightRes.arrAirport || '')}</span><div class="mng-tt-pills">${pills}</div></div>`);
+        }
+        if (rows.length > 0) {
+          box.classList.remove('hidden');
+          box.innerHTML = rows.join('');
+        } else {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+        }
+      };
+
+      if (mngTimetableCache.has(cacheKey)) {
+        const c = mngTimetableCache.get(cacheKey);
+        renderRows(c.rail, c.flight);
+        return;
+      }
+
+      const mySeq = ++mngTimetableReqSeq;
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="mng-tt-note">당일 열차·항공 시간표 조회 중...</div>';
+
+      const timeParam = startTime && startTime !== '00:00' ? `&time=${encodeURIComponent(startTime)}` : '';
+      const [railRes, flightRes] = await Promise.all([
+        needRail
+          ? fetch(`${MNG_TRANSIT_PROXY_URL}/train?dest=${encodeURIComponent(destText)}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        needFlight
+          ? fetch(`${MNG_TRANSIT_PROXY_URL}/flight?dest=${encodeURIComponent(destText)}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (mySeq !== mngTimetableReqSeq) return;
+      mngTimetableCache.set(cacheKey, { rail: railRes, flight: flightRes });
+      renderRows(railRes, flightRes);
+    }
+
     function updateScheduleMapLinks(locText, scheduleCtx = null) {
       const box = $('schMapLinks');
       const transitBox = $('mngTransitPanel');
@@ -11886,7 +12074,8 @@ function doGet(e) {
       const gmapTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=transit`;
       const flightDest = matchedFlight || matchedRail || q;
       const flightUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${flightDest} ${schDate} 항공편`)}`;
-      const tipText = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 도로 기준 예상 차량 소요시간을 바로 계산합니다. Enter 또는 차량 버튼을 눌러 재계산할 수 있습니다.';
+      const schStart = scheduleCtx?.startTime ?? ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart')?.value || '00:00'));
+      const tipText = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 카카오 실시간 교통 기준 차량 소요시간을 계산합니다. 지방·제주 이동 시 당일 KTX·항공 시간표도 함께 표시됩니다.';
 
       transitBox.classList.remove('hidden');
       transitBox.innerHTML = `
@@ -11910,14 +12099,20 @@ function doGet(e) {
           </label>
         </div>
         <div class="mng-transit-actions">
-          <button type="button" id="btnMngDriveTime" class="mng-t-chip is-drive is-loading" title="클릭하여 차량 소요시간 계산">차량 시간 계산 중...</button>
+          <button type="button" id="btnMngDriveTime" class="mng-t-chip is-drive is-loading" title="클릭하여 차량 소요시간 계산">실시간 차량 시간 계산 중...</button>
           <a id="mngTransitLink" class="mng-t-chip is-route" href="${gmapTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 소요시간</a>
           <a class="mng-t-chip is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer">KTX · SRT 예매</a>
           <a id="mngFlightLink" class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권(${esc(schDate.slice(5))})</a>
         </div>
+        <div id="mngTimetableBox" class="mng-timetable-box hidden"></div>
       `;
 
       calculateMngDriveTime(false);
+      const needRail = Boolean(matchedRail);
+      const needFlight = Boolean(matchedFlight) || ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천'].includes(matchedRail);
+      if (needRail || needFlight) {
+        fetchMngTimetables(combinedText, schDate, schStart, needRail, needFlight);
+      }
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
