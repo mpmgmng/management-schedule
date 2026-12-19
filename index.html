@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-app-version="26">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -314,35 +317,7 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .inline-detail-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .inline-detail-row {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-left: 4px solid var(--accent, var(--primary));
-      border-radius: 10px;
-      background: var(--row-bg, #ffffff);
-      text-align: left;
-      cursor: pointer;
-      transition: filter 0.12s;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .inline-detail-row:hover {
-      filter: brightness(0.98);
-    }
-    }
-    .inline-detail-row.is-cancelled .inline-detail-title {
-      text-decoration: line-through;
-      color: var(--danger);
-    }
+
     .inline-detail-left {
       display: flex;
       align-items: baseline;
@@ -389,12 +364,6 @@
       font-weight: 800;
       color: var(--muted);
       min-width: 44px;
-    }
-    .qa-actions-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
     }
     .month-badge {
       display: inline-flex;
@@ -1543,26 +1512,7 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    .btn-vb-loan-mini {
-      height: 24px;
-      min-height: 24px;
-      padding: 0 8px;
-      font-size: 11px;
-      font-weight: 700;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      cursor: pointer;
-      transition: background-color 0.13s, border-color 0.13s, color 0.13s;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .btn-vb-loan-mini:hover {
-      background: #f0fdfa;
-      border-color: #5eead4;
-      color: #0f766e;
-    }
-    }
+
 
     .cal-head-right-group {
       margin-left: auto;
@@ -3516,64 +3466,6 @@
       color: #1d4ed8;
     }
 
-    /* 미배정 빠른 배정 리스트 정렬 통일 */
-    .quick-assign-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .quick-assign-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      background: var(--row-bg, #ffffff);
-      border: 1px solid rgba(15, 23, 42, 0.07);
-      border-left: 4px solid var(--accent, var(--primary));
-      border-radius: 12px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-      transition: box-shadow 0.14s ease;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .quick-assign-item:hover {
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
-    }
-    }
-    .quick-assign-info {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-    .quick-assign-date {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--muted);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .quick-assign-title {
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--text);
-      word-break: keep-all;
-      overflow-wrap: break-word;
-    }
-    .quick-assign-select {
-      width: 132px;
-      min-height: 34px;
-      padding: 4px 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      border-radius: 8px;
-      border-color: #cbd5e1;
-      flex-shrink: 0;
-      background: #ffffff;
-      color: #334155;
-      cursor: pointer;
-    }
 
     /* 모달 / 바텀시트 */
     .modal-backdrop {
@@ -4313,22 +4205,6 @@
       }
       .qa-task-label { padding-top: 0; }
       .qa-card-head { padding: 10px 11px; }
-      .quick-assign-item {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-      }
-      .quick-assign-info {
-        flex-direction: column;
-        gap: 2px;
-      }
-      .qa-actions-right {
-        width: 100%;
-        justify-content: flex-end;
-      }
-      .quick-assign-select {
-        width: 136px;
-      }
     }
 
     /* [v24] 크로스 플랫폼 date/time 정렬 · 차량번호 클릭 배차 · 지도 길찾기 · 헤더 복사 · 모바일 선택 바텀시트 */
@@ -4650,6 +4526,337 @@
         animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
     }
+
+    /* [v26] 매니지먼트팀 전용 이동·교통 퀵 툴바 */
+    .mng-transit-box {
+      margin-top: 8px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid #dbeafe;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mng-transit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mng-transit-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #1e40af;
+      letter-spacing: -0.01em;
+    }
+    .mng-origin-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .mng-origin-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .mng-origin-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .mng-transit-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .mng-t-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.12s, border-color 0.12s, transform 0.1s;
+    }
+    .mng-t-chip:active { transform: scale(0.97); }
+    .mng-t-chip.is-route { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .mng-t-chip.is-rail { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
+    .mng-t-chip.is-air { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+    .mng-longdist-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      color: #b45309;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* [v26] 아티스트 연간 스케줄 대시보드 & 월간|연간 세그먼트 토글 */
+    .mode-seg-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: #f1f5f9;
+      flex-shrink: 0;
+    }
+    .mode-seg-btn {
+      min-height: 28px;
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+    }
+    .mode-seg-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .annual-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .annual-kpi-card {
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .annual-kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .annual-kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .annual-kpi-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .annual-matrix-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    .annual-matrix-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+    .annual-matrix-table th,
+    .annual-matrix-table td {
+      padding: 8px 4px;
+      text-align: center;
+      border-bottom: 1px solid #f1f5f9;
+      border-right: 1px solid #f8fafc;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .annual-matrix-table thead th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 800;
+      border-bottom: 1px solid var(--border);
+    }
+    .annual-matrix-table th:first-child,
+    .annual-matrix-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      width: 132px;
+      text-align: left;
+      padding: 8px 10px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      font-weight: 800;
+    }
+    .annual-matrix-table thead th:first-child {
+      background: #f8fafc;
+      z-index: 3;
+    }
+    .annual-matrix-table th:last-child,
+    .annual-matrix-table td:last-child {
+      width: 64px;
+      font-weight: 800;
+      background: #f8fafc;
+      border-left: 1px solid var(--border);
+      border-right: none;
+    }
+    .annual-matrix-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .annual-matrix-table tr.is-selected td:first-child {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+    .am-artist-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .am-artist-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .am-cell-btn {
+      width: 100%;
+      min-height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.1s, filter 0.12s;
+    }
+    .am-cell-btn.has-val {
+      color: #0f172a;
+      background: var(--cell-bg, #eff6ff);
+    }
+    .am-cell-btn:active { transform: scale(0.95); }
+    .annual-bar-chart {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px;
+      align-items: end;
+      padding: 12px 10px 8px;
+      margin-bottom: 12px;
+      border-radius: 11px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
+    .annual-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
+      padding: 4px 2px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+    .annual-bar-col.active {
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1.5px var(--primary);
+    }
+    .annual-bar-num {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+      min-height: 14px;
+    }
+    .annual-bar-track {
+      width: 100%;
+      max-width: 24px;
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      border-radius: 5px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .annual-bar-fill {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: var(--bar-accent, var(--primary));
+      transition: height 0.2s ease;
+    }
+    .annual-bar-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .mng-t-chip:hover { filter: brightness(0.96); }
+      .am-cell-btn.has-val:hover { filter: brightness(0.95); }
+      .annual-bar-col:hover { background: #f1f5f9; }
+    }
+
+    @media (max-width: 960px) {
+      .annual-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .annual-bar-chart {
+        gap: 3px;
+        padding: 10px 6px 6px;
+      }
+      .annual-bar-lbl { font-size: 9.5px; }
+    }
   </style>
 </head>
 <body>
@@ -4885,24 +5092,38 @@
         </div>
       </section>
 
-      <!-- 탭 4: 요약 (아티스트별 요약 + 상단 인라인 스케줄) -->
+      <!-- 탭 4: 요약 (아티스트별 월간/연간 요약 + 상단 인라인 스케줄) -->
       <section id="tab-artists" class="hidden">
         <div id="artistDetailPanel" class="panel hidden"></div>
         <div class="panel">
           <div class="tab-sticky-head">
             <div class="panel-head-inline">
-              <strong>아티스트·구분별 활동 요약</strong>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <strong>아티스트·구분별 활동 요약</strong>
+                <div class="mode-seg-toggle" role="tablist" aria-label="요약 기간 전환">
+                  <button type="button" class="mode-seg-btn active" data-artist-mode="month">월간</button>
+                  <button type="button" class="mode-seg-btn" data-artist-mode="year">연간</button>
+                </div>
+              </div>
               <div class="panel-head-actions">
-                <div class="month-nav">
+                <div id="artistMonthNav" class="month-nav">
                   <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
                   <div class="month-label" data-month-label></div>
                   <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
                   <button type="button" class="btn nav-today" data-month-today>이번 달</button>
                 </div>
+                <div id="artistYearNav" class="month-nav hidden">
+                  <button type="button" class="btn nav-arrow" data-year-shift="-1" aria-label="이전 연도">‹</button>
+                  <div class="month-label" id="artistYearLabel" style="min-width:74px;"></div>
+                  <button type="button" class="btn nav-arrow" data-year-shift="1" aria-label="다음 연도">›</button>
+                  <button type="button" class="btn nav-today" data-year-today>올해</button>
+                </div>
+                <button type="button" id="btnExportAnnualArtistCsv" class="btn btn-sm hidden" title="연간 아티스트 활동 요약 CSV 다운로드">연간 CSV</button>
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artists-summary title="아티스트별 활동 요약 브리핑 복사" aria-label="아티스트별 활동 요약 브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
             </div>
           </div>
+          <div id="artistAnnualSummary" class="hidden"></div>
           <div id="artistStatsGrid" class="stat-card-grid"></div>
         </div>
       </section>
@@ -5158,6 +5379,7 @@
                   <a id="schKakaoMapLink" class="loc-map-chip is-kakao" href="#" target="_blank" rel="noopener noreferrer" title="카카오맵에서 길찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>카카오맵</span></a>
                 </div>
               </div>
+              <div id="mngTransitPanel" class="mng-transit-box hidden"></div>
             </div>
             <div class="field" id="schVisibilityField">
               <label>공개 범위</label>
@@ -5508,6 +5730,8 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
     import {
       getAuth,
+      setPersistence,
+      browserSessionPersistence,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       signOut,
@@ -5552,6 +5776,43 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    const APP_VERSION = document.documentElement.dataset.appVersion || '26';
+    const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
+    let isLoggingInNow = false;
+    let lastUpdateCheckAt = 0;
+
+    async function checkForAppUpdate(force = false) {
+      if (!/^https?:$/i.test(window.location.protocol)) return false;
+      const now = Date.now();
+      if (!force && now - lastUpdateCheckAt < 60000) return false;
+      lastUpdateCheckAt = now;
+      try {
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const res = await fetch(`${baseUrl}?_vchk=${now}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const text = await res.text();
+        const m = text.match(/data-app-version="([^"]+)"/);
+        const remoteVer = m ? m[1] : '';
+        if (remoteVer && remoteVer !== APP_VERSION) {
+          const isLoggedIn = !$('appScreen')?.classList.contains('hidden');
+          if (isLoggedIn && typeof showToast === 'function') {
+            showToast('새 버전이 업데이트되어 새로고침합니다...');
+            setTimeout(() => window.location.reload(), 900);
+          } else {
+            window.location.reload();
+          }
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function canUseManagementTools(user) {
+      if (!user) return false;
+      return user.team === 'management' || user.role === 'admin';
+    }
+
 
     let secondaryAuthInstance = null;
     function getSecondaryAuth() {
@@ -5779,6 +6040,7 @@
       impersonateEmail: '',
       staffList: [],
       schedules: [],
+      schedulesByDate: new Map(),
       logs: [],
       baseUnsubs: [],
       scheduleUnsub: null,
@@ -5791,6 +6053,9 @@
       listBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       weekBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       selectedArtistSummary: '',
+      artistSummaryMode: 'month',
+      artistAnnualMonthFilter: 0,
+      mngTransitOriginMode: 'auto',
       selectedManagerDetail: '',
       quickAssignDept: '',
       quickAssignFilter: 'pending',
@@ -5966,11 +6231,21 @@
       return `${y}-${pad2(m)}`;
     }
 
+    const kstDowCache = new Map();
+    const KST_DOW_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+    function getKstDow(dateStr) {
+      if (!dateStr) return -1;
+      if (kstDowCache.has(dateStr)) return kstDowCache.get(dateStr);
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      const dow = isNaN(d.getTime()) ? -1 : d.getDay();
+      kstDowCache.set(dateStr, dow);
+      return dow;
+    }
+
     function dateBadgeHtml(dateStr, small = false) {
       if (!dateStr) return '';
-      const d = new Date(`${dateStr}T00:00:00+09:00`);
-      const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
-      const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
+      const dowIdx = getKstDow(dateStr);
+      const dowNames = KST_DOW_NAMES;
       const dow = dowIdx >= 0 ? `(${dowNames[dowIdx]})` : '';
       const [, mm, dd] = dateStr.split('-');
       const isToday = dateStr === getTodayKstStr();
@@ -6152,8 +6427,9 @@
     function getVehicleUsageMapForDate(dateStr, excludeScheduleId = '') {
       const map = new Map();
       if (!dateStr) return map;
-      for (const s of state.schedules) {
-        if (s.date !== dateStr || isCancelledSchedule(s)) continue;
+      const dayList = state.schedulesByDate.get(dateStr) || [];
+      for (const s of dayList) {
+        if (isCancelledSchedule(s)) continue;
         if (excludeScheduleId && s.id === excludeScheduleId) continue;
         if (!s.assignments) continue;
         for (const dept of DEPT_TASKS) {
@@ -6219,8 +6495,9 @@
     function getMemberBusyMapForDate(dateStr, excludeScheduleId = '') {
       const map = new Map();
       if (!dateStr) return map;
-      for (const s of state.schedules) {
-        if (s.date !== dateStr || isCancelledSchedule(s)) continue;
+      const dayList = state.schedulesByDate.get(dateStr) || [];
+      for (const s of dayList) {
+        if (isCancelledSchedule(s)) continue;
         if (excludeScheduleId && s.id === excludeScheduleId) continue;
         const busyMgrs = getConflictManagers(s);
         for (const m of busyMgrs) {
@@ -6563,7 +6840,7 @@
       const email = user.email.toLowerCase();
       const todayStr = getTodayKstStr();
       const mySchedules = getVisibleSchedules().filter(
-        (s) => !isCancelledSchedule(s) && s.date >= todayStr && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user))
+        (s) => !isCancelledSchedule(s) && s.date >= todayStr && isMySchedule(s, user)
       );
 
       let store = readSeenStore(email);
@@ -6605,7 +6882,7 @@
       if (!state.myChangesMap.has(scheduleItem.id)) return;
       const email = user.email.toLowerCase();
       const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
-      const isMine = (scheduleItem.managers || []).includes(user.name) || isMyPrivateSchedule(scheduleItem, user);
+      const isMine = isMySchedule(scheduleItem, user);
       store.items[scheduleItem.id] = buildSeenSnapshotForItem(scheduleItem, isMine);
       store.updatedAt = Date.now();
       writeSeenStore(email, store);
@@ -6621,7 +6898,7 @@
       const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
       for (const s of getVisibleSchedules()) {
         if (isCancelledSchedule(s)) continue;
-        const isMine = (s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user);
+        const isMine = isMySchedule(s, user);
         if (isMine) {
           store.items[s.id] = buildSeenSnapshotForItem(s, true);
         }
@@ -6862,11 +7139,25 @@
       return map;
     }
 
-    function isMyPrivateSchedule(s, user) {
-      if (!s || !user || s.visibility !== 'private') return false;
+    function isCreatedByUser(s, user) {
+      if (!s || !user) return false;
       const uEmail = (user.email || '').toLowerCase();
       if (s.createdByEmail && uEmail && s.createdByEmail.toLowerCase() === uEmail) return true;
       if (!s.createdByEmail && s.createdByName && s.createdByName === user.name) return true;
+      return false;
+    }
+
+    function isMyPrivateSchedule(s, user) {
+      if (!s || !user || s.visibility !== 'private') return false;
+      return isCreatedByUser(s, user);
+    }
+
+    function isMySchedule(s, user) {
+      if (!s || !user) return false;
+      if ((s.managers || []).includes(user.name)) return true;
+      if (isMyPrivateSchedule(s, user)) return true;
+      // 본인이 직접 추가하고 별도 담당자 배정이 없는 개인 일정도 내 일정에 포함
+      if (s.source === 'manual' && isCreatedByUser(s, user) && (s.managers || []).length === 0) return true;
       return false;
     }
 
@@ -6875,6 +7166,7 @@
       if (s.visibility !== 'private') return true;
       if (isMyPrivateSchedule(s, user)) return true;
       if ((s.managers || []).includes(user.name)) return true;
+      if (s.createdByRole === 'admin') return false;
       const isDeptHead =
         (user.role === 'lead' || user.role === 'manager') &&
         user.team &&
@@ -6882,8 +7174,8 @@
         s.createdByTeam &&
         user.team === s.createdByTeam;
       if (isDeptHead) return true;
-      // 소속 팀이 없는 직원의 비공개 일정은 관리자가 부서장 역할로 열람
-      if ((!s.createdByTeam || s.createdByTeam === 'none') && isAdminRole(user.role)) return true;
+      // 소속 팀이 없는 직원(부관리자 포함)의 비공개 일정은 총괄 관리자만 열람
+      if ((!s.createdByTeam || s.createdByTeam === 'none') && user.role === 'admin') return true;
       return false;
     }
 
@@ -6893,7 +7185,7 @@
       const base = state.schedules.filter((s) => canUserSeeSchedule(s, user));
       const scope = user.viewScope || (user.role === 'viewer' ? 'own' : 'all');
       if (scope === 'own') {
-        return base.filter((s) => (s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user));
+        return base.filter((s) => isMySchedule(s, user));
       }
       return base;
     }
@@ -6953,6 +7245,7 @@
             createdByEmail: data.createdByEmail || '',
             createdByName: data.createdByName || '',
             createdByTeam: data.createdByTeam || 'none',
+            createdByRole: data.createdByRole || '',
             createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : 0,
             updatedAtMs: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : 0,
             memoUpdatedBy: data.memoUpdatedBy || '',
@@ -6961,6 +7254,17 @@
             memoHistory: Array.isArray(data.memoHistory) ? data.memoHistory : [],
           };
         });
+        const byDate = new Map();
+        for (const item of state.schedules) {
+          if (!item.date) continue;
+          let arr = byDate.get(item.date);
+          if (!arr) {
+            arr = [];
+            byDate.set(item.date, arr);
+          }
+          arr.push(item);
+        }
+        state.schedulesByDate = byDate;
         recomputeMyChanges();
         renderAppShell();
         renderActiveTab();
@@ -7309,7 +7613,7 @@
         .filter((s) => {
           if (!passesCategoryToggles(s)) return false;
           if (state.filters.myOnly && curUserForFilter?.name) {
-            const isMine = (s.managers || []).includes(curUserForFilter.name) || isMyPrivateSchedule(s, curUserForFilter);
+            const isMine = isMySchedule(s, curUserForFilter);
             if (!isMine) return false;
           }
           if (state.filters.unassignedOnly) {
@@ -7370,19 +7674,20 @@
           const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
           const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
           const conflictCount = pulseConflicts.size;
-          const myFilterFn = (s) => (s.managers || []).includes(curUser.name) || isMyPrivateSchedule(s, curUser);
+          const myFilterFn = (s) => isMySchedule(s, curUser);
           const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
           const myPastCount = isList && curUser?.name
             ? activePeriodItems.filter((s) => s.date < state.listBaseDate && myFilterFn(s)).length
             : 0;
-          const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 내 배정 ${myPastCount}건 포함"` : '';
+          const myPulseLabel = curUser?.role === 'subadmin' ? '내 일정' : '내 배정';
+          const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 ${myPulseLabel} ${myPastCount}건 포함"` : '';
 
           pulseEl.classList.remove('hidden');
           pulseEl.innerHTML = `
             <button type="button" class="pulse-item" data-pulse-action="today">오늘 일정 <span class="pulse-num">${todayCount}건</span></button>
             <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned">미배정 <span class="pulse-num">${unassignedCount}건</span></button>
             <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict">충돌 <span class="pulse-num">${conflictCount}건</span></button>
-            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}>내 배정 <span class="pulse-num">${myUpcomingCount}건</span></button>`}
+            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}>${myPulseLabel} <span class="pulse-num">${myUpcomingCount}건</span></button>`}
           `;
         } else {
           pulseEl.classList.add('hidden');
@@ -7891,7 +8196,7 @@
       $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
 
       const mine = getVisibleSchedules()
-        .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
+        .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isMySchedule(s, user))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
       const todayStr = getTodayKstStr();
@@ -8277,97 +8582,364 @@
       syncMobileSelectTriggers($('quickAssignList'));
     }
 
-    function renderArtistsTab() {
-      const ym = ymKey(state.year, state.month);
-      const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+    function buildAnnualArtistsSummaryBriefingText(year) {
+      const yPrefix = `${year}-`;
+      const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(yPrefix));
       const map = new Map();
-
-      syncAllMonthLabels();
-
-      for (const code of ARTIST_SUMMARY_ORDER) {
-        map.set(code, []);
-      }
-
+      for (const code of ARTIST_SUMMARY_ORDER) map.set(code, Array(12).fill(0));
       for (const s of visible) {
-        if (!map.has(s.artist)) map.set(s.artist, []);
-        map.get(s.artist).push(s);
+        const mIdx = Number(s.date.slice(5, 7)) - 1;
+        if (mIdx < 0 || mIdx > 11) continue;
+        if (!map.has(s.artist)) map.set(s.artist, Array(12).fill(0));
+        map.get(s.artist)[mIdx]++;
       }
+      const orderedKeys = [
+        ...ARTIST_SUMMARY_ORDER,
+        ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+      ];
+      const lines = [`[MPMG MUSIC] ${year}년 아티스트 연간 활동 요약`];
+      for (const artist of orderedKeys) {
+        const counts = map.get(artist) || Array(12).fill(0);
+        const total = counts.reduce((a, b) => a + b, 0);
+        if (total === 0) continue;
+        const activeMonths = counts
+          .map((c, idx) => (c > 0 ? `${idx + 1}월(${c})` : ''))
+          .filter(Boolean)
+          .join(' · ');
+        lines.push(`- ${getArtistDisplayName(artist)} : 연 ${total}건 (${activeMonths})`);
+      }
+      if (lines.length === 1) lines.push('등록된 연간 스케줄이 없습니다.');
+      return lines.join('\n');
+    }
+
+    function exportAnnualArtistsCsv(year, targetArtist = '') {
+      const yPrefix = `${year}-`;
+      const visible = getVisibleSchedules()
+        .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(yPrefix) && (!targetArtist || s.artist === targetArtist))
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+      let csvLines;
+      let filename;
+      if (targetArtist) {
+        const header = ['연도', '월', '날짜', '시간', '아티스트', '일정명', '장소', '담당자', '메모'];
+        csvLines = [header.join(',')].concat(
+          visible.map((s) => [
+            year,
+            `${Number(s.date.slice(5, 7))}월`,
+            s.date,
+            timeLabel(s),
+            getArtistDisplayName(s.artist),
+            getDisplayTitle(s),
+            s.location,
+            (s.managers || []).join('/'),
+            s.memo,
+          ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+        );
+        filename = `artist_${getArtistDisplayName(targetArtist)}_${year}.csv`;
+      } else {
+        const map = new Map();
+        for (const code of ARTIST_SUMMARY_ORDER) map.set(code, Array(12).fill(0));
+        for (const s of visible) {
+          const mIdx = Number(s.date.slice(5, 7)) - 1;
+          if (mIdx < 0 || mIdx > 11) continue;
+          if (!map.has(s.artist)) map.set(s.artist, Array(12).fill(0));
+          map.get(s.artist)[mIdx]++;
+        }
+        const orderedKeys = [
+          ...ARTIST_SUMMARY_ORDER,
+          ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+        ];
+        const header = ['아티스트', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월', '연간 합계'];
+        csvLines = [header.join(',')].concat(
+          orderedKeys.map((code) => {
+            const counts = map.get(code) || Array(12).fill(0);
+            const total = counts.reduce((a, b) => a + b, 0);
+            return [getArtistDisplayName(code), ...counts, total]
+              .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+              .join(',');
+          })
+        );
+        filename = `mpmg_annual_artists_${year}.csv`;
+      }
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      showToast(`${filename} 파일이 다운로드되었습니다.`);
+    }
+
+    function renderArtistsTab() {
+      const isAnnual = state.artistSummaryMode === 'year';
+      const user = getEffectiveUser();
+
+      document.querySelectorAll('[data-artist-mode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.artistMode === state.artistSummaryMode);
+      });
+      $('artistMonthNav')?.classList.toggle('hidden', isAnnual);
+      $('artistYearNav')?.classList.toggle('hidden', !isAnnual);
+      if ($('artistYearLabel')) $('artistYearLabel').textContent = `${state.year}년`;
+      $('btnExportAnnualArtistCsv')?.classList.toggle('hidden', !isAnnual || !(isAdminRole(user?.role) || user?.canExport || user?.canStats));
 
       const detailPanel = $('artistDetailPanel');
+      const annualBox = $('artistAnnualSummary');
+      const statsGrid = $('artistStatsGrid');
+
+      if (!isAnnual) {
+        annualBox.classList.add('hidden');
+        annualBox.innerHTML = '';
+        statsGrid.classList.remove('hidden');
+
+        const ym = ymKey(state.year, state.month);
+        const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+        const map = new Map();
+
+        syncAllMonthLabels();
+
+        for (const code of ARTIST_SUMMARY_ORDER) map.set(code, []);
+        for (const s of visible) {
+          if (!map.has(s.artist)) map.set(s.artist, []);
+          map.get(s.artist).push(s);
+        }
+
+        if (state.selectedArtistSummary) {
+          const artistCode = state.selectedArtistSummary;
+          const artistItems = (map.get(artistCode) || [])
+            .slice()
+            .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+          const displayName = getArtistDisplayName(artistCode);
+
+          detailPanel.classList.remove('hidden');
+          detailPanel.innerHTML = `
+            <div class="tab-sticky-head">
+              <div class="panel-head-inline">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong>${esc(displayName)} 스케줄</strong>
+                  <span class="badge badge-artist">${artistItems.length}건</span>
+                </div>
+                <div class="panel-head-actions">
+                  ${monthNavHtml(state.year, state.month)}
+                  <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
+                  <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+                </div>
+              </div>
+            </div>
+            ${renderGroupedDetailList(artistItems)}
+          `;
+        } else {
+          detailPanel.classList.add('hidden');
+          detailPanel.innerHTML = '';
+        }
+
+        const orderedKeys = [
+          ...ARTIST_SUMMARY_ORDER,
+          ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+        ];
+
+        const cards = orderedKeys.map((artist) => {
+          const list = map.get(artist) || [];
+          const active = list.filter((s) => !isCancelledSchedule(s));
+          const cancelled = list.length - active.length;
+          const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
+          const assignable = active.filter((s) => !isInfoOnly(s));
+          const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+          const unassigned = assignable.length - assigned;
+          const infoCount = active.length - assignable.length;
+          const assignPct = assignable.length > 0 ? Math.round((assigned / assignable.length) * 100) : 0;
+          const displayName = getArtistDisplayName(artist);
+          const theme = getArtistTheme({ artist });
+          const isSelected = state.selectedArtistSummary === artist;
+
+          const metricsHtml = infoOnly
+            ? `
+              <span class="artist-metric-pill">참고 일정 ${active.length}건</span>
+              ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+            `
+            : `
+              <span class="artist-metric-pill">스케줄 ${assignable.length}건</span>
+              <span class="artist-metric-pill is-ok">배정 ${assigned}</span>
+              <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}</span>
+              ${infoCount > 0 ? `<span class="artist-metric-pill">참고 ${infoCount}건</span>` : ''}
+              ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+            `;
+
+          return `
+            <button type="button" class="stat-card ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;border-left:4px solid ${theme.accent};background:${theme.bg};" data-jump-artist="${esc(artist)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong>${esc(displayName)}</strong>
+                <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">총 ${active.length}건</span>
+              </div>
+              <div class="artist-stat-metrics">${metricsHtml}</div>
+              ${!infoOnly && assignable.length > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${assignPct}%;background:${theme.accent};"></div></div>` : ''}
+            </button>
+          `;
+        });
+
+        statsGrid.innerHTML = cards.join('');
+        return;
+      }
+
+      // ===== 연간 모드 (연간계획용 아티스트별 1월~12월 활동 분석) =====
+      statsGrid.classList.add('hidden');
+      annualBox.classList.remove('hidden');
+
+      const yPrefix = `${state.year}-`;
+      const yearVisible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(yPrefix));
+      const artistItemsMap = new Map();
+      const artistMonthCounts = new Map();
+      const totalByMonth = Array(12).fill(0);
+
+      for (const code of ARTIST_SUMMARY_ORDER) {
+        artistItemsMap.set(code, []);
+        artistMonthCounts.set(code, Array(12).fill(0));
+      }
+
+      for (const s of yearVisible) {
+        const mIdx = Number(s.date.slice(5, 7)) - 1;
+        if (mIdx < 0 || mIdx > 11) continue;
+        if (!artistItemsMap.has(s.artist)) {
+          artistItemsMap.set(s.artist, []);
+          artistMonthCounts.set(s.artist, Array(12).fill(0));
+        }
+        artistItemsMap.get(s.artist).push(s);
+        artistMonthCounts.get(s.artist)[mIdx]++;
+        if (!INFO_ONLY_CATEGORIES.has(s.artist)) {
+          totalByMonth[mIdx]++;
+        }
+      }
+
+      const orderedKeys = [
+        ...ARTIST_SUMMARY_ORDER,
+        ...Array.from(artistItemsMap.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+      ];
+
       if (state.selectedArtistSummary) {
         const artistCode = state.selectedArtistSummary;
-        const artistItems = (map.get(artistCode) || [])
+        const allArtistYearItems = (artistItemsMap.get(artistCode) || [])
           .slice()
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+        const mCounts = artistMonthCounts.get(artistCode) || Array(12).fill(0);
+        const maxM = Math.max(1, ...mCounts);
+        const theme = getArtistTheme({ artist: artistCode });
         const displayName = getArtistDisplayName(artistCode);
+        const mFilter = state.artistAnnualMonthFilter || 0;
+        const filteredItems = mFilter > 0
+          ? allArtistYearItems.filter((s) => Number(s.date.slice(5, 7)) === mFilter)
+          : allArtistYearItems;
+
+        const barChartHtml = mCounts.map((cnt, idx) => {
+          const mNum = idx + 1;
+          const pct = cnt > 0 ? Math.max(14, Math.round((cnt / maxM) * 100)) : 0;
+          return `
+            <button type="button" class="annual-bar-col ${mFilter === mNum ? 'active' : ''}" data-annual-month-filter="${mNum}" title="${mNum}월: ${cnt}건 (클릭 시 해당 월 필터)">
+              <span class="annual-bar-num">${cnt > 0 ? cnt : ''}</span>
+              <div class="annual-bar-track"><div class="annual-bar-fill" style="height:${pct}%;--bar-accent:${theme.accent};"></div></div>
+              <span class="annual-bar-lbl">${mNum}월</span>
+            </button>
+          `;
+        }).join('');
 
         detailPanel.classList.remove('hidden');
         detailPanel.innerHTML = `
           <div class="tab-sticky-head">
             <div class="panel-head-inline">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong>${esc(displayName)} 스케줄</strong>
-                <span class="badge badge-artist">${artistItems.length}건</span>
+                <strong>${esc(displayName)} ${state.year}년 연간 스케줄</strong>
+                <span class="badge badge-artist">연 ${allArtistYearItems.length}건</span>
+                ${mFilter > 0 ? `<button type="button" class="chip active" style="height:24px;font-size:11px;padding:0 9px;" data-annual-month-filter="0">${mFilter}월 필터 (${filteredItems.length}건) ×</button>` : ''}
               </div>
               <div class="panel-head-actions">
-                ${monthNavHtml(state.year, state.month)}
-                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
+                <button type="button" class="btn btn-sm" data-export-artist-annual-csv="${esc(artistCode)}">CSV</button>
+                <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} ${state.year}년 스케줄 복사" aria-label="아티스트 연간 스케줄 복사">${COPY_ICON_SVG}</button>
                 <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
               </div>
             </div>
           </div>
-          ${renderGroupedDetailList(artistItems)}
+          <div class="annual-bar-chart">${barChartHtml}</div>
+          ${renderGroupedDetailList(filteredItems)}
         `;
       } else {
         detailPanel.classList.add('hidden');
         detailPanel.innerHTML = '';
       }
 
-      const orderedKeys = [
-        ...ARTIST_SUMMARY_ORDER,
-        ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
-      ];
+      const artistOnlyItems = yearVisible.filter((s) => !INFO_ONLY_CATEGORIES.has(s.artist));
+      const activeArtistCount = orderedKeys.filter(
+        (k) => !INFO_ONLY_CATEGORIES.has(k) && (artistItemsMap.get(k) || []).length > 0
+      ).length;
+      const peakCount = Math.max(0, ...totalByMonth);
+      const peakMonthIdx = peakCount > 0 ? totalByMonth.indexOf(peakCount) : -1;
+      const activeMonthCount = totalByMonth.filter((c) => c > 0).length;
+      const monthlyAvg = activeMonthCount > 0 ? (artistOnlyItems.length / activeMonthCount).toFixed(1) : '0';
 
-      const cards = orderedKeys.map((artist) => {
-        const list = map.get(artist) || [];
-        const active = list.filter((s) => !isCancelledSchedule(s));
-        const cancelled = list.length - active.length;
-        const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
-        const assignable = active.filter((s) => !isInfoOnly(s));
-        const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
-        const unassigned = assignable.length - assigned;
-        const infoCount = active.length - assignable.length;
-        const assignPct = assignable.length > 0 ? Math.round((assigned / assignable.length) * 100) : 0;
-        const displayName = getArtistDisplayName(artist);
-        const theme = getArtistTheme({ artist });
-        const isSelected = state.selectedArtistSummary === artist;
+      const kpiHtml = `
+        <div class="annual-kpi-grid">
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">${state.year}년 아티스트 스케줄</span>
+            <span class="annual-kpi-val">${artistOnlyItems.length}건</span>
+            <span class="annual-kpi-sub">참고·근태 제외 기준</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">활동 아티스트</span>
+            <span class="annual-kpi-val">${activeArtistCount}팀</span>
+            <span class="annual-kpi-sub">1~12월 일정 등록</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">최다 활동 월</span>
+            <span class="annual-kpi-val">${peakMonthIdx >= 0 ? `${peakMonthIdx + 1}월` : '-'}</span>
+            <span class="annual-kpi-sub">${peakCount > 0 ? `${peakCount}건 집중` : '데이터 없음'}</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">활동 월 평균</span>
+            <span class="annual-kpi-val">${monthlyAvg}건</span>
+            <span class="annual-kpi-sub">${activeMonthCount}개월 데이터 기준</span>
+          </div>
+        </div>
+      `;
 
-        const metricsHtml = infoOnly
-          ? `
-            <span class="artist-metric-pill">참고 일정 ${active.length}건</span>
-            ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
-          `
-          : `
-            <span class="artist-metric-pill">스케줄 ${assignable.length}건</span>
-            <span class="artist-metric-pill is-ok">배정 ${assigned}</span>
-            <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}</span>
-            ${infoCount > 0 ? `<span class="artist-metric-pill">참고 ${infoCount}건</span>` : ''}
-            ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
-          `;
+      const monthHeaders = Array.from({ length: 12 }, (_, i) => `<th>${i + 1}월</th>`).join('');
+      const matrixRows = orderedKeys.map((code) => {
+        const counts = artistMonthCounts.get(code) || Array(12).fill(0);
+        const total = counts.reduce((a, b) => a + b, 0);
+        const theme = getArtistTheme({ artist: code });
+        const displayName = getArtistDisplayName(code);
+        const isSel = state.selectedArtistSummary === code;
+
+        const cells = counts.map((c, idx) => {
+          const mNum = idx + 1;
+          return `<td><button type="button" class="am-cell-btn ${c > 0 ? 'has-val' : ''}" style="--cell-bg:${theme.bg};" data-jump-artist-annual="${esc(code)}" data-jump-month="${mNum}">${c > 0 ? c : '·'}</button></td>`;
+        }).join('');
 
         return `
-          <button type="button" class="stat-card ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;border-left:4px solid ${theme.accent};background:${theme.bg};" data-jump-artist="${esc(artist)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong>${esc(displayName)}</strong>
-              <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">총 ${active.length}건</span>
-            </div>
-            <div class="artist-stat-metrics">${metricsHtml}</div>
-            ${!infoOnly && assignable.length > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${assignPct}%;background:${theme.accent};"></div></div>` : ''}
-          </button>
+          <tr class="${isSel ? 'is-selected' : ''}">
+            <td>
+              <button type="button" class="am-artist-btn" data-jump-artist-annual="${esc(code)}" data-jump-month="0">
+                <span class="am-artist-dot" style="background:${theme.accent};"></span>
+                <span>${esc(displayName)}</span>
+              </button>
+            </td>
+            ${cells}
+            <td>${total}</td>
+          </tr>
         `;
-      });
+      }).join('');
 
-      $('artistStatsGrid').innerHTML = cards.join('');
+      annualBox.innerHTML = `
+        ${kpiHtml}
+        <div class="annual-matrix-wrap">
+          <table class="annual-matrix-table">
+            <thead>
+              <tr>
+                <th>아티스트</th>
+                ${monthHeaders}
+                <th>합계</th>
+              </tr>
+            </thead>
+            <tbody>${matrixRows}</tbody>
+          </table>
+        </div>
+      `;
     }
 
     function renderSettingsTab() {
@@ -8980,31 +9552,131 @@
       box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
     }
 
-    function updateVisibilityHint(vis, teamKey) {
+    function updateVisibilityHint(vis, teamKey, creatorRole = '') {
       const el = $('schVisHint');
       if (!el) return;
       if (vis === 'private') {
-        const tMeta = TEAM_META[teamKey];
-        el.textContent = tMeta
-          ? `작성자 본인과 ${tMeta.label} 부서장(팀장)에게만 표시됩니다.`
-          : '작성자 본인과 관리자에게만 표시됩니다.';
+        if (creatorRole === 'admin') {
+          el.textContent = '본인만 볼 수 있는 개인 일정으로 저장됩니다.';
+        } else {
+          const tMeta = TEAM_META[teamKey];
+          el.textContent = tMeta
+            ? `작성자 본인과 ${tMeta.label} 부서장(팀장)에게만 표시됩니다.`
+            : '작성자 본인과 총괄 관리자에게만 표시됩니다.';
+        }
       } else {
         el.textContent = '모든 직원에게 공개되는 일정입니다.';
       }
     }
 
-    function updateScheduleMapLinks(locText) {
+    const MNG_OFFICE_ORIGIN = '서울 마포구 서교동 엠피엠지';
+    const REGIONAL_RAIL_KEYWORDS = [
+      '부산', '대구', '대전', '광주', '울산', '익산', '전주', '여수', '강릉', '춘천', '속초',
+      '포항', '창원', '마산', '진주', '청주', '천안', '아산', '경주', '목포', '순천', '원주',
+      '안동', '구미', '군산', '정읍', '김천', '오송', '세종', '영주', '제천', '태백', '동해',
+      '삼척', '평창', '공주', '논산', '통영', '거제', '충주', '서산', '보령'
+    ];
+    const FLIGHT_KEYWORDS = [
+      '제주', '서귀포', '김포공항', '인천공항', '김해공항', '청주공항', '대구공항', '광주공항',
+      '여수공항', '울산공항', '일본', '도쿄', '오사카', '후쿠오카', '나고야', '삿포로', '대만',
+      '타이베이', '가오슝', '자이', '방콕', '태국', '홍콩', '싱가포르', '쿠알라룸푸르', '베트남',
+      '뉴욕', '런던', '파리', '미국', '유럽', '해외', '출국', '입국', '항공'
+    ];
+
+    function findPreviousDayLocation(dateStr, currentId, currentStartTime, currentArtist) {
+      if (!dateStr) return null;
+      const dayItems = (state.schedulesByDate.get(dateStr) || [])
+        .filter((s) => !isCancelledSchedule(s) && s.id !== currentId && String(s.location || '').trim())
+        .sort((a, b) => `${a.startTime || '00:00'}`.localeCompare(`${b.startTime || '00:00'}`));
+      if (dayItems.length === 0) return null;
+
+      const curMin = currentStartTime && currentStartTime !== '00:00' ? timeToMin(currentStartTime) : null;
+      const earlier = curMin !== null
+        ? dayItems.filter((s) => {
+            const sm = timeToMin(s.startTime);
+            return sm !== null && sm < curMin;
+          })
+        : [];
+      const pool = earlier.length > 0 ? earlier : dayItems;
+      const sameArtist = currentArtist
+        ? pool.filter((s) => s.artist === currentArtist)
+        : [];
+      const picked = sameArtist.length > 0 ? sameArtist[sameArtist.length - 1] : pool[pool.length - 1];
+      return picked ? { location: picked.location.trim(), title: getDisplayTitle(picked), time: timeLabel(picked) } : null;
+    }
+
+    function updateScheduleMapLinks(locText, scheduleCtx = null) {
       const box = $('schMapLinks');
+      const transitBox = $('mngTransitPanel');
       if (!box) return;
       const q = String(locText || '').trim();
       if (!q) {
         box.classList.add('hidden');
+        if (transitBox) {
+          transitBox.classList.add('hidden');
+          transitBox.innerHTML = '';
+        }
         return;
       }
       const enc = encodeURIComponent(q);
       $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
       $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
       box.classList.remove('hidden');
+
+      if (!transitBox) return;
+      const user = getEffectiveUser();
+      if (!canUseManagementTools(user)) {
+        transitBox.classList.add('hidden');
+        transitBox.innerHTML = '';
+        return;
+      }
+
+      const schId = scheduleCtx?.id ?? $('schId')?.value ?? '';
+      const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
+      const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
+      const schStart = scheduleCtx?.startTime ?? ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart')?.value || '00:00'));
+      const schArtist = scheduleCtx?.artist ?? $('schArtist')?.value ?? '';
+      const prevLoc = findPreviousDayLocation(schDate, schId, schStart, schArtist);
+
+      const usePrev = Boolean(prevLoc) && state.mngTransitOriginMode !== 'office';
+      const originQuery = usePrev ? prevLoc.location : MNG_OFFICE_ORIGIN;
+      const encOrigin = encodeURIComponent(originQuery);
+
+      const combinedText = `${q} ${schTitle}`;
+      const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
+      const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
+      const isLongDist = Boolean(matchedRail || matchedFlight);
+
+      const kakaoDirUrl = `https://map.kakao.com/?sName=${encOrigin}&eName=${enc}`;
+      const gmapTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=transit`;
+      const gmapDriveUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=driving`;
+      const korailUrl = 'https://www.letskorail.com/ebizprd/prdMain.do';
+      const srtUrl = 'https://etk.srail.kr/main.do';
+      const flightDest = matchedFlight || matchedRail || q;
+      const flightUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${flightDest} ${schDate} 항공편`)}`;
+
+      const originBtnsHtml = `
+        <div class="mng-origin-pills">
+          ${prevLoc ? `<button type="button" class="mng-origin-btn ${usePrev ? 'active' : ''}" data-mng-origin="prev" title="직전 일정: ${esc(prevLoc.time)} ${esc(prevLoc.title)} (${esc(prevLoc.location)})">직전(${esc(prevLoc.location.slice(0, 10))})</button>` : ''}
+          <button type="button" class="mng-origin-btn ${!usePrev ? 'active' : ''}" data-mng-origin="office" title="출발지: 서교동 사옥">회사(서교동)</button>
+        </div>
+      `;
+
+      transitBox.classList.remove('hidden');
+      transitBox.innerHTML = `
+        <div class="mng-transit-head">
+          <span class="mng-transit-title">매니지먼트 이동 · 교통${isLongDist ? '<span class="mng-longdist-badge">원거리 이동</span>' : ''}</span>
+          ${originBtnsHtml}
+        </div>
+        <div class="mng-transit-actions">
+          <a class="mng-t-chip is-route" href="${kakaoDirUrl}" target="_blank" rel="noopener noreferrer">카카오 길찾기</a>
+          <a class="mng-t-chip is-route" href="${gmapDriveUrl}" target="_blank" rel="noopener noreferrer">차량 소요시간</a>
+          <a class="mng-t-chip is-route" href="${gmapTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 소요시간</a>
+          <a class="mng-t-chip is-rail" href="${korailUrl}" target="_blank" rel="noopener noreferrer">KTX 예매</a>
+          <a class="mng-t-chip is-rail" href="${srtUrl}" target="_blank" rel="noopener noreferrer">SRT 예매</a>
+          <a class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권(${esc(schDate.slice(5))})</a>
+        </div>
+      `;
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
@@ -9048,8 +9720,9 @@
       $('schEnd').value = allDayVal ? '18:00' : endVal;
       $('schAllDayToggle').checked = allDayVal;
       $('schTimeRow').classList.toggle('hidden', allDayVal);
+      state.mngTransitOriginMode = 'auto';
       $('schLocation').value = item?.location || '';
-      updateScheduleMapLinks(item?.location || '');
+      updateScheduleMapLinks(item?.location || '', item || { id: '', date: dateVal, startTime: startVal, title: '', artist: '' });
       $('schMemo').value = item?.memo || '';
 
       // 메모 마지막 수정자 및 이력 표시 (전 직원 열람 가능)
@@ -9130,13 +9803,13 @@
       } else {
         visField.classList.remove('hidden');
         const defaultVis = isNew
-          ? (user?.role === 'member' || user?.role === 'viewer' ? 'private' : 'public')
+          ? 'private'
           : (item?.visibility === 'private' ? 'private' : 'public');
         $('schVisPrivate').checked = defaultVis === 'private';
         $('schVisPublic').checked = defaultVis !== 'private';
         $('schVisPrivate').disabled = !canModifyFields;
         $('schVisPublic').disabled = !canModifyFields;
-        updateVisibilityHint(defaultVis, item?.createdByTeam || user?.team);
+        updateVisibilityHint(defaultVis, item?.createdByTeam || user?.team, item?.createdByRole || user?.role);
       }
       const isAssignedToMe = Boolean(item && (item.managers || []).includes(user?.name));
       const canModifyMemo = canModifyFields || (user?.role === 'member' && isAssignedToMe);
@@ -9240,8 +9913,11 @@
         $('authError').textContent = '먼저 코드 상단의 firebaseConfig 값을 실제 키로 입력해 주세요.';
         return;
       }
+      isLoggingInNow = true;
       try {
+        await setPersistence(auth, browserSessionPersistence);
         await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPassword').value);
+        sessionStorage.setItem(LOGIN_GATE_KEY, '1');
       } catch (err) {
         const code = err?.code || '';
         if (code === 'auth/network-request-failed') {
@@ -9253,6 +9929,8 @@
         } else {
           $('authError').textContent = `로그인 실패: 이메일 또는 비밀번호를 확인해 주세요. (${code || '오류'})`;
         }
+      } finally {
+        isLoggingInNow = false;
       }
     });
 
@@ -9678,7 +10356,10 @@
       }
     });
 
-    $('btnLogout').addEventListener('click', () => signOut(auth));
+    $('btnLogout').addEventListener('click', () => {
+      sessionStorage.removeItem(LOGIN_GATE_KEY);
+      signOut(auth);
+    });
 
 
 
@@ -10023,7 +10704,7 @@
         const user = getEffectiveUser();
         const id = $('schId').value;
         const existingItem = id ? state.schedules.find((s) => s.id === id) : null;
-        updateVisibilityHint(e.target.value, existingItem?.createdByTeam || user?.team);
+        updateVisibilityHint(e.target.value, existingItem?.createdByTeam || user?.team, existingItem?.createdByRole || user?.role);
       });
     });
 
@@ -10151,7 +10832,14 @@
       if (schedBarEl) stickyRO.observe(schedBarEl);
       if (theadEl) stickyRO.observe(theadEl);
     }
-    window.addEventListener('scroll', updateStickyBarStuck, { passive: true });
+    let stickyScrollRaf = 0;
+    window.addEventListener('scroll', () => {
+      if (stickyScrollRaf) return;
+      stickyScrollRaf = requestAnimationFrame(() => {
+        stickyScrollRaf = 0;
+        updateStickyBarStuck();
+      });
+    }, { passive: true });
     window.addEventListener('resize', updateStickyOffsets);
 
     function normalizeBulkTeam(raw) {
@@ -10589,6 +11277,7 @@
         createdByEmail: existingItem?.createdByEmail || (user?.email || '').toLowerCase(),
         createdByName: existingItem?.createdByName || user?.name || '',
         createdByTeam: existingItem?.createdByTeam || user?.team || 'none',
+        createdByRole: existingItem?.createdByRole || user?.role || 'member',
         ...memoMetaUpdate,
         updatedAt: serverTimestamp(),
       };
@@ -11182,7 +11871,7 @@
         if (!user) return;
         const ym = ymKey(state.year, state.month);
         const mine = getVisibleSchedules()
-          .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && ((s.managers || []).includes(user.name) || isMyPrivateSchedule(s, user)))
+          .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isMySchedule(s, user))
           .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
         copyTextToClipboard(buildManagerSchedulesBriefingText(user.name, mine, state.year, state.month)).then((ok) => {
           showToast(ok ? `${user.name} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
@@ -11212,11 +11901,87 @@
         return;
       }
 
+      const mngOriginBtn = e.target.closest('[data-mng-origin]');
+      if (mngOriginBtn) {
+        state.mngTransitOriginMode = mngOriginBtn.dataset.mngOrigin;
+        updateScheduleMapLinks($('schLocation')?.value || '');
+        return;
+      }
+
+      const artistModeBtn = e.target.closest('[data-artist-mode]');
+      if (artistModeBtn) {
+        state.artistSummaryMode = artistModeBtn.dataset.artistMode;
+        state.artistAnnualMonthFilter = 0;
+        renderArtistsTab();
+        return;
+      }
+
+      const yearShiftBtn = e.target.closest('[data-year-shift]');
+      if (yearShiftBtn) {
+        const delta = Number(yearShiftBtn.dataset.yearShift);
+        if (Number.isFinite(delta) && delta !== 0) {
+          state.year += delta;
+          state.artistAnnualMonthFilter = 0;
+          subscribeSchedulesForYear(state.year);
+          renderActiveTab();
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-year-today]')) {
+        const curY = Number(getTodayKstStr().slice(0, 4));
+        state.year = curY;
+        state.artistAnnualMonthFilter = 0;
+        if (state.subscribedYear !== curY) subscribeSchedulesForYear(curY);
+        else renderActiveTab();
+        return;
+      }
+
+      const jumpAnnual = e.target.closest('[data-jump-artist-annual]');
+      if (jumpAnnual) {
+        const code = jumpAnnual.dataset.jumpArtistAnnual;
+        const mNum = Number(jumpAnnual.dataset.jumpMonth || 0);
+        if (state.selectedArtistSummary === code && mNum === 0 && state.artistAnnualMonthFilter === 0) {
+          state.selectedArtistSummary = '';
+        } else {
+          state.selectedArtistSummary = code;
+          state.artistAnnualMonthFilter = mNum;
+        }
+        renderArtistsTab();
+        if (state.selectedArtistSummary) window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const annMonthFilterBtn = e.target.closest('[data-annual-month-filter]');
+      if (annMonthFilterBtn) {
+        const mNum = Number(annMonthFilterBtn.dataset.annualMonthFilter || 0);
+        state.artistAnnualMonthFilter = state.artistAnnualMonthFilter === mNum ? 0 : mNum;
+        renderArtistsTab();
+        return;
+      }
+
+      const expArtAnnCsv = e.target.closest('[data-export-artist-annual-csv]');
+      if (expArtAnnCsv) {
+        exportAnnualArtistsCsv(state.year, expArtAnnCsv.dataset.exportArtistAnnualCsv);
+        return;
+      }
+
+      if (e.target.closest('#btnExportAnnualArtistCsv')) {
+        exportAnnualArtistsCsv(state.year);
+        return;
+      }
+
       if (e.target.closest('[data-copy-artists-summary]')) {
         e.stopPropagation();
-        copyTextToClipboard(buildArtistsSummaryBriefingText(state.year, state.month)).then((ok) => {
-          showToast(ok ? `${state.month}월 아티스트별 활동 요약이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
-        });
+        if (state.artistSummaryMode === 'year') {
+          copyTextToClipboard(buildAnnualArtistsSummaryBriefingText(state.year)).then((ok) => {
+            showToast(ok ? `${state.year}년 아티스트 연간 활동 요약이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+          });
+        } else {
+          copyTextToClipboard(buildArtistsSummaryBriefingText(state.year, state.month)).then((ok) => {
+            showToast(ok ? `${state.month}월 아티스트별 활동 요약이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+          });
+        }
         return;
       }
 
@@ -11224,13 +11989,34 @@
       if (copyArtistBtn) {
         e.stopPropagation();
         const code = copyArtistBtn.dataset.copyArtistBriefing;
-        const ym = ymKey(state.year, state.month);
-        const artistItems = getVisibleSchedules()
-          .filter((s) => s.date.startsWith(ym) && s.artist === code)
-          .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
-        copyTextToClipboard(buildArtistSchedulesBriefingText(code, artistItems, state.year, state.month)).then((ok) => {
-          showToast(ok ? `${getArtistDisplayName(code)} ${state.month}월 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
-        });
+        if (state.artistSummaryMode === 'year') {
+          const mFilter = state.artistAnnualMonthFilter || 0;
+          const prefix = mFilter > 0 ? ymKey(state.year, mFilter) : `${state.year}-`;
+          const artistItems = getVisibleSchedules()
+            .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(prefix) && s.artist === code)
+            .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+          const labelPeriod = mFilter > 0 ? `${state.year}년 ${mFilter}월` : `${state.year}년 연간`;
+          const lines = [`[${getArtistDisplayName(code)}] ${labelPeriod} 스케줄 (${artistItems.length}건)`];
+          artistItems.forEach((s, idx) => {
+            const cleanTitle = stripArtistPrefixFromTitle(getDisplayTitle(s), s.artist);
+            const timeSegment = isAllDaySchedule(s) ? '' : ` ${timeLabel(s)}`;
+            lines.push('');
+            lines.push(`${idx + 1}. ${formatShortDateLabel(s.date)}${timeSegment} ${cleanTitle}`);
+            if (s.location) lines.push(`   장소 : ${s.location}`);
+            lines.push(`   ${formatScheduleAssignmentSummary(s)}`);
+          });
+          copyTextToClipboard(lines.join('\n')).then((ok) => {
+            showToast(ok ? `${getArtistDisplayName(code)} ${labelPeriod} 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+          });
+        } else {
+          const ym = ymKey(state.year, state.month);
+          const artistItems = getVisibleSchedules()
+            .filter((s) => s.date.startsWith(ym) && s.artist === code)
+            .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+          copyTextToClipboard(buildArtistSchedulesBriefingText(code, artistItems, state.year, state.month)).then((ok) => {
+            showToast(ok ? `${getArtistDisplayName(code)} ${state.month}월 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+          });
+        }
         return;
       }
 
@@ -11925,8 +12711,28 @@
       }
     });
 
-    // 인증 상태 감지
-    onAuthStateChanged(auth, (user) => {
+    // 페이지 진입 및 복귀 시 최신 버전 자동 감지 · 새로고침
+    checkForAppUpdate(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkForAppUpdate(false);
+      }
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        checkForAppUpdate(true);
+        if (auth.currentUser && sessionStorage.getItem(LOGIN_GATE_KEY) !== '1') {
+          signOut(auth);
+        }
+      }
+    });
+
+    // 인증 상태 감지 (새 접속·재실행 시 반드시 로그인 버튼을 거치도록 세션 게이트 적용)
+    onAuthStateChanged(auth, async (user) => {
+      if (user && !isLoggingInNow && sessionStorage.getItem(LOGIN_GATE_KEY) !== '1') {
+        try { await signOut(auth); } catch (_) {}
+        return;
+      }
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
