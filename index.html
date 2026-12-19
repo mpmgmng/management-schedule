@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="29">
+<html lang="ko" data-app-version="30">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6428,7 +6428,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '29';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '30';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -9423,13 +9423,14 @@ function doGet(e) {
       const sh = sheets[i];
       const name = sh.getName().trim();
       if (name.indexOf('월') === -1) continue;
-      const hasOtherYear = /(?:20\d{2}|\d{2}\s*년|\d{2}\.)/.test(name);
+      const hasOtherYear = /(?:20\\d{2}|\\d{2}\\s*년|\\d{2}\\.)/.test(name);
       const matchesTargetYear =
         name.indexOf(y4) !== -1 ||
         name.indexOf(y2 + '년') !== -1 ||
         name.indexOf(y2 + '.') !== -1;
       if (matchesTargetYear || !hasOtherYear) {
-        out.expenseSheets.push({ name: name, rows: sh.getDisplayValues() });
+        const rows = sh.getLastRow() > 0 ? sh.getDataRange().getDisplayValues() : [];
+        out.expenseSheets.push({ name: name, rows: rows });
       }
     }
   } catch (err) {
@@ -9439,8 +9440,8 @@ function doGet(e) {
   try {
     const sumSs = SpreadsheetApp.openById(SUMMARY_SHEET_ID);
     const statSheet = sumSs.getSheetByName('전체 통계');
-    if (statSheet) {
-      out.multiYearRows = statSheet.getDisplayValues();
+    if (statSheet && statSheet.getLastRow() > 0) {
+      out.multiYearRows = statSheet.getDataRange().getDisplayValues();
     }
   } catch (err) {
     out.summaryError = String(err);
@@ -10924,6 +10925,7 @@ function doGet(e) {
           const msgParts = [];
           if (syncedCount > 0) msgParts.push(`${state.annualYear}년 실적 ${syncedCount}건`);
           if (syncedMulti) msgParts.push('3개년 통계');
+          if (!$('annualImportModal').classList.contains('hidden')) closeModal('annualImportModal');
           showToast(`시트 동기화 완료 (${msgParts.join(' · ')})`);
         } else {
           showToast(`${state.annualYear}년 조건에 맞는 시트 탭을 찾지 못했습니다.`, 'warn');
