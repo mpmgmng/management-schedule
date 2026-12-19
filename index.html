@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="33">
+<html lang="ko" data-app-version="34">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -4562,16 +4562,17 @@
       }
     }
 
-    /* [v33] 매니지먼트 이동·교통 카드 (최단시간 · 도착시각 역산 · PC/모바일 통일 미니멀 디자인) */
+    /* [v34] 매니지먼트 이동·교통 카드 (최단시간 · 20분 여유 · 커스텀 시각 피커 · 미니멀 디자인) */
     .mng-transit-box {
-      margin-top: 8px;
-      padding: 10px 11px;
-      border-radius: 11px;
-      background: #f8fafc;
+      margin-top: 10px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: #ffffff;
       border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .mng-transit-head {
       display: flex;
@@ -4583,102 +4584,142 @@
     .mng-head-left {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
+      gap: 6px;
       min-width: 0;
     }
-    .mng-transit-title {
-      font-size: 11.5px;
-      font-weight: 800;
+    .mng-head-icon {
+      width: 15px;
+      height: 15px;
       color: var(--brand-mpmg);
-      letter-spacing: -0.01em;
+      flex-shrink: 0;
     }
-    .mng-target-field {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 7px;
-      border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-    }
-    .mng-target-field:focus-within {
-      border-color: var(--brand-mpmg);
-      box-shadow: 0 0 0 2px rgba(41, 41, 140, 0.12);
-    }
-    .mng-target-lbl {
-      font-size: 10px;
+    .mng-transit-title {
+      font-size: 12.5px;
       font-weight: 800;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .mng-target-input {
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 11.5px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      padding: 0;
-      outline: none;
-      width: 78px;
-      min-height: 0;
-      height: 20px;
+      color: #0f172a;
+      letter-spacing: -0.02em;
     }
     .mng-head-actions {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-shrink: 0;
     }
-    .mng-reset-origin {
-      height: 24px;
-      padding: 0 8px;
-      border-radius: 7px;
+    .mng-time-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
+    }
+    .mng-time-pill:active { transform: scale(0.97); }
+    .mng-time-pill svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+    .mng-time-pill.is-set {
+      background: var(--brand-mpmg-soft);
+      border-color: var(--brand-mpmg-border);
+      color: var(--brand-mpmg);
+      font-weight: 800;
+    }
+    .mng-time-pill.is-set svg { opacity: 1; }
+    .mng-icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 8px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #64748b;
-      font-size: 11px;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+      flex-shrink: 0;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
     }
-    .mng-addr-row {
+    .mng-icon-btn:active { transform: scale(0.94); }
+    .mng-icon-btn svg { width: 13.5px; height: 13.5px; display: block; }
+
+    /* 수직 연결 출발·도착 입력 스테퍼 (PC·모바일 통일, 주소 잘림 방지) */
+    .mng-route-stepper {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
-      align-items: center;
-      gap: 5px;
+      grid-template-columns: 16px minmax(0, 1fr) 32px;
+      align-items: stretch;
+      gap: 0 9px;
+      padding: 4px 8px 4px 10px;
+      border-radius: 11px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
     }
-    .mng-addr-field {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-width: 0;
-      height: 33px;
-      padding: 0 8px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
+    .mng-route-stepper:focus-within {
+      border-color: var(--brand-mpmg-border);
       background: #ffffff;
-      transition: border-color 0.14s, box-shadow 0.14s;
+      box-shadow: 0 0 0 3px rgba(41, 41, 140, 0.07);
     }
-    .mng-addr-field:focus-within {
-      border-color: var(--brand-mpmg);
-      box-shadow: 0 0 0 2px rgba(41, 41, 140, 0.1);
+    .mng-stepper-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 0;
+      gap: 3px;
     }
-    .mng-addr-tag {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--team-management-text);
-      background: var(--team-management-bg);
-      padding: 1px 5px;
-      border-radius: 4px;
+    .mng-rail-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
       flex-shrink: 0;
     }
-    .mng-addr-tag.is-dest {
-      color: var(--team-marketing-text);
-      background: var(--team-marketing-bg);
+    .mng-rail-dot.is-origin {
+      border: 2px solid var(--brand-mpmg);
+      background: #ffffff;
+    }
+    .mng-rail-dot.is-dest {
+      background: #059669;
+    }
+    .mng-rail-line {
+      width: 1.5px;
+      flex: 1;
+      min-height: 18px;
+      background-image: linear-gradient(to bottom, #cbd5e1 50%, transparent 50%);
+      background-size: 1.5px 5px;
+    }
+    .mng-stepper-inputs {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .mng-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      min-width: 0;
+    }
+    .mng-stepper-row + .mng-stepper-row {
+      border-top: 1px solid #edf2f7;
+    }
+    .mng-row-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      flex-shrink: 0;
+      user-select: none;
     }
     .mng-addr-input {
       width: 100%;
@@ -4686,81 +4727,93 @@
       border: none;
       background: transparent;
       color: var(--text);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       padding: 0;
       outline: none;
     }
+    .mng-addr-input::placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .mng-swap-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .mng-swap-btn {
-      width: 26px;
-      height: 26px;
+      width: 30px;
+      height: 30px;
       padding: 0;
-      border-radius: 50%;
-      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #475569;
-      font-size: 12px;
-      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.12s, color 0.12s, transform 0.12s;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.15s;
     }
-    .mng-swap-btn:active { transform: rotate(180deg) scale(0.95); }
+    .mng-swap-btn:active { transform: rotate(180deg) scale(0.94); }
+    .mng-swap-btn svg { width: 14px; height: 14px; display: block; }
 
-    /* 수단별 비교 요약 카드 (PC · 모바일 동일 가독성, 호버 의존 제거) */
+    /* 수단별 비교 스택 */
     .mng-summary-stack {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     .mng-drive-card {
       width: 100%;
       text-align: left;
-      padding: 9px 11px;
-      border-radius: 9px;
-      border: 1px solid #dbeafe;
-      background: #ffffff;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
       cursor: pointer;
       display: flex;
-      flex-direction: column;
-      gap: 3px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
       transition: border-color 0.14s, background-color 0.14s, transform 0.1s;
     }
     .mng-drive-card:active { transform: scale(0.992); }
     .mng-drive-card.is-live {
-      border-color: var(--brand-mpmg-border);
-      background: linear-gradient(135deg, #ffffff 0%, #f5f6fd 100%);
+      border-color: #d8dbf2;
+      background: linear-gradient(135deg, #f8f9fe 0%, #f2f4fc 100%);
     }
     .mng-drive-card.is-error {
       border-color: #fde68a;
       background: #fffbeb;
     }
     .mng-drive-card.is-idle {
-      border-color: #e2e8f0;
+      border-style: dashed;
+      border-color: #cbd5e1;
       background: #ffffff;
     }
-    .mng-drive-top {
+    .mng-drive-left {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
     }
     .mng-drive-main {
       display: inline-flex;
-      align-items: center;
+      align-items: baseline;
       gap: 6px;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 800;
-      color: var(--text);
+      color: #0f172a;
+      letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      line-height: 1.25;
     }
-    .mng-drive-dist {
+    .mng-drive-mode-tag {
       font-size: 11.5px;
-      font-weight: 700;
-      color: var(--muted);
+      font-weight: 800;
+      color: var(--brand-mpmg);
     }
     .mng-live-dot {
       display: inline-block;
@@ -4768,62 +4821,128 @@
       height: 7px;
       border-radius: 50%;
       background: #16a34a;
-      box-shadow: 0 0 0 2.5px rgba(22, 163, 74, 0.2);
+      box-shadow: 0 0 0 2.5px rgba(22, 163, 74, 0.18);
+      align-self: center;
+      flex-shrink: 0;
+    }
+    .mng-drive-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    .mng-drive-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
       flex-shrink: 0;
     }
     .mng-depart-pill {
       display: inline-flex;
       align-items: center;
-      height: 21px;
-      padding: 0 8px;
+      height: 24px;
+      padding: 0 10px;
       border-radius: 999px;
       background: var(--brand-mpmg);
       color: #ffffff;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      letter-spacing: -0.01em;
     }
-    .mng-drive-sub {
-      font-size: 11px;
-      font-weight: 600;
+    .mng-depart-sub {
+      font-size: 10px;
+      font-weight: 700;
       color: #64748b;
       font-variant-numeric: tabular-nums;
-      line-height: 1.4;
     }
 
-    /* KTX·SRT / 항공 비교 블록 */
+    /* KTX·SRT / 항공 비교 카드 (차분한 화이트 + 좌측 포인트 바) */
     .mng-timetable-box {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     .mng-mode-card {
-      padding: 8px 10px;
-      border-radius: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid #e2e8f0;
+      border-left: 3px solid #cbd5e1;
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
-    .mng-mode-card.is-rail { border-color: #99f6e4; background: #f8fffe; }
-    .mng-mode-card.is-air { border-color: #fbcfe8; background: #fff9fc; }
+    .mng-mode-card.is-rail { border-left-color: #0d9488; }
+    .mng-mode-card.is-air { border-left-color: var(--brand-mpmg); }
     .mng-mode-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #1e293b;
     }
+    .mng-mode-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .mng-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .mng-mode-card.is-rail .mng-mode-badge { background: #f0fdfa; color: #0f766e; }
+    .mng-mode-card.is-air .mng-mode-badge { background: var(--brand-mpmg-soft); color: var(--brand-mpmg); }
     .mng-mode-sub {
       font-size: 11px;
       font-weight: 600;
       color: #64748b;
       font-variant-numeric: tabular-nums;
+    }
+    .mng-guide-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      text-decoration: none;
+      color: inherit;
+    }
+    .mng-guide-time {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    .mng-guide-board {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
+    .mng-mode-card.is-air .mng-guide-board {
+      background: var(--brand-mpmg-soft);
+      color: var(--brand-mpmg);
+      border-color: var(--brand-mpmg-border);
     }
     .mng-tt-pills {
       display: flex;
@@ -4837,32 +4956,29 @@
       gap: 4px;
       padding: 4px 8px;
       border-radius: 7px;
-      background: #ffffff;
+      background: #f8fafc;
       border: 1px solid #e2e8f0;
-      color: #1e293b;
+      color: #334155;
       font-size: 11.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       text-decoration: none;
       white-space: nowrap;
       cursor: pointer;
-      transition: transform 0.1s, filter 0.12s;
+      transition: transform 0.1s, background-color 0.12s, border-color 0.12s;
     }
     a.mng-tt-pill:active { transform: scale(0.96); }
-    a.mng-tt-pill.is-rail { border-color: #99f6e4; color: #0f766e; }
     a.mng-tt-pill.is-rail.is-rec { background: #0d9488; border-color: #0d9488; color: #ffffff; }
-    a.mng-tt-pill.is-air { border-color: #fbcfe8; color: #be185d; }
-    a.mng-tt-pill.is-air.is-rec { background: #db2777; border-color: #db2777; color: #ffffff; }
-    a.mng-tt-pill .tt-kind { font-size: 10px; font-weight: 800; opacity: 0.88; }
-    a.mng-tt-pill .tt-dur { font-size: 10px; font-weight: 600; opacity: 0.82; }
+    a.mng-tt-pill.is-air.is-rec { background: var(--brand-mpmg); border-color: var(--brand-mpmg); color: #ffffff; }
+    a.mng-tt-pill .tt-kind { font-size: 10px; font-weight: 800; opacity: 0.85; }
+    a.mng-tt-pill .tt-dur { font-size: 10px; font-weight: 600; opacity: 0.8; }
     .mng-tt-note {
       font-size: 11px;
-      color: #64748b;
+      color: #94a3b8;
       font-weight: 600;
-      padding: 2px 2px 0;
     }
 
-    /* 3등분 미니멀 액션 버튼 바 (괄호·중복 문구 제거) */
+    /* 미니멀 모노크롬 3등분 액션 바 */
     .mng-transit-actions {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4872,9 +4988,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 32px;
+      gap: 5px;
+      height: 34px;
       padding: 0 8px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #334155;
@@ -4883,12 +5000,131 @@
       text-decoration: none;
       white-space: nowrap;
       cursor: pointer;
-      transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
     }
     .mng-t-chip:active { transform: scale(0.97); }
-    .mng-t-chip.is-route { color: #047857; border-color: #bbf7d0; background: #f0fdf4; }
-    .mng-t-chip.is-rail { color: #0f766e; border-color: #99f6e4; background: #f0fdfa; }
-    .mng-t-chip.is-air { color: #be185d; border-color: #fbcfe8; background: #fdf2f8; }
+    .mng-t-chip svg { width: 13.5px; height: 13.5px; flex-shrink: 0; }
+    .mng-t-chip.is-route svg { color: #059669; }
+    .mng-t-chip.is-rail svg { color: #0d9488; }
+    .mng-t-chip.is-air svg { color: var(--brand-mpmg); }
+
+    /* [v34] 커스텀 도착 시각 피커 모달 (PC 플로팅 카드 · 모바일 바텀시트) */
+    #mngTimeModal {
+      z-index: 88;
+    }
+    .modal.modal-time-picker {
+      max-width: 348px;
+      padding: 18px 18px 16px;
+      border-radius: 20px;
+    }
+    .tp-display-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .tp-display-time {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--brand-mpmg);
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .tp-ampm-seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: #e2e8f0;
+      gap: 2px;
+    }
+    .tp-ampm-btn {
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+    }
+    .tp-ampm-btn.active {
+      background: #ffffff;
+      color: var(--brand-mpmg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+    .tp-presets {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tp-preset-btn {
+      flex: 1 1 auto;
+      min-width: 48px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .tp-preset-btn:active { transform: scale(0.96); }
+    .tp-section-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin: 0 0 6px 2px;
+      letter-spacing: 0.01em;
+    }
+    .tp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .tp-cell {
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
+    }
+    .tp-cell:active { transform: scale(0.94); }
+    .tp-cell.active {
+      background: var(--brand-mpmg);
+      border-color: var(--brand-mpmg);
+      color: #ffffff;
+      font-weight: 800;
+    }
+    .tp-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
 
     /* [v26] 아티스트 연간 스케줄 대시보드 & 월간|연간 세그먼트 토글 */
     .mode-seg-toggle {
@@ -5112,7 +5348,7 @@
 
     @media (hover: hover) and (pointer: fine) {
       .mng-t-chip:hover { filter: brightness(0.96); }
-      .mng-reset-origin:hover, .mng-swap-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+      .mng-icon-btn:hover, .mng-swap-btn:hover, .mng-time-pill:hover { background: var(--brand-mpmg-soft); border-color: var(--brand-mpmg-border); color: var(--brand-mpmg); }
       .am-cell-btn.has-val:hover { filter: brightness(0.95); }
       .annual-bar-col:hover { background: #f1f5f9; }
     }
@@ -5126,28 +5362,14 @@
       .staff-row-main { grid-column: 1; }
       .staff-row-action { grid-column: 2; grid-row: 1; }
       .staff-row-perms { grid-column: 1 / -1; }
-      .mng-addr-row {
-        grid-template-columns: minmax(0, 1fr) 36px;
-        grid-template-rows: auto auto;
-        gap: 6px;
-      }
-      .mng-addr-field { height: 38px; }
-      .mng-addr-field:first-of-type { grid-column: 1; grid-row: 1; }
-      .mng-addr-field:last-of-type { grid-column: 1; grid-row: 2; }
+      .mng-stepper-row { height: 40px; }
       .mng-addr-input { font-size: 16px; }
-      .mng-swap-btn {
-        display: inline-flex;
-        grid-column: 2;
-        grid-row: 1 / 3;
-        width: 36px;
-        height: 100%;
-        min-height: 44px;
-        border-radius: 10px;
-        font-size: 15px;
-      }
-      .mng-swap-btn .swap-glyph {
-        display: inline-block;
-        transform: rotate(90deg);
+      .mng-swap-btn { width: 32px; height: 32px; }
+      .modal.modal-time-picker {
+        border-radius: 22px 22px 0 0;
+        max-width: 100%;
+        padding: 0 18px calc(18px + env(safe-area-inset-bottom));
+        animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .annual-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5546,12 +5768,13 @@
 
     @media (hover: hover) and (pointer: fine) {
       .mng-drive-card:hover { border-color: var(--brand-mpmg); }
-      a.mng-tt-pill:hover { filter: brightness(0.95); }
+      .mng-t-chip:hover { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+      a.mng-tt-pill:hover { filter: brightness(0.96); }
+      .tp-preset-btn:hover, .tp-cell:not(.active):hover { background: var(--brand-mpmg-soft); border-color: var(--brand-mpmg-border); color: var(--brand-mpmg); }
     }
     @media (max-width: 960px) {
-      .mng-target-field { height: 28px; }
-      .mng-target-input { font-size: 13px; width: 84px; height: 24px; }
-      .mng-t-chip { height: 34px; font-size: 12px; }
+      .mng-t-chip { height: 36px; font-size: 12.5px; }
+      .tp-cell { height: 38px; font-size: 14px; }
     }
   </style>
 </head>
@@ -6513,6 +6736,43 @@
     </div>
   </div>
 
+  <!-- 매니지먼트 도착 시각 설정 커스텀 피커 (PC 팝오버 · 모바일 바텀시트) -->
+  <div id="mngTimeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mngTimeModalTitle">
+    <div class="modal modal-time-picker">
+      <div class="sheet-handle"></div>
+      <div class="modal-head" style="margin-bottom:12px;">
+        <h3 id="mngTimeModalTitle" style="margin:0;font-size:15.5px;">현장 도착 시각</h3>
+        <button type="button" class="modal-close-icon" data-close="mngTimeModal" aria-label="닫기">×</button>
+      </div>
+      <div class="tp-display-bar">
+        <span id="tpDisplayTime" class="tp-display-time">17:00</span>
+        <div class="tp-ampm-seg" role="group" aria-label="오전 오후 선택">
+          <button type="button" class="tp-ampm-btn" data-tp-ampm="AM">오전</button>
+          <button type="button" class="tp-ampm-btn active" data-tp-ampm="PM">오후</button>
+        </div>
+      </div>
+      <div class="tp-presets">
+        <button type="button" class="tp-preset-btn" data-tp-preset="09:00">09:00</button>
+        <button type="button" class="tp-preset-btn" data-tp-preset="11:00">11:00</button>
+        <button type="button" class="tp-preset-btn" data-tp-preset="13:00">13:00</button>
+        <button type="button" class="tp-preset-btn" data-tp-preset="15:00">15:00</button>
+        <button type="button" class="tp-preset-btn" data-tp-preset="17:00">17:00</button>
+        <button type="button" class="tp-preset-btn" data-tp-preset="19:00">19:00</button>
+      </div>
+      <div class="tp-section-lbl">시</div>
+      <div id="tpHourGrid" class="tp-grid"></div>
+      <div class="tp-section-lbl">분</div>
+      <div id="tpMinGrid" class="tp-grid"></div>
+      <div class="tp-foot">
+        <button type="button" id="btnTpClear" class="btn btn-sm">시각 해제</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-sm" data-close="mngTimeModal">취소</button>
+          <button type="button" id="btnTpApply" class="btn btn-primary btn-sm">적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 모바일 공용 선택 바텀시트 -->
   <div id="selectSheetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selectSheetTitle">
     <div class="modal modal-select-sheet">
@@ -6601,7 +6861,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '33';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '34';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -11902,8 +12162,58 @@ function doGet(e) {
       return 2 * R * Math.asin(Math.sqrt(x));
     }
 
+    const MNG_ARRIVAL_BUFFER_MIN = 20;
     let currentMngRouteInfo = null;
     let currentMngAutoArrival = '';
+    const tpState = { ampm: 'PM', hour12: 5, minute: 0 };
+
+    // KTX·SRT / 국내선 항공 표준 소요시간 참고 테이블 (공공데이터포털 API 522/지연 시 무중단 안내용)
+    const KR_RAIL_GUIDE = [
+      { keys: ['부산', '해운대', '벡스코', '삼락'], dep: '서울', arr: '부산', minDur: 155, headway: '15~25분', hub: '부산역' },
+      { keys: ['대구', '수성', '대덕문화전당'], dep: '서울', arr: '동대구', minDur: 105, headway: '15~25분', hub: '동대구역' },
+      { keys: ['대전'], dep: '서울', arr: '대전', minDur: 60, headway: '10~20분', hub: '대전역' },
+      { keys: ['광주'], dep: '용산', arr: '광주송정', minDur: 110, headway: '20~35분', hub: '광주송정역' },
+      { keys: ['울산'], dep: '서울', arr: '울산', minDur: 135, headway: '20~35분', hub: '울산역' },
+      { keys: ['익산'], dep: '용산', arr: '익산', minDur: 80, headway: '20~30분', hub: '익산역' },
+      { keys: ['전주'], dep: '용산', arr: '전주', minDur: 100, headway: '30~45분', hub: '전주역' },
+      { keys: ['여수'], dep: '용산', arr: '여수EXPO', minDur: 175, headway: '40~60분', hub: '여수엑스포역' },
+      { keys: ['순천'], dep: '용산', arr: '순천', minDur: 155, headway: '40~60분', hub: '순천역' },
+      { keys: ['목포'], dep: '용산', arr: '목포', minDur: 145, headway: '40~60분', hub: '목포역' },
+      { keys: ['강릉'], dep: '서울', arr: '강릉', minDur: 115, headway: '30~60분', hub: '강릉역' },
+      { keys: ['원주'], dep: '청량리', arr: '원주', minDur: 48, headway: '30~50분', hub: '원주역' },
+      { keys: ['춘천'], dep: '용산', arr: '춘천', minDur: 75, headway: '30~50분', hub: '춘천역' },
+      { keys: ['포항'], dep: '서울', arr: '포항', minDur: 145, headway: '40~60분', hub: '포항역' },
+      { keys: ['경주'], dep: '서울', arr: '경주', minDur: 125, headway: '30~50분', hub: '경주역' },
+      { keys: ['안동'], dep: '청량리', arr: '안동', minDur: 125, headway: '60분', hub: '안동역' },
+      { keys: ['구미', '김천'], dep: '서울', arr: '김천(구미)', minDur: 85, headway: '30~45분', hub: '김천구미역' },
+      { keys: ['창원', '마산'], dep: '서울', arr: '창원중앙', minDur: 165, headway: '40~60분', hub: '창원중앙역' },
+      { keys: ['진주'], dep: '서울', arr: '진주', minDur: 205, headway: '60분', hub: '진주역' },
+      { keys: ['청주', '오송', '세종'], dep: '서울', arr: '오송', minDur: 50, headway: '15~25분', hub: '오송역' },
+      { keys: ['천안', '아산'], dep: '서울', arr: '천안아산', minDur: 38, headway: '15~25분', hub: '천안아산역' },
+      { keys: ['공주'], dep: '용산', arr: '공주', minDur: 65, headway: '40~60분', hub: '공주역' },
+      { keys: ['논산'], dep: '용산', arr: '논산', minDur: 85, headway: '50~60분', hub: '논산역' },
+    ];
+
+    const KR_FLIGHT_GUIDE = [
+      { keys: ['제주', '서귀포'], dep: '김포', arr: '제주', minDur: 70, headway: '10~20분' },
+      { keys: ['부산', '김해', '삼락'], dep: '김포', arr: '김해', minDur: 60, headway: '30~45분' },
+      { keys: ['대구'], dep: '김포', arr: '대구', minDur: 55, headway: '일 2~4편' },
+      { keys: ['광주'], dep: '김포', arr: '광주', minDur: 55, headway: '일 4~6편' },
+      { keys: ['여수'], dep: '김포', arr: '여수', minDur: 60, headway: '일 4~6편' },
+      { keys: ['울산'], dep: '김포', arr: '울산', minDur: 60, headway: '일 4~6편' },
+      { keys: ['포항', '경주'], dep: '김포', arr: '포항경주', minDur: 60, headway: '일 2편' },
+      { keys: ['사천', '진주'], dep: '김포', arr: '사천', minDur: 60, headway: '일 2편' },
+    ];
+
+    const MNG_ICONS = {
+      route: '<svg class="mng-head-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>',
+      clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+      swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>',
+      reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+      bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 18v2"/><path d="M16 18v2"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>',
+      train: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14"/><path d="M9 17l-2 4"/><path d="M15 17l2 4"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>',
+      plane: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+    };
 
     function extractTargetArrivalFromSchedule(scheduleCtx) {
       const startTime = scheduleCtx?.startTime || '';
@@ -11935,7 +12245,7 @@ function doGet(e) {
       const combined = `${origin} ${dest} ${titleText}`;
       const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combined.includes(kw)) || '';
       const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combined.includes(kw)) || '';
-      const airHubRail = ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천', '청주'].includes(matchedRail);
+      const airHubRail = ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천'].includes(matchedRail);
       return {
         matchedRail,
         matchedFlight,
@@ -11971,18 +12281,87 @@ function doGet(e) {
       return ($('mngTargetTime')?.value || '').trim();
     }
 
-    function computeRecommendedDeparture(durationMin, extraBuffer = 15) {
+    function syncMngTimeTriggerUI() {
+      const pill = $('btnMngTimeTrigger');
+      if (!pill) return;
+      const val = getMngTargetArrivalTime();
+      if (val) {
+        pill.classList.add('is-set');
+        pill.innerHTML = `${MNG_ICONS.clock}<span>${esc(val)} 도착</span>`;
+      } else {
+        pill.classList.remove('is-set');
+        pill.innerHTML = `${MNG_ICONS.clock}<span>도착 시각</span>`;
+      }
+    }
+
+    function setMngTargetArrivalTime(hhmm, triggerRecalc = true) {
+      const inp = $('mngTargetTime');
+      if (inp) inp.value = hhmm || '';
+      syncMngTimeTriggerUI();
+      if (triggerRecalc) {
+        if (currentMngRouteInfo) renderDriveCard(currentMngRouteInfo);
+        refreshMngTimetablesFromInputs(false);
+      }
+    }
+
+    function renderTimePickerModalState() {
+      const h24 = tpState.ampm === 'AM'
+        ? (tpState.hour12 === 12 ? 0 : tpState.hour12)
+        : (tpState.hour12 === 12 ? 12 : tpState.hour12 + 12);
+      const disp = $('tpDisplayTime');
+      if (disp) disp.textContent = `${pad2(h24)}:${pad2(tpState.minute)}`;
+
+      document.querySelectorAll('[data-tp-ampm]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tpAmpm === tpState.ampm);
+      });
+
+      const hGrid = $('tpHourGrid');
+      if (hGrid) {
+        const hours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        hGrid.innerHTML = hours.map((h) => {
+          const dispH = tpState.ampm === 'AM' ? (h === 12 ? '00' : pad2(h)) : (h === 12 ? '12' : pad2(h + 12));
+          return `<button type="button" class="tp-cell ${tpState.hour12 === h ? 'active' : ''}" data-tp-hour="${h}">${dispH}</button>`;
+        }).join('');
+      }
+
+      const mGrid = $('tpMinGrid');
+      if (mGrid) {
+        const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+        mGrid.innerHTML = mins.map((m) =>
+          `<button type="button" class="tp-cell ${tpState.minute === m ? 'active' : ''}" data-tp-min="${m}">${pad2(m)}</button>`
+        ).join('');
+      }
+    }
+
+    function openMngTimePicker() {
+      const cur = getMngTargetArrivalTime() || '17:00';
+      const [hh, mm] = cur.split(':').map(Number);
+      const h24 = Number.isFinite(hh) ? hh : 17;
+      const mVal = Number.isFinite(mm) ? Math.round(mm / 5) * 5 % 60 : 0;
+      tpState.ampm = h24 < 12 ? 'AM' : 'PM';
+      tpState.hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      tpState.minute = mVal;
+      renderTimePickerModalState();
+      openModal('mngTimeModal');
+    }
+
+    function computeTimeBeforeTarget(totalMinutes) {
       const targetVal = getMngTargetArrivalTime();
       if (!targetVal) return '';
       const targetMin = timeToMin(targetVal);
-      if (targetMin === null || !Number.isFinite(durationMin)) return '';
-      let depMin = targetMin - Math.round(durationMin) - extraBuffer;
+      if (targetMin === null || !Number.isFinite(totalMinutes)) return '';
+      let depMin = targetMin - Math.round(totalMinutes);
       let prevDay = false;
       if (depMin < 0) {
         depMin += 1440;
         prevDay = true;
       }
-      return `${prevDay ? '전날 ' : ''}${pad2(Math.floor(depMin / 60) % 24)}:${pad2(depMin % 60)} 출발`;
+      return `${prevDay ? '전날 ' : ''}${pad2(Math.floor(depMin / 60) % 24)}:${pad2(depMin % 60)}`;
+    }
+
+    function computeRecommendedDeparture(durationMin, extraBuffer = MNG_ARRIVAL_BUFFER_MIN) {
+      const t = computeTimeBeforeTarget(Math.round(durationMin) + extraBuffer);
+      return t ? `${t} 출발` : '';
     }
 
     function formatCompactDuration(mins) {
@@ -12011,45 +12390,44 @@ function doGet(e) {
 
       if (!obj || obj.isIdle) {
         card.className = 'mng-drive-card is-idle';
-        card.innerHTML = `<div class="mng-drive-top"><span class="mng-drive-main" style="color:var(--muted);font-size:12px;">${esc(obj?.text || '도착지를 입력하면 최단시간을 계산합니다')}</span></div>`;
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-sub">${esc(obj?.text || '도착지를 입력하면 최단시간을 계산합니다')}</span></div>`;
         return;
       }
       if (obj.isLoading) {
         card.className = 'mng-drive-card';
-        card.innerHTML = `<div class="mng-drive-top"><span class="mng-drive-main" style="color:var(--brand-mpmg);font-size:12px;">최단 차량 시간 계산 중...</span></div>`;
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-sub" style="color:var(--brand-mpmg);">최단 차량 시간 계산 중...</span></div>`;
         return;
       }
       if (obj.isError) {
         card.className = 'mng-drive-card is-error';
-        card.innerHTML = `<div class="mng-drive-top"><span class="mng-drive-main" style="color:#b45309;font-size:12px;">${esc(obj.text)}</span></div><div class="mng-drive-sub">시·구 또는 도로명 주소를 입력한 뒤 눌러 주세요.</div>`;
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13px;color:#b45309;">${esc(obj.text)}</span><span class="mng-drive-sub">시·구 또는 도로명 주소를 입력해 주세요</span></div>`;
         return;
       }
       if (obj.isSea) {
         card.className = 'mng-drive-card';
-        card.innerHTML = `<div class="mng-drive-top"><span class="mng-drive-main">항공 이동 구간</span></div><div class="mng-drive-sub">육로 차량 이동 불가 · 아래 항공 시간표를 확인하세요</div>`;
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13.5px;">항공 이동 구간</span><span class="mng-drive-sub">육로 차량 이동 불가 · 아래 항공 일정을 확인하세요</span></div>`;
         return;
       }
 
       const durText = formatCompactDuration(obj.durationMin);
       const kmNum = Number(obj.distanceKm || 0);
       const kmText = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
-      const depPill = computeRecommendedDeparture(obj.durationMin, 15);
-      const subParts = [];
+      const depPill = computeRecommendedDeparture(obj.durationMin, MNG_ARRIVAL_BUFFER_MIN);
+      const subParts = [kmText];
       if (obj.toll > 0) subParts.push(`통행료 ${obj.toll.toLocaleString('ko-KR')}원`);
-      if (obj.taxi > 0) subParts.push(`택시 약 ${(Math.round(obj.taxi / 1000) * 1000).toLocaleString('ko-KR')}원`);
-      if (subParts.length === 0) subParts.push(obj.isLive ? '카카오 최단시간 기준' : '도로 예상 시간');
+      subParts.push(obj.isLive ? '최단시간' : '예상 경로');
 
       card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
       card.innerHTML = `
-        <div class="mng-drive-top">
-          <span class="mng-drive-main">
+        <div class="mng-drive-left">
+          <div class="mng-drive-main">
             ${obj.isLive ? '<span class="mng-live-dot" aria-hidden="true"></span>' : ''}
-            <span>차량 ${esc(durText)}</span>
-            <span class="mng-drive-dist">· ${esc(kmText)}</span>
-          </span>
-          ${depPill ? `<span class="mng-depart-pill">${esc(depPill)}</span>` : ''}
+            <span class="mng-drive-mode-tag">차량</span>
+            <span>${esc(durText)}</span>
+          </div>
+          <div class="mng-drive-sub">${esc(subParts.join(' · '))}</div>
         </div>
-        <div class="mng-drive-sub">${esc(subParts.join(' · '))}</div>
+        ${depPill ? `<div class="mng-drive-right"><span class="mng-depart-pill">${esc(depPill)}</span><span class="mng-depart-sub">여유 ${MNG_ARRIVAL_BUFFER_MIN}분</span></div>` : ''}
       `;
     }
 
@@ -12088,7 +12466,7 @@ function doGet(e) {
       }
 
       if (origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
-        renderDriveCard({ isLive: false, durationMin: 0, distanceKm: 0, toll: 0, taxi: 0, text: '동일 위치' });
+        renderDriveCard({ isLive: false, durationMin: 0, distanceKm: 0, toll: 0 });
         return;
       }
 
@@ -12103,7 +12481,6 @@ function doGet(e) {
       const mySeq = ++mngRouteReqSeq;
       renderDriveCard({ isLoading: true });
 
-      // 1순위: Cloudflare Worker -> 카카오 모빌리티 최단시간(priority=TIME) 실시간 경로
       if (MNG_TRANSIT_PROXY_URL) {
         try {
           const pRes = await fetch(
@@ -12119,7 +12496,6 @@ function doGet(e) {
                 durationMin: pData.durationMin,
                 distanceKm: Number(pData.distanceKm || 0),
                 toll: pData.toll || 0,
-                taxi: pData.taxi || 0,
                 originName: pData.originName || origin,
                 destName: pData.destName || dest,
                 originCoord: pData.originCoord || null,
@@ -12141,7 +12517,6 @@ function doGet(e) {
         } catch (_) {}
       }
 
-      // 2순위 폴백: 내장 좌표 + OSRM 도로 경로
       const [origCoord, destCoord] = await Promise.all([
         geocodeKoreanPlace(origin),
         geocodeKoreanPlace(dest),
@@ -12190,7 +12565,6 @@ function doGet(e) {
         durationMin: Math.round(durMin),
         distanceKm: Number(distKm.toFixed(1)),
         toll: 0,
-        taxi: 0,
         originName: origin,
         destName: dest,
         originCoord: { lat: origCoord.lat, lng: origCoord.lon },
@@ -12199,6 +12573,40 @@ function doGet(e) {
       mngRouteCache.set(routeKey, resObj);
       refreshMngTransitLinks(resObj);
       renderDriveCard(resObj);
+    }
+
+    function buildFallbackGuideCard(kind, originText, destText, serverLastMile = 0) {
+      const isRail = kind === 'rail';
+      const table = isRail ? KR_RAIL_GUIDE : KR_FLIGHT_GUIDE;
+      const destHit = table.find((r) => r.keys.some((k) => destText.includes(k)));
+      const origHit = table.find((r) => r.keys.some((k) => originText.includes(k)));
+      const isReverse = !destHit && Boolean(origHit);
+      const rule = destHit || origHit;
+      if (!rule) return '';
+
+      const dep = isReverse ? rule.arr : rule.dep;
+      const arr = isReverse ? rule.dep : rule.arr;
+      const lastMile = serverLastMile > 0 ? serverLastMile : (isRail ? 20 : 30);
+      const extraAirportPad = isRail ? 0 : 15;
+      const boardBy = computeTimeBeforeTarget(rule.minDur + lastMile + MNG_ARRIVAL_BUFFER_MIN + extraAirportPad);
+      const href = isRail ? KORAIL_UNIFIED_URL : ($('mngFlightLink')?.href || 'https://www.google.com/travel/flights');
+      const lmLabel = isRail ? `역→현장 ${lastMile}분` : `공항→현장 ${lastMile}분`;
+
+      return `
+        <div class="mng-mode-card ${isRail ? 'is-rail' : 'is-air'}">
+          <a class="mng-guide-row" href="${href}" target="_blank" rel="noopener noreferrer">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+              <div class="mng-mode-title">
+                <span class="mng-mode-badge">${isRail ? 'KTX · SRT' : '항공'}</span>
+                <span>${esc(dep)}→${esc(arr)}</span>
+                <span class="mng-guide-time">약 ${esc(formatCompactDuration(rule.minDur))}</span>
+              </div>
+              <div class="mng-mode-sub">${esc(lmLabel)} · 배차 ${esc(rule.headway)}</div>
+            </div>
+            ${boardBy ? `<span class="mng-guide-board">${esc(boardBy)} 전 탑승</span>` : ''}
+          </a>
+        </div>
+      `;
     }
 
     async function fetchMngTimetables(originText, destText, dateStr, targetTime, needRail, needFlight, force = false) {
@@ -12212,63 +12620,66 @@ function doGet(e) {
 
       const renderRows = (railRes, flightRes) => {
         const cards = [];
-        if (needRail && railRes?.ok && Array.isArray(railRes.items) && railRes.items.length > 0) {
-          const items = railRes.items.slice(0, 3);
-          const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
-          const avgDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
-          const lmText = railRes.lastMileMin > 0 ? ` · 역→현장 ${railRes.lastMileMin}분` : '';
-          const recIdx = targetTime ? items.length - 1 : 0;
-          const pills = items.map((it, idx) => {
-            const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
-            const durTxt = dMin ? formatCompactDuration(dMin) : '';
-            return `<a class="mng-tt-pill is-rail ${idx === recIdx ? 'is-rec' : ''}" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.trainType)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
-          }).join('');
-          cards.push(`
-            <div class="mng-mode-card is-rail">
-              <div class="mng-mode-head">
-                <span>KTX · SRT ${esc(railRes.depStation || '서울')}→${esc(railRes.arrStation || '')}</span>
-                <span class="mng-mode-sub">${avgDur ? `최소 ${esc(avgDur)}` : ''}${esc(lmText)}${targetTime ? ` · ${esc(targetTime)} 도착 기준` : ''}</span>
+        if (needRail) {
+          if (railRes?.ok && Array.isArray(railRes.items) && railRes.items.length > 0) {
+            const items = railRes.items.slice(0, 3);
+            const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
+            const minDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
+            const lmText = railRes.lastMileMin > 0 ? ` · 역→현장 ${railRes.lastMileMin}분` : '';
+            const recIdx = targetTime ? items.length - 1 : 0;
+            const pills = items.map((it, idx) => {
+              const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
+              const durTxt = dMin ? formatCompactDuration(dMin) : '';
+              return `<a class="mng-tt-pill is-rail ${idx === recIdx ? 'is-rec' : ''}" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.trainType)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
+            }).join('');
+            cards.push(`
+              <div class="mng-mode-card is-rail">
+                <div class="mng-mode-head">
+                  <span class="mng-mode-title"><span class="mng-mode-badge">KTX · SRT</span><span>${esc(railRes.depStation || '서울')}→${esc(railRes.arrStation || '')}</span></span>
+                  <span class="mng-mode-sub">${minDur ? `최소 ${esc(minDur)}` : ''}${esc(lmText)}</span>
+                </div>
+                <div class="mng-tt-pills">${pills}</div>
               </div>
-              <div class="mng-tt-pills">${pills}</div>
-            </div>
-          `);
+            `);
+          } else {
+            const fbRail = buildFallbackGuideCard('rail', originText, destText, railRes?.lastMileMin || 0);
+            if (fbRail) cards.push(fbRail);
+          }
         }
-        if (needFlight && flightRes?.ok && Array.isArray(flightRes.items) && flightRes.items.length > 0) {
-          const items = flightRes.items.slice(0, 3);
-          const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
-          const avgDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
-          const lmText = flightRes.lastMileMin > 0 ? ` · 공항→현장 ${flightRes.lastMileMin}분` : '';
-          const recIdx = targetTime ? items.length - 1 : 0;
-          const pills = items.map((it, idx) => {
-            const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
-            const durTxt = dMin ? formatCompactDuration(dMin) : '';
-            return `<a class="mng-tt-pill is-air ${idx === recIdx ? 'is-rec' : ''}" href="${flightUrl}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.airline)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
-          }).join('');
-          cards.push(`
-            <div class="mng-mode-card is-air">
-              <div class="mng-mode-head">
-                <span>항공 ${esc(flightRes.depAirport || '김포')}→${esc(flightRes.arrAirport || '')}</span>
-                <span class="mng-mode-sub">${avgDur ? `비행 ${esc(avgDur)}` : ''}${esc(lmText)}${targetTime ? ` · ${esc(targetTime)} 도착 기준` : ''}</span>
+
+        if (needFlight) {
+          if (flightRes?.ok && Array.isArray(flightRes.items) && flightRes.items.length > 0) {
+            const items = flightRes.items.slice(0, 3);
+            const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
+            const minDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
+            const lmText = flightRes.lastMileMin > 0 ? ` · 공항→현장 ${flightRes.lastMileMin}분` : '';
+            const recIdx = targetTime ? items.length - 1 : 0;
+            const pills = items.map((it, idx) => {
+              const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
+              const durTxt = dMin ? formatCompactDuration(dMin) : '';
+              return `<a class="mng-tt-pill is-air ${idx === recIdx ? 'is-rec' : ''}" href="${flightUrl}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.airline)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
+            }).join('');
+            cards.push(`
+              <div class="mng-mode-card is-air">
+                <div class="mng-mode-head">
+                  <span class="mng-mode-title"><span class="mng-mode-badge">항공</span><span>${esc(flightRes.depAirport || '김포')}→${esc(flightRes.arrAirport || '')}</span></span>
+                  <span class="mng-mode-sub">${minDur ? `비행 ${esc(minDur)}` : ''}${esc(lmText)}</span>
+                </div>
+                <div class="mng-tt-pills">${pills}</div>
               </div>
-              <div class="mng-tt-pills">${pills}</div>
-            </div>
-          `);
+            `);
+          } else {
+            const fbAir = buildFallbackGuideCard('flight', originText, destText, flightRes?.lastMileMin || 0);
+            if (fbAir) cards.push(fbAir);
+          }
         }
 
         if (cards.length > 0) {
           box.classList.remove('hidden');
           box.innerHTML = cards.join('');
         } else {
-          const reasons = [];
-          if (needRail && railRes?.reason) reasons.push(railRes.reason);
-          if (needFlight && flightRes?.reason) reasons.push(flightRes.reason);
-          if (reasons.length > 0) {
-            box.classList.remove('hidden');
-            box.innerHTML = `<div class="mng-tt-note">${esc(reasons.join(' · '))}</div>`;
-          } else {
-            box.classList.add('hidden');
-            box.innerHTML = '';
-          }
+          box.classList.add('hidden');
+          box.innerHTML = '';
         }
       };
 
@@ -12282,7 +12693,7 @@ function doGet(e) {
       box.classList.remove('hidden');
       box.innerHTML = '<div class="mng-tt-note">열차·항공 시간표 조회 중...</div>';
 
-      const timeParam = targetTime ? `&time=${encodeURIComponent(targetTime)}` : '';
+      const timeParam = targetTime ? `&time=${encodeURIComponent(targetTime)}&buffer=${MNG_ARRIVAL_BUFFER_MIN}` : '';
       const originParam = originText ? `&origin=${encodeURIComponent(originText)}` : '';
       const [railRes, flightRes] = await Promise.all([
         needRail
@@ -12357,38 +12768,46 @@ function doGet(e) {
 
       transitBox.classList.remove('hidden');
       transitBox.innerHTML = `
+        <input type="hidden" id="mngTargetTime" value="${esc(autoArrival)}" />
         <div class="mng-transit-head">
           <div class="mng-head-left">
+            ${MNG_ICONS.route}
             <span class="mng-transit-title">이동 · 교통</span>
-            <label class="mng-target-field" title="현장 도착 목표 시각을 입력하면 차량·기차·항공 출발 시각을 자동 역산합니다">
-              <span class="mng-target-lbl">도착</span>
-              <input type="time" id="mngTargetTime" class="mng-target-input" value="${esc(autoArrival)}" />
-            </label>
           </div>
           <div class="mng-head-actions">
-            <button type="button" class="mng-reset-origin hidden" id="btnMngCopyRoute">복사</button>
-            <button type="button" class="mng-reset-origin" id="btnMngResetAddr" title="기본값으로 복원">↺</button>
+            <button type="button" id="btnMngTimeTrigger" class="mng-time-pill ${autoArrival ? 'is-set' : ''}" title="현장 도착 시각 설정">${MNG_ICONS.clock}<span>${autoArrival ? `${esc(autoArrival)} 도착` : '도착 시각'}</span></button>
+            <button type="button" id="btnMngCopyRoute" class="mng-icon-btn hidden" title="이동 요약 복사" aria-label="이동 요약 복사">${COPY_ICON_SVG}</button>
+            <button type="button" id="btnMngResetAddr" class="mng-icon-btn" title="기본값으로 복원" aria-label="기본값 복원">${MNG_ICONS.reset}</button>
           </div>
         </div>
-        <div class="mng-addr-row">
-          <label class="mng-addr-field">
-            <span class="mng-addr-tag">출발</span>
-            <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(MNG_OFFICE_ORIGIN)}" placeholder="출발지" autocomplete="off" />
-          </label>
-          <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" aria-label="출발 도착 전환"><span class="swap-glyph">⇄</span></button>
-          <label class="mng-addr-field">
-            <span class="mng-addr-tag is-dest">도착</span>
-            <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 입력" autocomplete="off" />
-          </label>
+        <div class="mng-route-stepper">
+          <div class="mng-stepper-rail" aria-hidden="true">
+            <span class="mng-rail-dot is-origin"></span>
+            <span class="mng-rail-line"></span>
+            <span class="mng-rail-dot is-dest"></span>
+          </div>
+          <div class="mng-stepper-inputs">
+            <label class="mng-stepper-row">
+              <span class="mng-row-lbl">출발</span>
+              <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(MNG_OFFICE_ORIGIN)}" placeholder="출발지 입력" autocomplete="off" />
+            </label>
+            <label class="mng-stepper-row">
+              <span class="mng-row-lbl">도착</span>
+              <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 입력" autocomplete="off" />
+            </label>
+          </div>
+          <div class="mng-swap-col">
+            <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" title="출발 · 도착 전환" aria-label="출발 도착 전환">${MNG_ICONS.swap}</button>
+          </div>
         </div>
         <div class="mng-summary-stack">
           <button type="button" id="btnMngDriveTime" class="mng-drive-card is-idle"></button>
           <div id="mngTimetableBox" class="mng-timetable-box hidden"></div>
         </div>
         <div class="mng-transit-actions">
-          <a id="mngTransitLink" class="mng-t-chip is-route" href="${naverTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통</a>
-          <a class="mng-t-chip is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer">KTX · SRT</a>
-          <a id="mngFlightLink" class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권</a>
+          <a id="mngTransitLink" class="mng-t-chip is-route" href="${naverTransitUrl}" target="_blank" rel="noopener noreferrer">${MNG_ICONS.bus}<span>대중교통</span></a>
+          <a class="mng-t-chip is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer">${MNG_ICONS.train}<span>KTX · SRT</span></a>
+          <a id="mngFlightLink" class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">${MNG_ICONS.plane}<span>항공권</span></a>
         </div>
       `;
 
@@ -14762,6 +15181,54 @@ function doGet(e) {
         return;
       }
 
+      if (e.target.closest('#btnMngTimeTrigger')) {
+        openMngTimePicker();
+        return;
+      }
+
+      const tpAmpmBtn = e.target.closest('[data-tp-ampm]');
+      if (tpAmpmBtn) {
+        tpState.ampm = tpAmpmBtn.dataset.tpAmpm;
+        renderTimePickerModalState();
+        return;
+      }
+
+      const tpHourBtn = e.target.closest('[data-tp-hour]');
+      if (tpHourBtn) {
+        tpState.hour12 = Number(tpHourBtn.dataset.tpHour);
+        renderTimePickerModalState();
+        return;
+      }
+
+      const tpMinBtn = e.target.closest('[data-tp-min]');
+      if (tpMinBtn) {
+        tpState.minute = Number(tpMinBtn.dataset.tpMin);
+        renderTimePickerModalState();
+        return;
+      }
+
+      const tpPresetBtn = e.target.closest('[data-tp-preset]');
+      if (tpPresetBtn) {
+        setMngTargetArrivalTime(tpPresetBtn.dataset.tpPreset, true);
+        closeModal('mngTimeModal');
+        return;
+      }
+
+      if (e.target.closest('#btnTpClear')) {
+        setMngTargetArrivalTime('', true);
+        closeModal('mngTimeModal');
+        return;
+      }
+
+      if (e.target.closest('#btnTpApply')) {
+        const h24 = tpState.ampm === 'AM'
+          ? (tpState.hour12 === 12 ? 0 : tpState.hour12)
+          : (tpState.hour12 === 12 ? 12 : tpState.hour12 + 12);
+        setMngTargetArrivalTime(`${pad2(h24)}:${pad2(tpState.minute)}`, true);
+        closeModal('mngTimeModal');
+        return;
+      }
+
       if (e.target.closest('#btnMngDriveTime')) {
         calculateMngDriveTime(true);
         refreshMngTimetablesFromInputs(true);
@@ -14775,12 +15242,12 @@ function doGet(e) {
         const durTxt = formatCompactDuration(currentMngRouteInfo.durationMin);
         const kmNum = Number(currentMngRouteInfo.distanceKm || 0);
         const kmTxt = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
-        const depRec = computeRecommendedDeparture(currentMngRouteInfo.durationMin, 15);
+        const depRec = computeRecommendedDeparture(currentMngRouteInfo.durationMin, MNG_ARRIVAL_BUFFER_MIN);
         const lines = [
           `[이동] ${origin} → ${dest}`,
           `차량 최단 : ${durTxt} · ${kmTxt}${currentMngRouteInfo.toll > 0 ? ` · 통행료 ${currentMngRouteInfo.toll.toLocaleString('ko-KR')}원` : ''}`,
         ];
-        if (depRec) lines.push(`출발 권장 : ${depRec} (${getMngTargetArrivalTime()} 도착 기준)`);
+        if (depRec) lines.push(`출발 권장 : ${depRec} (${getMngTargetArrivalTime()} 도착 · 여유 ${MNG_ARRIVAL_BUFFER_MIN}분)`);
         copyTextToClipboard(lines.join('\n')).then((ok) => {
           showToast(ok ? '이동 요약이 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'default' : 'warn');
         });
@@ -14803,10 +15270,9 @@ function doGet(e) {
       if (e.target.closest('#btnMngResetAddr')) {
         const oEl = $('mngOriginInput');
         const dEl = $('mngDestInput');
-        const tEl = $('mngTargetTime');
         if (oEl) oEl.value = MNG_OFFICE_ORIGIN;
         if (dEl) dEl.value = $('schLocation')?.value || '';
-        if (tEl) tEl.value = currentMngAutoArrival || '';
+        setMngTargetArrivalTime(currentMngAutoArrival || '', false);
         calculateMngDriveTime(false);
         refreshMngTimetablesFromInputs(false);
         return;
