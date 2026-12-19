@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="26">
+<html lang="ko" data-app-version="27">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -655,13 +655,12 @@
       background: #ffffff;
     }
     .staff-row-item {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(250px, 1.05fr) minmax(0, 1.55fr) 86px;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
       padding: 10px 14px;
       border-bottom: 1px solid #f1f5f9;
-      flex-wrap: wrap;
     }
     .staff-row-item:last-child { border-bottom: none; }
     @media (hover: hover) and (pointer: fine) {
@@ -670,9 +669,8 @@
     .staff-row-main {
       display: flex;
       align-items: center;
-      gap: 8px;
-      min-width: 220px;
-      flex: 1;
+      gap: 7px;
+      min-width: 0;
       flex-wrap: wrap;
     }
     .staff-row-perms {
@@ -680,7 +678,28 @@
       align-items: center;
       gap: 4px;
       flex-wrap: wrap;
-      flex: 1.4;
+      min-width: 0;
+    }
+    .staff-row-action {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .staff-locked-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      user-select: none;
     }
     /* 토스트 알림 */
     .toast-banner {
@@ -1441,6 +1460,7 @@
     .memo-editor-name.team-creative { color: var(--team-creative-text); }
     .memo-editor-name.team-marketing { color: var(--team-marketing-text); }
     .memo-editor-name.team-anr { color: var(--team-anr-text); }
+    .memo-editor-name.team-mpmgmusic { color: var(--team-mpmgmusic-text); }
     .memo-history-toggle {
       border: 1px solid #e2e8f0;
       background: #f8fafc;
@@ -2147,6 +2167,10 @@
     .chip.team-chip-anr.active { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
     @media (hover: hover) and (pointer: fine) {
       .chip.team-chip-anr.active:hover { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
+    }
+    .chip.team-chip-none.active { background: var(--team-mpmgmusic-accent); border-color: var(--team-mpmgmusic-accent); color: #ffffff; }
+    @media (hover: hover) and (pointer: fine) {
+      .chip.team-chip-none.active:hover { background: var(--team-mpmgmusic-accent); border-color: var(--team-mpmgmusic-accent); color: #ffffff; }
     }
 
     .imp-chip {
@@ -4527,11 +4551,11 @@
       }
     }
 
-    /* [v26] 매니지먼트팀 전용 이동·교통 퀵 툴바 */
+    /* [v27] 매니지먼트팀 전용 이동·교통 툴팁 패널 (출발/도착 실시간 차량 소요시간 계산) */
     .mng-transit-box {
       margin-top: 8px;
       padding: 10px 11px;
-      border-radius: 10px;
+      border-radius: 11px;
       background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
       border: 1px solid #dbeafe;
       display: flex;
@@ -4548,39 +4572,110 @@
     .mng-transit-title {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #1e40af;
       letter-spacing: -0.01em;
     }
-    .mng-origin-pills {
+    .mng-tip-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
+      gap: 3px;
+      height: 19px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ede9fe 0%, #dbeafe 100%);
+      border: 1px solid #c7d2fe;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: lowercase;
+      cursor: help;
+      user-select: none;
     }
-    .mng-origin-btn {
-      height: 24px;
+    .mng-tip-badge::before {
+      content: '✦';
+      font-size: 9px;
+      color: #6366f1;
+    }
+    .mng-reset-origin {
+      height: 22px;
       padding: 0 8px;
       border-radius: 999px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
-      color: #475569;
-      font-size: 11px;
+      color: #64748b;
+      font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      max-width: 170px;
-      overflow: hidden;
-      text-overflow: ellipsis;
       transition: background-color 0.12s, color 0.12s, border-color 0.12s;
     }
-    .mng-origin-btn.active {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
+    .mng-addr-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+      align-items: center;
+      gap: 5px;
     }
+    .mng-addr-field {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+    .mng-addr-field:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    .mng-addr-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .mng-addr-tag.is-dest {
+      color: #047857;
+      background: #ecfdf5;
+    }
+    .mng-addr-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      outline: none;
+    }
+    .mng-swap-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s, transform 0.12s;
+    }
+    .mng-swap-btn:active { transform: rotate(180deg) scale(0.95); }
     .mng-transit-actions {
       display: flex;
       flex-wrap: wrap;
@@ -4591,10 +4686,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 28px;
-      padding: 0 9px;
-      border-radius: 7px;
+      gap: 5px;
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #1e293b;
@@ -4602,9 +4697,26 @@
       font-weight: 700;
       text-decoration: none;
       white-space: nowrap;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
       transition: background-color 0.12s, border-color 0.12s, transform 0.1s;
     }
     .mng-t-chip:active { transform: scale(0.97); }
+    .mng-t-chip.is-drive {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .mng-t-chip.is-drive.is-loading {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .mng-t-chip.is-drive.is-error {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
+    }
     .mng-t-chip.is-route { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     .mng-t-chip.is-rail { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
     .mng-t-chip.is-air { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
@@ -4842,11 +4954,27 @@
 
     @media (hover: hover) and (pointer: fine) {
       .mng-t-chip:hover { filter: brightness(0.96); }
+      .mng-reset-origin:hover, .mng-swap-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
       .am-cell-btn.has-val:hover { filter: brightness(0.95); }
       .annual-bar-col:hover { background: #f1f5f9; }
     }
 
     @media (max-width: 960px) {
+      .staff-row-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 10px;
+        padding: 11px 12px;
+      }
+      .staff-row-main { grid-column: 1; }
+      .staff-row-action { grid-column: 2; grid-row: 1; }
+      .staff-row-perms { grid-column: 1 / -1; }
+      .mng-addr-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .mng-addr-field { height: 38px; }
+      .mng-addr-input { font-size: 16px; }
+      .mng-swap-btn { display: none; }
       .annual-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
@@ -5492,7 +5620,7 @@
           <div class="field">
             <label for="stfTeam">소속 팀</label>
             <select id="stfTeam" class="select" data-sheet-title="소속 팀 선택">
-              <option value="none">소속 없음</option>
+              <option value="none">MPMG MUSIC</option>
               <option value="management">매니지먼트</option>
               <option value="creative">크리에이티브</option>
               <option value="marketing">마케팅</option>
@@ -5587,7 +5715,7 @@
       <div class="bulk-format-box">
         <div><strong>입력 형식 (한 줄에 1명 · 탭 또는 쉼표 구분):</strong> <code>이름, 이메일, 소속팀, 권한등급</code></div>
         <div style="margin-top:3px;color:var(--muted);">
-          소속팀: 매니지먼트 / 크리에이티브 / 마케팅 / A&amp;R / 없음 &nbsp;·&nbsp; 권한등급: 부관리자 / 팀장 / 팀원 / 열람자 (생략 시 팀원)
+          소속팀: 매니지먼트 / 크리에이티브 / 마케팅 / A&amp;R / MPMG MUSIC &nbsp;·&nbsp; 권한등급: 부관리자 / 팀장 / 팀원 / 열람자 (생략 시 팀원)
         </div>
       </div>
 
@@ -5777,7 +5905,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '26';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '27';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -5937,6 +6065,7 @@
       creative: { label: '크리에이티브', cls: 'team-creative' },
       marketing: { label: '마케팅', cls: 'team-marketing' },
       anr: { label: 'A&R', cls: 'team-anr' },
+      none: { label: 'MPMG MUSIC', cls: 'team-mpmgmusic' },
     };
 
     const ROLE_LABELS = {
@@ -6047,15 +6176,14 @@
       subscribedYear: null,
       activeTab: 'schedules',
       viewMode: 'list',
-      year: new Date().getFullYear(),
-      month: new Date().getMonth() + 1,
+      year: Number(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 4)),
+      month: Number(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(5, 7)),
       selectedDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       listBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       weekBaseDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       selectedArtistSummary: '',
       artistSummaryMode: 'month',
       artistAnnualMonthFilter: 0,
-      mngTransitOriginMode: 'auto',
       selectedManagerDetail: '',
       quickAssignDept: '',
       quickAssignFilter: 'pending',
@@ -6731,7 +6859,7 @@
         { key: 'creative', label: '크리에이티브' },
         { key: 'marketing', label: '마케팅' },
         { key: 'anr', label: 'A&R' },
-        { key: 'none', label: '소속 없음' },
+        { key: 'none', label: 'MPMG MUSIC' },
       ];
       const filterKey = state.managerTeamFilter || 'all';
       const targetGroups = filterKey === 'all' ? teamDefs : teamDefs.filter((t) => t.key === filterKey);
@@ -7380,7 +7508,7 @@
         .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 
       const renderImpChip = (s) => {
-        const tMeta = TEAM_META[s.team];
+        const tMeta = TEAM_META[s.team || 'none'];
         const dotHtml = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
         const roleLabel = SHORT_ROLE_LABELS[s.role] || s.role;
         const tip = tMeta ? `${tMeta.label} · ${s.name} (${roleLabel})` : `${s.name} (${roleLabel})`;
@@ -7438,7 +7566,7 @@
       const real = getRealStaffProfile();
       if (!user || !real) return;
 
-      const teamInfo = TEAM_META[user.team] || null;
+      const teamInfo = TEAM_META[user.team || 'none'] || null;
       const teamHtml = teamInfo ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>` : '';
       const roleBadgeHtml = isAdminRole(user.role)
         ? '<span class="uc-role-badge role-admin">ADMIN</span>'
@@ -7528,14 +7656,13 @@
         { key: 'creative', label: '크리에이티브' },
         { key: 'marketing', label: '마케팅' },
         { key: 'anr', label: 'A&R' },
-        { key: 'none', label: '소속 없음' },
+        { key: 'none', label: 'MPMG MUSIC' },
       ];
 
       let mgrHtml = '<option value="">전체 담당자</option>';
-      const activeTeams = teamDefs.filter((t) => t.key !== 'none');
       mgrHtml +=
         '<optgroup label="팀별 필터">' +
-        activeTeams
+        teamDefs
           .map((t) => {
             const val = `__team__:${t.key}`;
             return `<option value="${val}" ${state.filters.manager === val ? 'selected' : ''}>${esc(t.label)} 팀 전체</option>`;
@@ -8189,7 +8316,7 @@
       const ym = ymKey(state.year, state.month);
       syncAllMonthLabels();
 
-      const teamInfo = TEAM_META[user.team] || null;
+      const teamInfo = TEAM_META[user.team || 'none'] || null;
       const teamBadgeHtml = teamInfo
         ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>`
         : '';
@@ -8262,7 +8389,7 @@
       if (state.selectedManagerDetail) {
         const targetName = state.selectedManagerDetail;
         const targetStaff = staffEntries.find((st) => st.name === targetName);
-        const tTeam = targetStaff ? TEAM_META[targetStaff.team] : null;
+        const tTeam = targetStaff ? TEAM_META[targetStaff.team || 'none'] : null;
         const tTeamHtml = tTeam ? `<span class="uc-team ${tTeam.cls}">${esc(tTeam.label)}</span>` : '';
         const mine = visible
           .filter((s) => (s.managers || []).includes(targetName))
@@ -8296,7 +8423,7 @@
         { key: 'creative', label: '크리에이티브' },
         { key: 'marketing', label: '마케팅' },
         { key: 'anr', label: 'A&R' },
-        { key: 'none', label: '소속 없음' },
+        { key: 'none', label: 'MPMG MUSIC' },
       ];
       const myTeamKey = curUser?.team && curUser.team !== 'none' ? curUser.team : '';
       const orderedTeams = myTeamKey
@@ -8958,7 +9085,7 @@
         { key: 'creative', label: '크리에이티브' },
         { key: 'marketing', label: '마케팅' },
         { key: 'anr', label: 'A&R' },
-        { key: 'none', label: '소속 없음' },
+        { key: 'none', label: 'MPMG MUSIC' },
       ];
 
       $('staffTeamChips').innerHTML = teamOrder.map((t) => {
@@ -8996,6 +9123,10 @@
             ? permBadges.map((p) => `<span class="staff-perm-tag is-on">${p.label}</span>`).join('')
             : `<span class="staff-perm-tag">${s.role === 'viewer' ? '본인 배정 열람만' : '기본 열람'}</span>`;
 
+        const actionHtml = canEditThis
+          ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>`
+          : '<span class="staff-locked-pill" title="총괄 관리자 계정은 총괄 관리자만 수정할 수 있습니다.">보호됨</span>';
+
         return `
           <div class="staff-row-item">
             <div class="staff-row-main">
@@ -9004,7 +9135,7 @@
               <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
             </div>
             <div class="staff-row-perms">${permHtml}</div>
-            ${canEditThis ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>` : ''}
+            <div class="staff-row-action">${actionHtml}</div>
           </div>
         `;
       };
@@ -9559,7 +9690,7 @@
         if (creatorRole === 'admin') {
           el.textContent = '본인만 볼 수 있는 개인 일정으로 저장됩니다.';
         } else {
-          const tMeta = TEAM_META[teamKey];
+          const tMeta = teamKey && teamKey !== 'none' ? TEAM_META[teamKey] : null;
           el.textContent = tMeta
             ? `작성자 본인과 ${tMeta.label} 부서장(팀장)에게만 표시됩니다.`
             : '작성자 본인과 총괄 관리자에게만 표시됩니다.';
@@ -9569,7 +9700,8 @@
       }
     }
 
-    const MNG_OFFICE_ORIGIN = '서울 마포구 서교동 엠피엠지';
+    const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
+    const KORAIL_UNIFIED_URL = 'https://www.korail.com/intro';
     const REGIONAL_RAIL_KEYWORDS = [
       '부산', '대구', '대전', '광주', '울산', '익산', '전주', '여수', '강릉', '춘천', '속초',
       '포항', '창원', '마산', '진주', '청주', '천안', '아산', '경주', '목포', '순천', '원주',
@@ -9583,26 +9715,270 @@
       '뉴욕', '런던', '파리', '미국', '유럽', '해외', '출국', '입국', '항공'
     ];
 
-    function findPreviousDayLocation(dateStr, currentId, currentStartTime, currentArtist) {
-      if (!dateStr) return null;
-      const dayItems = (state.schedulesByDate.get(dateStr) || [])
-        .filter((s) => !isCancelledSchedule(s) && s.id !== currentId && String(s.location || '').trim())
-        .sort((a, b) => `${a.startTime || '00:00'}`.localeCompare(`${b.startTime || '00:00'}`));
-      if (dayItems.length === 0) return null;
+    // 주요 공연장·방송국·사옥 좌표 내장 테이블 (즉시 매칭)
+    const KR_VENUE_COORDS = [
+      { keys: ['서강로 78', '서강로78', '엠피엠지', 'mpmg', '사무실', '사옥'], lat: 37.5518, lon: 126.9301 },
+      { keys: ['평촌아트홀'], lat: 37.3900, lon: 126.9539 },
+      { keys: ['송도컨벤시아', '송도 컨벤시아'], lat: 37.3886, lon: 126.6458 },
+      { keys: ['목동sbs', '목동 sbs'], lat: 37.5293, lon: 126.8742 },
+      { keys: ['상암mbc', '상암 mbc', 'mbc 신사옥', 'mbc-r'], lat: 37.5811, lon: 126.8907 },
+      { keys: ['상암sbs', 'sbs 프리즘타워', '프리즘타워'], lat: 37.5794, lon: 126.8926 },
+      { keys: ['여의도kbs', 'kbs 별관', 'kbs 신관', 'kbs 본관'], lat: 37.5256, lon: 126.9163 },
+      { keys: ['가빈아트홀'], lat: 37.5091, lon: 127.0642 },
+      { keys: ['대덕문화전당'], lat: 35.8390, lon: 128.5798 },
+      { keys: ['익산예술의전당'], lat: 35.9636, lon: 126.9762 },
+      { keys: ['올림픽공원', '올림픽홀', 'kspo', '체조경기장', '핸드볼경기장', '88잔디마당'], lat: 37.5209, lon: 127.1215 },
+      { keys: ['예스24 라이브홀', '예스24라이브홀', 'yes24 라이브홀'], lat: 37.5457, lon: 127.1072 },
+      { keys: ['블루스퀘어'], lat: 37.5408, lon: 127.0026 },
+      { keys: ['노들섬'], lat: 37.5177, lon: 126.9580 },
+      { keys: ['고척스카이돔', '고척돔'], lat: 37.4982, lon: 126.8671 },
+      { keys: ['킨텍스', 'kintex'], lat: 37.6690, lon: 126.7458 },
+      { keys: ['코엑스', 'coex'], lat: 37.5116, lon: 127.0595 },
+      { keys: ['예술의전당'], lat: 37.4785, lon: 127.0119 },
+      { keys: ['세종문화회관'], lat: 37.5726, lon: 126.9756 },
+      { keys: ['무신사 개러지', '무신사개러지', '롤링홀', '웨스트브릿지', '벨로주'], lat: 37.5519, lon: 126.9228 },
+      { keys: ['방울내로'], lat: 37.5629, lon: 126.9068 },
+      { keys: ['잠원'], lat: 37.5126, lon: 127.0110 },
+      { keys: ['김포공항'], lat: 37.5587, lon: 126.7945 },
+      { keys: ['인천공항', '인천국제공항'], lat: 37.4602, lon: 126.4407 },
+      { keys: ['서울역'], lat: 37.5547, lon: 126.9707 },
+      { keys: ['수서역'], lat: 37.4875, lon: 127.1014 },
+      { keys: ['용산역'], lat: 37.5298, lon: 126.9648 },
+    ];
+    const KR_CITY_FALLBACK = [
+      { key: '부산', lat: 35.1796, lon: 129.0756 },
+      { key: '대구', lat: 35.8714, lon: 128.6014 },
+      { key: '인천', lat: 37.4563, lon: 126.7052 },
+      { key: '광주', lat: 35.1595, lon: 126.8526 },
+      { key: '대전', lat: 36.3504, lon: 127.3845 },
+      { key: '울산', lat: 35.5384, lon: 129.3114 },
+      { key: '세종', lat: 36.4800, lon: 127.2890 },
+      { key: '수원', lat: 37.2636, lon: 127.0286 },
+      { key: '안양', lat: 37.3943, lon: 126.9568 },
+      { key: '성남', lat: 37.4200, lon: 127.1267 },
+      { key: '고양', lat: 37.6584, lon: 126.8320 },
+      { key: '용인', lat: 37.2411, lon: 127.1776 },
+      { key: '창원', lat: 35.2280, lon: 128.6811 },
+      { key: '전주', lat: 35.8242, lon: 127.1480 },
+      { key: '익산', lat: 35.9483, lon: 126.9576 },
+      { key: '여수', lat: 34.7604, lon: 127.6622 },
+      { key: '강릉', lat: 37.7519, lon: 128.8761 },
+      { key: '춘천', lat: 37.8813, lon: 127.7298 },
+      { key: '청주', lat: 36.6424, lon: 127.4890 },
+      { key: '천안', lat: 36.8151, lon: 127.1139 },
+      { key: '포항', lat: 36.0190, lon: 129.3435 },
+      { key: '경주', lat: 35.8562, lon: 129.2247 },
+      { key: '원주', lat: 37.3422, lon: 127.9202 },
+      { key: '제주', lat: 33.4996, lon: 126.5312 },
+    ];
 
-      const curMin = currentStartTime && currentStartTime !== '00:00' ? timeToMin(currentStartTime) : null;
-      const earlier = curMin !== null
-        ? dayItems.filter((s) => {
-            const sm = timeToMin(s.startTime);
-            return sm !== null && sm < curMin;
-          })
-        : [];
-      const pool = earlier.length > 0 ? earlier : dayItems;
-      const sameArtist = currentArtist
-        ? pool.filter((s) => s.artist === currentArtist)
-        : [];
-      const picked = sameArtist.length > 0 ? sameArtist[sameArtist.length - 1] : pool[pool.length - 1];
-      return picked ? { location: picked.location.trim(), title: getDisplayTitle(picked), time: timeLabel(picked) } : null;
+    const mngGeoCache = new Map();
+    const mngRouteCache = new Map();
+    let mngRouteReqSeq = 0;
+
+    function formatDriveDuration(totalMinutes) {
+      const mins = Math.max(1, Math.round(totalMinutes));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `약 ${m}분`;
+      if (m === 0) return `약 ${h}시간`;
+      return `약 ${h}시간 ${m}분`;
+    }
+
+    async function geocodeKoreanPlace(rawQuery) {
+      const q = String(rawQuery || '').trim();
+      if (!q) return null;
+      const cacheKey = q.toLowerCase();
+      if (mngGeoCache.has(cacheKey)) return mngGeoCache.get(cacheKey);
+
+      const qLow = q.toLowerCase();
+      for (const entry of KR_VENUE_COORDS) {
+        if (entry.keys.some((k) => qLow.includes(k))) {
+          const hit = { lat: entry.lat, lon: entry.lon, approx: false };
+          mngGeoCache.set(cacheKey, hit);
+          return hit;
+        }
+      }
+
+      const cleaned = q
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\d+층\s*\S*/g, ' ')
+        .replace(/대공연장|소공연장|드림홀|아트홀\s*내/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const queries = cleaned && cleaned !== q ? [q, cleaned] : [q];
+
+      for (const tryQ of queries) {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&accept-language=ko&q=${encodeURIComponent(tryQ)}`
+          );
+          if (res.ok) {
+            const arr = await res.json();
+            if (Array.isArray(arr) && arr[0]?.lat && arr[0]?.lon) {
+              const hit = { lat: Number(arr[0].lat), lon: Number(arr[0].lon), approx: false };
+              mngGeoCache.set(cacheKey, hit);
+              return hit;
+            }
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const res = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(cleaned || q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const coords = data?.features?.[0]?.geometry?.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            const hit = { lat: Number(coords[1]), lon: Number(coords[0]), approx: false };
+            mngGeoCache.set(cacheKey, hit);
+            return hit;
+          }
+        }
+      } catch (_) {}
+
+      for (const c of KR_CITY_FALLBACK) {
+        if (q.includes(c.key)) {
+          const hit = { lat: c.lat, lon: c.lon, approx: true };
+          mngGeoCache.set(cacheKey, hit);
+          return hit;
+        }
+      }
+      return null;
+    }
+
+    function haversineKm(a, b) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const x =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(x));
+    }
+
+    function refreshMngTransitLinks() {
+      const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
+      const dest = ($('mngDestInput')?.value || '').trim();
+      const schDate = $('schDate')?.value || getTodayKstStr();
+      const transitLink = $('mngTransitLink');
+      const flightLink = $('mngFlightLink');
+      if (transitLink && dest) {
+        transitLink.href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=transit`;
+      }
+      if (flightLink && dest) {
+        const matchedFlight = FLIGHT_KEYWORDS.find((kw) => dest.includes(kw)) || REGIONAL_RAIL_KEYWORDS.find((kw) => dest.includes(kw)) || dest;
+        flightLink.href = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${matchedFlight} ${schDate} 항공편`)}`;
+      }
+    }
+
+    async function calculateMngDriveTime(forceRefresh = false) {
+      const btn = $('btnMngDriveTime');
+      const origin = ($('mngOriginInput')?.value || '').trim();
+      const dest = ($('mngDestInput')?.value || '').trim();
+      if (!btn) return;
+      refreshMngTransitLinks();
+
+      if (!origin || !dest) {
+        btn.className = 'mng-t-chip is-drive is-error';
+        btn.textContent = '출발·도착지 입력 필요';
+        return;
+      }
+
+      if (origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
+        btn.className = 'mng-t-chip is-drive';
+        btn.textContent = '차량 동일 위치 (0분)';
+        return;
+      }
+
+      const routeKey = `${origin.toLowerCase()}__${dest.toLowerCase()}`;
+      if (!forceRefresh && mngRouteCache.has(routeKey)) {
+        const cached = mngRouteCache.get(routeKey);
+        btn.className = `mng-t-chip is-drive ${cached.isError ? 'is-error' : ''}`;
+        btn.textContent = cached.text;
+        btn.title = cached.title || '클릭하여 소요시간 다시 계산';
+        return;
+      }
+
+      const mySeq = ++mngRouteReqSeq;
+      btn.className = 'mng-t-chip is-drive is-loading';
+      btn.textContent = '차량 시간 계산 중...';
+
+      const [origCoord, destCoord] = await Promise.all([
+        geocodeKoreanPlace(origin),
+        geocodeKoreanPlace(dest),
+      ]);
+      if (mySeq !== mngRouteReqSeq) return;
+
+      if (!origCoord || !destCoord) {
+        const missingLbl = !origCoord && !destCoord ? '출발·도착지' : !origCoord ? '출발지' : '도착지';
+        const resObj = {
+          isError: true,
+          text: `${missingLbl} 주소 확인 필요`,
+          title: '시/구 또는 도로명 주소를 입력한 뒤 다시 눌러 주세요.',
+        };
+        btn.className = 'mng-t-chip is-drive is-error';
+        btn.textContent = resObj.text;
+        btn.title = resObj.title;
+        return;
+      }
+
+      const isJejuSpan = (origCoord.lat < 33.7 && destCoord.lat > 34.0) || (destCoord.lat < 33.7 && origCoord.lat > 34.0);
+      if (isJejuSpan) {
+        const resObj = {
+          isError: false,
+          text: '항공 이동 구간',
+          title: '육로 차량 이동 불가 구간입니다. 우측 항공권 버튼을 이용해 주세요.',
+        };
+        mngRouteCache.set(routeKey, resObj);
+        btn.className = 'mng-t-chip is-drive';
+        btn.textContent = resObj.text;
+        btn.title = resObj.title;
+        return;
+      }
+
+      let distKm = 0;
+      let durMin = 0;
+      let usedApprox = Boolean(origCoord.approx || destCoord.approx);
+
+      try {
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origCoord.lon},${origCoord.lat};${destCoord.lon},${destCoord.lat}?overview=false`;
+        const res = await fetch(osrmUrl);
+        if (res.ok) {
+          const data = await res.json();
+          const route = data?.routes?.[0];
+          if (route && Number.isFinite(route.duration) && Number.isFinite(route.distance)) {
+            distKm = route.distance / 1000;
+            const trafficFactor = distKm < 45 ? 1.18 : 1.08;
+            durMin = (route.duration / 60) * trafficFactor;
+          }
+        }
+      } catch (_) {}
+
+      if (mySeq !== mngRouteReqSeq) return;
+
+      if (!durMin || !Number.isFinite(durMin)) {
+        const straightKm = haversineKm(origCoord, destCoord);
+        distKm = straightKm * 1.28;
+        const avgKmh = distKm < 30 ? 32 : 72;
+        durMin = (distKm / avgKmh) * 60;
+        usedApprox = true;
+      }
+
+      const kmLabel = distKm >= 100 ? `${Math.round(distKm)}km` : `${distKm.toFixed(1)}km`;
+      const durLabel = formatDriveDuration(durMin);
+      const resObj = {
+        isError: false,
+        text: `차량 ${durLabel} · ${kmLabel}`,
+        title: usedApprox
+          ? '지역 중심 좌표 기준 추정치입니다. 상세 주소를 입력 후 클릭하면 재계산합니다.'
+          : '도로 경로 기반 예상 소요시간입니다. 클릭하면 다시 계산합니다.',
+      };
+      mngRouteCache.set(routeKey, resObj);
+      btn.className = 'mng-t-chip is-drive';
+      btn.textContent = resObj.text;
+      btn.title = resObj.title;
     }
 
     function updateScheduleMapLinks(locText, scheduleCtx = null) {
@@ -9631,52 +10007,49 @@
         return;
       }
 
-      const schId = scheduleCtx?.id ?? $('schId')?.value ?? '';
       const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
       const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
-      const schStart = scheduleCtx?.startTime ?? ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart')?.value || '00:00'));
-      const schArtist = scheduleCtx?.artist ?? $('schArtist')?.value ?? '';
-      const prevLoc = findPreviousDayLocation(schDate, schId, schStart, schArtist);
-
-      const usePrev = Boolean(prevLoc) && state.mngTransitOriginMode !== 'office';
-      const originQuery = usePrev ? prevLoc.location : MNG_OFFICE_ORIGIN;
-      const encOrigin = encodeURIComponent(originQuery);
-
       const combinedText = `${q} ${schTitle}`;
       const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
       const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combinedText.includes(kw)) || '';
       const isLongDist = Boolean(matchedRail || matchedFlight);
 
-      const kakaoDirUrl = `https://map.kakao.com/?sName=${encOrigin}&eName=${enc}`;
+      const encOrigin = encodeURIComponent(MNG_OFFICE_ORIGIN);
       const gmapTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=transit`;
-      const gmapDriveUrl = `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${enc}&travelmode=driving`;
-      const korailUrl = 'https://www.letskorail.com/ebizprd/prdMain.do';
-      const srtUrl = 'https://etk.srail.kr/main.do';
       const flightDest = matchedFlight || matchedRail || q;
       const flightUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`서울에서 ${flightDest} ${schDate} 항공편`)}`;
-
-      const originBtnsHtml = `
-        <div class="mng-origin-pills">
-          ${prevLoc ? `<button type="button" class="mng-origin-btn ${usePrev ? 'active' : ''}" data-mng-origin="prev" title="직전 일정: ${esc(prevLoc.time)} ${esc(prevLoc.title)} (${esc(prevLoc.location)})">직전(${esc(prevLoc.location.slice(0, 10))})</button>` : ''}
-          <button type="button" class="mng-origin-btn ${!usePrev ? 'active' : ''}" data-mng-origin="office" title="출발지: 서교동 사옥">회사(서교동)</button>
-        </div>
-      `;
+      const tipText = '출발지(기본: 마포구 서강로 78)와 도착지를 입력하면 도로 기준 예상 차량 소요시간을 바로 계산합니다. Enter 또는 차량 버튼을 눌러 재계산할 수 있습니다.';
 
       transitBox.classList.remove('hidden');
       transitBox.innerHTML = `
         <div class="mng-transit-head">
-          <span class="mng-transit-title">매니지먼트 이동 · 교통${isLongDist ? '<span class="mng-longdist-badge">원거리 이동</span>' : ''}</span>
-          ${originBtnsHtml}
+          <span class="mng-transit-title">
+            <span>매니지먼트 이동 · 교통</span>
+            <span class="mng-tip-badge" data-mng-tip="${esc(tipText)}">tooltip</span>
+            ${isLongDist ? '<span class="mng-longdist-badge">원거리 이동</span>' : ''}
+          </span>
+          <button type="button" class="mng-reset-origin" id="btnMngResetAddr" title="출발지를 회사(서강로 78)로, 도착지를 스케줄 장소로 복원">기본 복원</button>
+        </div>
+        <div class="mng-addr-row">
+          <label class="mng-addr-field">
+            <span class="mng-addr-tag">출발</span>
+            <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(MNG_OFFICE_ORIGIN)}" placeholder="출발지 주소 입력" autocomplete="off" />
+          </label>
+          <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" title="출발지 · 도착지 바꾸기" aria-label="출발지 도착지 바꾸기">⇄</button>
+          <label class="mng-addr-field">
+            <span class="mng-addr-tag is-dest">도착</span>
+            <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 주소 입력" autocomplete="off" />
+          </label>
         </div>
         <div class="mng-transit-actions">
-          <a class="mng-t-chip is-route" href="${kakaoDirUrl}" target="_blank" rel="noopener noreferrer">카카오 길찾기</a>
-          <a class="mng-t-chip is-route" href="${gmapDriveUrl}" target="_blank" rel="noopener noreferrer">차량 소요시간</a>
-          <a class="mng-t-chip is-route" href="${gmapTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 소요시간</a>
-          <a class="mng-t-chip is-rail" href="${korailUrl}" target="_blank" rel="noopener noreferrer">KTX 예매</a>
-          <a class="mng-t-chip is-rail" href="${srtUrl}" target="_blank" rel="noopener noreferrer">SRT 예매</a>
-          <a class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권(${esc(schDate.slice(5))})</a>
+          <button type="button" id="btnMngDriveTime" class="mng-t-chip is-drive is-loading" title="클릭하여 차량 소요시간 계산">차량 시간 계산 중...</button>
+          <a id="mngTransitLink" class="mng-t-chip is-route" href="${gmapTransitUrl}" target="_blank" rel="noopener noreferrer">대중교통 소요시간</a>
+          <a class="mng-t-chip is-rail" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer">KTX · SRT 예매</a>
+          <a id="mngFlightLink" class="mng-t-chip is-air" href="${flightUrl}" target="_blank" rel="noopener noreferrer">항공권(${esc(schDate.slice(5))})</a>
         </div>
       `;
+
+      calculateMngDriveTime(false);
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
@@ -9720,7 +10093,6 @@
       $('schEnd').value = allDayVal ? '18:00' : endVal;
       $('schAllDayToggle').checked = allDayVal;
       $('schTimeRow').classList.toggle('hidden', allDayVal);
-      state.mngTransitOriginMode = 'auto';
       $('schLocation').value = item?.location || '';
       updateScheduleMapLinks(item?.location || '', item || { id: '', date: dateVal, startTime: startVal, title: '', artist: '' });
       $('schMemo').value = item?.memo || '';
@@ -10126,7 +10498,8 @@
             if (u.type === 'loan') {
               const lTheme = getLoanTeamTheme(u.taskLabel);
               const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
-              return `<button type="button" class="vb-week-pill" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};color:${lTheme.text};" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
+              const curStyle = canLoan ? '' : 'cursor:default;';
+              return `<button type="button" class="vb-week-pill" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};color:${lTheme.text};${curStyle}" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
             }
             const theme = getArtistTheme(u.schedule);
             return `<button type="button" class="vb-week-pill" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}" title="${esc(`${u.time} ${u.title} (${u.members.join(', ')})`)}">${esc(u.artistLabel)} · ${esc(u.members[0] || u.taskLabel)}</button>`;
@@ -10719,8 +11092,27 @@
       }
     });
 
+    let locInputTimer = null;
     $('schLocation').addEventListener('input', (e) => {
-      updateScheduleMapLinks(e.target.value);
+      clearTimeout(locInputTimer);
+      const val = e.target.value;
+      locInputTimer = setTimeout(() => updateScheduleMapLinks(val), 260);
+    });
+
+    let mngAddrTimer = null;
+    $('mngTransitPanel')?.addEventListener('input', (e) => {
+      if (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput') {
+        refreshMngTransitLinks();
+        clearTimeout(mngAddrTimer);
+        mngAddrTimer = setTimeout(() => calculateMngDriveTime(false), 650);
+      }
+    });
+    $('mngTransitPanel')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput')) {
+        e.preventDefault();
+        clearTimeout(mngAddrTimer);
+        calculateMngDriveTime(true);
+      }
     });
 
     $('schAllDayToggle').addEventListener('change', (e) => {
@@ -10844,7 +11236,7 @@
 
     function normalizeBulkTeam(raw) {
       const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
-      if (!v || v === '없음' || v === '소속없음' || v === 'none' || v === '-' || v === '기타') return 'none';
+      if (!v || v === '없음' || v === '소속없음' || v === 'none' || v === '-' || v === '기타' || v.includes('mpmg') || v.includes('엠피엠지')) return 'none';
       if (v.includes('매니지') || v === 'management' || v === 'mng') return 'management';
       if (v.includes('크리에이') || v.includes('크리') || v === 'creative' || v.includes('영상') || v.includes('사진')) return 'creative';
       if (v.includes('마케') || v === 'marketing' || v === 'mkt') return 'marketing';
@@ -10960,7 +11352,7 @@
         const teamMeta = TEAM_META[v.team];
         const teamBadge = teamMeta
           ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>`
-          : '<span class="badge badge-info">소속 없음</span>';
+          : '<span class="uc-team team-mpmgmusic">MPMG MUSIC</span>';
         return `
           <div class="bulk-preview-row">
             <div class="bulk-preview-left">
@@ -11621,6 +12013,17 @@
         return;
       }
 
+      const mngTipEl = e.target.closest('[data-mng-tip]');
+      if (mngTipEl) {
+        e.stopPropagation();
+        if (activeTipChip === mngTipEl && !floatingTip.classList.contains('hidden')) {
+          hideDeptTooltip();
+        } else {
+          showSimpleTooltip(mngTipEl, mngTipEl.dataset.mngTip || '');
+        }
+        return;
+      }
+
       const deptChip = e.target.closest('[data-dept-tip]');
       if (deptChip) {
         e.stopPropagation();
@@ -11901,10 +12304,29 @@
         return;
       }
 
-      const mngOriginBtn = e.target.closest('[data-mng-origin]');
-      if (mngOriginBtn) {
-        state.mngTransitOriginMode = mngOriginBtn.dataset.mngOrigin;
-        updateScheduleMapLinks($('schLocation')?.value || '');
+      if (e.target.closest('#btnMngDriveTime')) {
+        calculateMngDriveTime(true);
+        return;
+      }
+
+      if (e.target.closest('#btnMngSwapAddr')) {
+        const oEl = $('mngOriginInput');
+        const dEl = $('mngDestInput');
+        if (oEl && dEl) {
+          const tmp = oEl.value;
+          oEl.value = dEl.value;
+          dEl.value = tmp;
+          calculateMngDriveTime(false);
+        }
+        return;
+      }
+
+      if (e.target.closest('#btnMngResetAddr')) {
+        const oEl = $('mngOriginInput');
+        const dEl = $('mngDestInput');
+        if (oEl) oEl.value = MNG_OFFICE_ORIGIN;
+        if (dEl) dEl.value = $('schLocation')?.value || '';
+        calculateMngDriveTime(false);
         return;
       }
 
@@ -12457,6 +12879,22 @@
       floatingTip.classList.remove('is-cal-preview');
     }
 
+    function showSimpleTooltip(el, message) {
+      if (!el || !message) return;
+      clearCalTipTimer();
+      activeCalTipCell = null;
+      activeTipChip = el;
+      floatingTip.classList.remove('is-cal-preview');
+      floatingTip.innerHTML = `<div style="font-size:12px;line-height:1.5;color:#f8fafc;">${esc(message)}</div>`;
+      floatingTip.classList.remove('hidden');
+      const rect = el.getBoundingClientRect();
+      const tipRect = floatingTip.getBoundingClientRect();
+      const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
+      floatingTip.style.top = `${top}px`;
+      floatingTip.style.left = `${left}px`;
+    }
+
     function showBusyTooltip(el) {
       if (!el) return;
       clearCalTipTimer();
@@ -12486,6 +12924,11 @@
 
     document.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
+      const mngTip = e.target.closest('[data-mng-tip]');
+      if (mngTip) {
+        showSimpleTooltip(mngTip, mngTip.dataset.mngTip || '');
+        return;
+      }
       const busyEl = e.target.closest('[data-busy-tip]');
       if (busyEl) {
         showBusyTooltip(busyEl);
@@ -12516,6 +12959,12 @@
 
     document.addEventListener('pointerout', (e) => {
       if (e.pointerType !== 'mouse') return;
+      const mngTip = e.target.closest('[data-mng-tip]');
+      if (mngTip) {
+        const relTip = e.relatedTarget?.closest?.('[data-mng-tip]');
+        if (relTip !== mngTip) hideDeptTooltip();
+        return;
+      }
       const busyEl = e.target.closest('[data-busy-tip]');
       if (busyEl) {
         const relBusy = e.relatedTarget?.closest?.('[data-busy-tip]');
