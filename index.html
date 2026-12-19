@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="35">
+<html lang="ko" data-app-version="36">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6128,7 +6128,7 @@
       <div class="modal-head cal-day-modal-head">
         <div id="calDayModalHeadLeft" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;"></div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" id="btnCalDayCopy" class="btn-briefing-copy" style="margin-left:0;" title="이 날짜 브리핑 복사" aria-label="브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button type="button" id="btnCalDayCopy" class="btn-briefing-copy is-header-icon" title="이 날짜 브리핑 복사" aria-label="브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
           <button type="button" id="btnCalDayAdd" class="btn btn-primary btn-sm cal-date-add-btn hidden">+ 등록</button>
           <button type="button" class="modal-close-icon" data-close="calDayModal" aria-label="닫기">×</button>
         </div>
@@ -6255,7 +6255,7 @@
         <div class="shortcut-row"><span>새 일정 등록</span><span class="kbd-key">N</span></div>
         <div class="shortcut-row"><span>차량 배차표</span><span class="kbd-key">V</span></div>
         <div class="shortcut-row"><span>단축키 안내</span><span class="kbd-key">?</span></div>
-        <div class="shortcut-row"><span>열린 창 닫기</span><span class="kbd-key">ESC</span></div>
+        <div class="shortcut-row"><span>열린 창 · 상세 닫기</span><span class="kbd-key">ESC</span></div>
       </div>
     </div>
   </div>
@@ -6864,7 +6864,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '35';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '36';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -9406,7 +9406,7 @@
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-manager-briefing="${esc(targetName)}" title="${esc(targetName)} 님 월간 배정 스케줄 복사" aria-label="배정 스케줄 복사">${COPY_ICON_SVG}</button>
-                <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
+                <button type="button" class="btn btn-sm" data-close-manager-detail title="닫기 (ESC)">닫기</button>
               </div>
             </div>
           </div>
@@ -9740,7 +9740,7 @@
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
-                <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+                <button type="button" class="btn btn-sm" data-close-artist-detail title="닫기 (ESC)">닫기</button>
               </div>
             </div>
           </div>
@@ -10604,7 +10604,7 @@ function doGet(e) {
                 </div>
                 <div class="panel-head-actions">
                   <button type="button" class="btn btn-sm" data-export-annual-artist="${esc(aName)}">CSV</button>
-                  <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
+                  <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
                 </div>
               </div>
             </div>
@@ -10876,7 +10876,7 @@ function doGet(e) {
                 </div>
                 <div class="panel-head-actions">
                   <button type="button" class="btn btn-sm" data-export-annual-artist="${esc(aName)}">CSV</button>
-                  <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
+                  <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
                 </div>
               </div>
             </div>
@@ -11073,7 +11073,7 @@ function doGet(e) {
                 ${mFilter > 0 ? `<button type="button" class="chip active" style="height:24px;font-size:11px;padding:0 9px;" data-annual-detail-month="0">${mFilter}월 필터 ×</button>` : ''}
               </div>
               <div class="panel-head-actions">
-                <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
+                <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
               </div>
             </div>
           </div>
@@ -12200,7 +12200,6 @@ function doGet(e) {
       clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
       swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>',
       reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
-      bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 18v2"/><path d="M16 18v2"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>',
       ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>',
     };
 
@@ -13867,7 +13866,7 @@ function doGet(e) {
           calculateMngDriveTime(false);
           refreshMngTimetablesFromInputs(false);
         }, 650);
-
+      }
     });
     $('mngTransitPanel')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput')) {
@@ -14887,17 +14886,6 @@ function doGet(e) {
         return;
       }
 
-      const mngTipEl = e.target.closest('[data-mng-tip]');
-      if (mngTipEl) {
-        e.stopPropagation();
-        if (activeTipChip === mngTipEl && !floatingTip.classList.contains('hidden')) {
-          hideDeptTooltip();
-        } else {
-          showSimpleTooltip(mngTipEl, mngTipEl.dataset.mngTip || '');
-        }
-        return;
-      }
-
       const deptChip = e.target.closest('[data-dept-tip]');
       if (deptChip) {
         e.stopPropagation();
@@ -15841,22 +15829,6 @@ function doGet(e) {
       floatingTip.classList.remove('is-cal-preview');
     }
 
-    function showSimpleTooltip(el, message) {
-      if (!el || !message) return;
-      clearCalTipTimer();
-      activeCalTipCell = null;
-      activeTipChip = el;
-      floatingTip.classList.remove('is-cal-preview');
-      floatingTip.innerHTML = `<div style="font-size:12px;line-height:1.5;color:#f8fafc;">${esc(message)}</div>`;
-      floatingTip.classList.remove('hidden');
-      const rect = el.getBoundingClientRect();
-      const tipRect = floatingTip.getBoundingClientRect();
-      const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
-      const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
-      floatingTip.style.top = `${top}px`;
-      floatingTip.style.left = `${left}px`;
-    }
-
     function showBusyTooltip(el) {
       if (!el) return;
       clearCalTipTimer();
@@ -15886,11 +15858,6 @@ function doGet(e) {
 
     document.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
-      const mngTip = e.target.closest('[data-mng-tip]');
-      if (mngTip) {
-        showSimpleTooltip(mngTip, mngTip.dataset.mngTip || '');
-        return;
-      }
       const busyEl = e.target.closest('[data-busy-tip]');
       if (busyEl) {
         showBusyTooltip(busyEl);
@@ -15921,12 +15888,6 @@ function doGet(e) {
 
     document.addEventListener('pointerout', (e) => {
       if (e.pointerType !== 'mouse') return;
-      const mngTip = e.target.closest('[data-mng-tip]');
-      if (mngTip) {
-        const relTip = e.relatedTarget?.closest?.('[data-mng-tip]');
-        if (relTip !== mngTip) hideDeptTooltip();
-        return;
-      }
       const busyEl = e.target.closest('[data-busy-tip]');
       if (busyEl) {
         const relBusy = e.relatedTarget?.closest?.('[data-busy-tip]');
@@ -16059,7 +16020,38 @@ function doGet(e) {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const topModal = getTopOpenModal();
-        if (topModal) closeModal(topModal.id);
+        if (topModal) {
+          closeModal(topModal.id);
+          return;
+        }
+        const openDropdowns = document.querySelectorAll('.vehicle-dropdown.open');
+        if (openDropdowns.length > 0) {
+          openDropdowns.forEach((el) => {
+            el.classList.remove('open');
+            el.querySelector('.vehicle-menu')?.classList.add('hidden');
+          });
+          return;
+        }
+        if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
+          hideDeptTooltip();
+          return;
+        }
+        if (state.activeTab === 'artists' && state.selectedArtistSummary) {
+          state.selectedArtistSummary = '';
+          renderArtistsTab();
+          return;
+        }
+        if (state.activeTab === 'managers' && state.selectedManagerDetail) {
+          state.selectedManagerDetail = '';
+          renderManagersTab();
+          return;
+        }
+        if (state.activeTab === 'annual' && state.annualSelectedArtist) {
+          state.annualSelectedArtist = '';
+          state.annualSelectedMonth = 0;
+          renderAnnualTab();
+          return;
+        }
         return;
       }
       if (e.key === 'Enter' || e.key === ' ') {
@@ -16180,7 +16172,8 @@ function doGet(e) {
             weekBaseDate: state.weekBaseDate,
             selectedDate: state.selectedDate,
           },
-          ''
+          '',
+          window.location.pathname
         );
         $('authScreen').classList.add('hidden');
         $('appScreen').classList.remove('hidden');
