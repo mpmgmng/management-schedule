@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="36">
+<html lang="ko" data-app-version="38">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -1759,17 +1759,49 @@
     }
     .week-card-foot {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+      flex-direction: column;
+      align-items: stretch;
       gap: 3px;
-      margin-top: 2px;
+      margin-top: 4px;
+      width: 100%;
+    }
+    .week-card-foot .dept-assign-wrap {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 3px;
+      width: 100%;
     }
     .week-card-foot .dept-chip {
+      flex-direction: row;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      min-width: 0;
       padding: 3px 7px;
-      border-radius: 7px;
+      border-radius: 6px;
+      box-shadow: none;
     }
-    .week-card-foot .dept-chip .dept-tag { font-size: 8.5px; }
-    .week-card-foot .dept-chip .dept-names { font-size: 11px; }
+    .week-card-foot .dept-chip .dept-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+    .week-card-foot .dept-chip .dept-names {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+    .week-card-foot > .badge {
+      align-self: flex-start;
+    }
     .week-empty-col {
       text-align: center;
       color: #94a3b8;
@@ -2243,7 +2275,7 @@
 
     .loan-team-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
     .loan-team-grid .loan-team-chip {
@@ -2270,6 +2302,7 @@
       .loan-team-grid .loan-team-chip:hover { border-color: #94a3b8; color: var(--text); }
     }
     .loan-team-grid .loan-team-chip:active { transform: scale(0.97); }
+    .loan-team-chip.team-management.active { background: var(--team-management-accent); border-color: var(--team-management-accent); color: #ffffff; }
     .loan-team-chip.team-creative.active { background: var(--team-creative-accent); border-color: var(--team-creative-accent); color: #ffffff; }
     .loan-team-chip.team-marketing.active { background: var(--team-marketing-accent); border-color: var(--team-marketing-accent); color: #ffffff; }
     .loan-team-chip.team-anr.active { background: var(--team-anr-accent); border-color: var(--team-anr-accent); color: #ffffff; }
@@ -2615,13 +2648,23 @@
     }
     }
     .month-label {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--text);
-      min-width: 112px;
+      width: 108px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
       text-align: center;
       letter-spacing: -0.02em;
       padding: 0 4px;
+    }
+    #monthLabel,
+    #vbDateLabel {
+      width: 174px;
+    }
+    #annualYearLabel {
+      width: 68px;
     }
     .month-nav .nav-today {
       min-height: 30px;
@@ -4239,56 +4282,6 @@
       flex-shrink: 0;
     }
 
-    /* 일정 상세 장소 우측 지도 길찾기 칩 */
-    .loc-input-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .loc-input-row .input {
-      flex: 1 1 180px;
-      min-width: 0;
-    }
-    .loc-map-chips {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .loc-map-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      height: 42px;
-      padding: 0 10px;
-      border-radius: 9px;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      text-decoration: none;
-      white-space: nowrap;
-      border: 1px solid transparent;
-      transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
-    }
-    .loc-map-chip:active { transform: scale(0.97); }
-    .loc-map-chip.is-naver {
-      background: #ecfdf5;
-      color: #047857;
-      border-color: #a7f3d0;
-    }
-    .loc-map-chip.is-kakao {
-      background: #fefce8;
-      color: #854d0e;
-      border-color: #fde047;
-    }
-    .loc-map-chip svg {
-      width: 12px;
-      height: 12px;
-      flex-shrink: 0;
-    }
-
     /* 담당자 배정 현황 · 아티스트 요약 헤더 미니멀 복사 아이콘 */
     .btn-briefing-copy.is-header-icon {
       margin-left: 0;
@@ -4396,14 +4389,6 @@
       .vb-car-row.is-bookable:hover .vb-car-plate {
         color: var(--primary);
       }
-      .loc-map-chip.is-naver:hover {
-        background: #d1fae5;
-        border-color: #6ee7b7;
-      }
-      .loc-map-chip.is-kakao:hover {
-        background: #fef08a;
-        border-color: #facc15;
-      }
       .select-sheet-opt:not(:disabled):hover {
         background: #f8fafc;
       }
@@ -4424,29 +4409,20 @@
         min-height: 40px;
         font-size: 16px;
       }
-      .loc-map-chip {
-        height: 40px;
-        padding: 0 9px;
-        font-size: 12px;
+      /* 배차 팀 6버튼 모바일 3x2 대칭 그리드 + 날짜 라벨 모바일 고정폭 */
+      #monthLabel,
+      #vbDateLabel {
+        width: 148px;
+        font-size: 13px;
       }
-      /* 배차 팀 5버튼 모바일 3+2 대칭 그리드 */
       .loan-team-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
       }
       .loan-team-grid .loan-team-chip {
         height: 38px;
         padding: 0 6px;
         font-size: 12.5px;
-      }
-      .loan-team-grid .loan-team-chip:nth-child(1),
-      .loan-team-grid .loan-team-chip:nth-child(2),
-      .loan-team-grid .loan-team-chip:nth-child(3) {
-        grid-column: span 2;
-      }
-      .loan-team-grid .loan-team-chip:nth-child(4),
-      .loan-team-grid .loan-team-chip:nth-child(5) {
-        grid-column: span 3;
       }
       /* 모바일 네이티브 <select> 숨김 & 공용 선택 바텀시트 트리거 표시 */
       select.mobile-select-native {
@@ -5771,6 +5747,115 @@
       #btnOpenShortcutsFromAccount { display: none !important; }
       .tp-cell { height: 38px; font-size: 14px; }
     }
+
+    /* [v37] 담당자 카드 직급 배지 & 빠른 배정 클릭 가능 제목 */
+    .mgr-role-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .mgr-role-tag.is-lead {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .mgr-role-tag.is-admin {
+      background: var(--brand-mpmg-soft);
+      color: var(--brand-mpmg);
+    }
+    .qa-card-title-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      text-align: left;
+      word-break: keep-all;
+      cursor: pointer;
+      transition: color 0.12s;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .qa-card-title-btn:hover {
+        color: var(--primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+    }
+
+    /* 일정 상세 장소 우측 지도 버튼 (전 직원 공용) */
+    .loc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .loc-input-row .input {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+    .loc-map-chips {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .loc-map-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
+    }
+    .loc-map-chip:active { transform: scale(0.97); }
+    .loc-map-chip.is-naver {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .loc-map-chip.is-kakao {
+      background: #fefce8;
+      color: #854d0e;
+      border-color: #fde047;
+    }
+    .loc-map-chip svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .loc-map-chip.is-naver:hover {
+        background: #d1fae5;
+        border-color: #6ee7b7;
+      }
+      .loc-map-chip.is-kakao:hover {
+        background: #fef08a;
+        border-color: #facc15;
+      }
+    }
+    @media (max-width: 960px) {
+      .loc-map-chip {
+        height: 40px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -5809,12 +5894,12 @@
   <!-- 메인 앱 화면 -->
   <div id="appScreen" class="hidden">
     <header class="topbar">
-      <div id="brandScrollTop" class="brand" title="클릭하면 맨 위로 이동">
-        <span class="sync-dot" title="Firebase 실시간 연결됨"></span>
+      <div id="brandScrollTop" class="brand">
+        <span class="sync-dot"></span>
         <span class="brand-main">MPMG MUSIC</span><span class="brand-sub">스케줄</span>
       </div>
       <div class="top-actions">
-        <button type="button" id="currentUserChip" class="user-chip" title="내 정보 및 비밀번호 변경"></button>
+        <button type="button" id="currentUserChip" class="user-chip"></button>
         <button id="btnActivityLog" class="btn btn-sm">활동 로그</button>
         <button id="btnLogout" class="btn btn-sm">로그아웃</button>
       </div>
@@ -5869,9 +5954,9 @@
               <button id="chipUnassigned" class="chip warn">미배정</button>
               <button id="chipConflict" class="chip danger">충돌</button>
               <span id="chipAdminDivider" class="chip-divider"></span>
-              <button id="chipHideAttendance" class="toggle-chip is-on" title="근태 일정 표시 ON/OFF"><span>근태</span><span class="tc-track"></span></button>
-              <button id="chipHideInfoOnly" class="toggle-chip is-on" title="참고 일정(합주·섭외 등) 표시 ON/OFF"><span>참고일정</span><span class="tc-track"></span></button>
-              <button id="chipHideCancelled" class="toggle-chip is-on is-danger-on" title="다우 취소/삭제 일정 표시 ON/OFF"><span>취소일정</span><span class="tc-track"></span></button>
+              <button id="chipHideAttendance" class="toggle-chip is-on"><span>근태</span><span class="tc-track"></span></button>
+              <button id="chipHideInfoOnly" class="toggle-chip is-on"><span>참고일정</span><span class="tc-track"></span></button>
+              <button id="chipHideCancelled" class="toggle-chip is-on is-danger-on"><span>취소일정</span><span class="tc-track"></span></button>
             </div>
           </div>
 
@@ -6046,13 +6131,13 @@
               <div class="panel-head-actions">
                 <div id="annualYearNav" class="month-nav">
                   <button type="button" class="btn nav-arrow" data-annual-year-shift="-1" aria-label="이전 연도">‹</button>
-                  <div class="month-label" id="annualYearLabel" style="min-width:74px;"></div>
+                  <div class="month-label" id="annualYearLabel"></div>
                   <button type="button" class="btn nav-arrow" data-annual-year-shift="1" aria-label="다음 연도">›</button>
                   <button type="button" class="btn nav-today" data-annual-year-today>올해</button>
                 </div>
-                <button type="button" id="btnAnnualSyncNow" class="btn btn-sm hidden" title="연결된 구글 시트에서 최신 데이터 자동 동기화">시트 동기화</button>
+                <button type="button" id="btnAnnualSyncNow" class="btn btn-sm hidden">시트 동기화</button>
                 <button type="button" id="btnOpenAnnualImport" class="btn btn-primary btn-sm hidden">시트 연동</button>
-                <button type="button" id="btnExportAnnualCsv" class="btn btn-sm" title="연간 요약 CSV 다운로드">CSV</button>
+                <button type="button" id="btnExportAnnualCsv" class="btn btn-sm">CSV</button>
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-annual-summary title="연간 활동 요약 브리핑 복사" aria-label="연간 활동 요약 브리핑 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
               </div>
             </div>
@@ -6173,7 +6258,7 @@
       <div class="modal-head">
         <div>
           <h3 id="vehicleLoanModalTitle" style="margin:0;">타팀 배차 기록</h3>
-          <p class="staff-modal-sub">매니지먼트 보유 차량의 타 부서 배차 내역을 기록합니다.</p>
+          <p id="vlModalSubtitle" class="staff-modal-sub">법인 차량 배차 내역을 기록합니다.</p>
         </div>
         <button type="button" class="modal-close-icon" data-close="vehicleLoanModal" aria-label="닫기">×</button>
       </div>
@@ -6183,7 +6268,7 @@
           <label for="vlDate">배차 일시</label>
           <div class="sch-dt-edit-row">
             <input id="vlDate" class="input" type="date" required />
-            <label class="allday-toggle-pill" title="종일 배차로 설정">
+            <label class="allday-toggle-pill">
               <input type="checkbox" id="vlAllDayToggle" />
               <span>종일</span>
               <span class="ad-track"></span>
@@ -6201,7 +6286,7 @@
           </div>
         </div>
         <div class="field">
-          <label for="vlVehicle">차량번호 (매니지먼트 차량)</label>
+          <label id="vlVehicleLabel" for="vlVehicle">차량번호</label>
           <select id="vlVehicle" class="select" data-sheet-title="차량번호 선택" required></select>
           <div id="vlVehicleHint" class="vl-vehicle-hint hidden"></div>
         </div>
@@ -6209,6 +6294,7 @@
           <label>배차 팀</label>
           <input type="hidden" id="vlTeam" />
           <div id="vlTeamPresets" class="loan-team-grid">
+            <button type="button" class="loan-team-chip team-management" data-vl-team="매니지먼트"><span class="chip-team-dot team-management"></span>매니지먼트</button>
             <button type="button" class="loan-team-chip team-creative" data-vl-team="크리에이티브"><span class="chip-team-dot team-creative"></span>크리에이티브</button>
             <button type="button" class="loan-team-chip team-marketing" data-vl-team="마케팅"><span class="chip-team-dot team-marketing"></span>마케팅</button>
             <button type="button" class="loan-team-chip team-anr" data-vl-team="A&R"><span class="chip-team-dot team-anr"></span>A&amp;R</button>
@@ -6288,7 +6374,7 @@
               <label for="schDate">일시</label>
               <div class="sch-dt-edit-row">
                 <input id="schDate" class="input" type="date" required />
-                <label class="allday-toggle-pill" title="시간 없이 종일 일정으로 설정">
+                <label class="allday-toggle-pill">
                   <input type="checkbox" id="schAllDayToggle" />
                   <span>종일</span>
                   <span class="ad-track"></span>
@@ -6310,8 +6396,8 @@
               <div class="loc-input-row">
                 <input id="schLocation" class="input" />
                 <div id="schMapLinks" class="loc-map-chips hidden">
-                  <a id="schNaverMapLink" class="loc-map-chip is-naver" href="#" target="_blank" rel="noopener noreferrer" title="네이버 지도에서 길찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>네이버지도</span></a>
-                  <a id="schKakaoMapLink" class="loc-map-chip is-kakao" href="#" target="_blank" rel="noopener noreferrer" title="카카오맵에서 길찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>카카오맵</span></a>
+                  <a id="schNaverMapLink" class="loc-map-chip is-naver" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>네이버지도</span></a>
+                  <a id="schKakaoMapLink" class="loc-map-chip is-kakao" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>카카오맵</span></a>
                 </div>
               </div>
               <div id="mngTransitPanel" class="mng-transit-box hidden"></div>
@@ -6350,7 +6436,7 @@
         <div class="modal-foot">
           <button type="button" id="btnDeleteSchedule" class="btn btn-danger btn-sm hidden">삭제</button>
           <div style="display:flex;gap:8px;margin-left:auto;align-items:center;">
-            <button type="button" id="btnCopySingleSchedule" class="btn btn-sm btn-copy-label hidden" title="이 스케줄 브리핑 복사">
+            <button type="button" id="btnCopySingleSchedule" class="btn btn-sm btn-copy-label hidden">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>일정 복사</span>
             </button>
@@ -6864,7 +6950,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '36';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '38';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7162,6 +7248,7 @@
       vbMode: 'day',
       vbDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       vehicleLoans: [],
+      vbExtraSchedulesByYear: {},
       myChangesMap: new Map(),
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
@@ -7247,8 +7334,9 @@
       { key: 'creative', label: '크리에이티브 전용', cls: 'team-creative', note: '크리에이티브 팀 전용' },
       { key: 'mintpaper', label: '민트페이퍼 전용', cls: 'team-mintpaper', note: '별도 관리 · 일간 현황만 표기' },
     ];
-    const ALLOWED_LOAN_TEAMS = ['크리에이티브', '마케팅', 'A&R', 'the vault', 'MPMG MUSIC'];
+    const ALLOWED_LOAN_TEAMS = ['매니지먼트', '크리에이티브', '마케팅', 'A&R', 'the vault', 'MPMG MUSIC'];
     const LOAN_TEAM_THEME = {
+      '매니지먼트': { key: 'management', cls: 'team-management', badgeCls: 'badge-team-management', accent: '#0284c7', bg: '#f0f9ff', text: '#0369a1' },
       '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: '#db2777', bg: '#fdf2f8', text: '#be185d' },
       '마케팅': { key: 'marketing', cls: 'team-marketing', badgeCls: 'badge-team-marketing', accent: '#059669', bg: '#ecfdf5', text: '#047857' },
       'A&R': { key: 'anr', cls: 'team-anr', badgeCls: 'badge-team-anr', accent: '#d97706', bg: '#fffbeb', text: '#b45309' },
@@ -7273,6 +7361,59 @@
 
     function getVehiclesForDept(deptKey) {
       return VEHICLE_META.filter((v) => v.owner === deptKey).map((v) => v.plate);
+    }
+
+    function canBookVehicleForUser(user, ownerKey) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      return user.team === 'management' && ownerKey === 'management';
+    }
+
+    async function ensureVbYearLoaded(year) {
+      if (!year || state.subscribedYear === year) return;
+      if (state.vbExtraSchedulesByYear[year]) return;
+      try {
+        const startStr = `${year - 1}-12-25`;
+        const endStr = `${year + 1}-01-07`;
+        const qSnap = await getDocs(
+          query(
+            collection(db, 'schedules'),
+            where('date', '>=', startStr),
+            where('date', '<=', endStr),
+            orderBy('date', 'asc')
+          )
+        );
+        const byDate = new Map();
+        for (const d of qSnap.docs) {
+          const data = d.data();
+          const item = {
+            id: d.id,
+            source: data.source || 'manual',
+            calendarName: data.calendarName || '',
+            artist: normalizeArtistCode(data.artist),
+            title: data.title || '(제목 없음)',
+            date: data.date || '',
+            startTime: data.startTime || '00:00',
+            endTime: data.endTime || '00:00',
+            location: data.location || '',
+            memo: data.memo || '',
+            managers: Array.isArray(data.managers) ? data.managers : [],
+            assignments: data.assignments || null,
+            status: data.status || 'confirmed',
+            daouDeleted: Boolean(data.daouDeleted),
+            visibility: data.visibility || 'public',
+          };
+          if (!item.date) continue;
+          let arr = byDate.get(item.date);
+          if (!arr) { arr = []; byDate.set(item.date, arr); }
+          arr.push(item);
+        }
+        state.vbExtraSchedulesByYear[year] = byDate;
+        if (!$('vehicleBoardModal').classList.contains('hidden')) renderVehicleBoardModal();
+        if (!$('vehicleLoanModal').classList.contains('hidden')) refreshVehicleLoanOptions();
+      } catch (e) {
+        console.warn('배차표 연도 조회 실패:', e?.message);
+      }
     }
 
     function isUsageAllDay(u) {
@@ -7363,7 +7504,7 @@
 
     function memoIndicatorHtml(s) {
       if (!s || !String(s.memo || '').trim()) return '';
-      return '<span class="memo-indicator" title="전달사항 메모 있음">메모</span>';
+      return '<span class="memo-indicator">메모</span>';
     }
 
     function getDdayDiff(dateStr) {
@@ -7519,7 +7660,10 @@
     function getVehicleUsageMapForDate(dateStr, excludeScheduleId = '') {
       const map = new Map();
       if (!dateStr) return map;
-      const dayList = state.schedulesByDate.get(dateStr) || [];
+      const y = Number(dateStr.slice(0, 4));
+      const dayList = state.schedulesByDate.has(dateStr)
+        ? (state.schedulesByDate.get(dateStr) || [])
+        : (state.vbExtraSchedulesByYear[y]?.get(dateStr) || []);
       for (const s of dayList) {
         if (isCancelledSchedule(s)) continue;
         if (excludeScheduleId && s.id === excludeScheduleId) continue;
@@ -7830,10 +7974,16 @@
       const scopeLabel = filterKey === 'all' ? '전체 팀' : (teamDefs.find((t) => t.key === filterKey)?.label || filterKey);
       const lines = [`[MPMG MUSIC] ${year}년 ${month}월 담당자 배정 현황 (${scopeLabel})`];
 
+      const roleOrder = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
       for (const grp of targetGroups) {
         const members = staffEntries
           .filter((st) => (st.team || 'none') === grp.key)
-          .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+          .sort((a, b) => {
+            const ra = roleOrder[a.role] ?? 9;
+            const rb = roleOrder[b.role] ?? 9;
+            if (ra !== rb) return ra - rb;
+            return a.name.localeCompare(b.name, 'ko');
+          });
         if (members.length === 0) continue;
         lines.push('');
         lines.push(`■ ${grp.label}`);
@@ -8865,7 +9015,9 @@
       return parts.join('');
     }
 
-    function managerCellHtml(s) {
+    const DEPT_SHORT_LABELS = { management: '매니', creative: '크리', marketing: '마케', anr: 'A&R' };
+
+    function managerCellHtml(s, compact = false) {
       if (s.assignments) {
         const chips = [];
         for (const dept of DEPT_TASKS) {
@@ -8887,11 +9039,14 @@
           }
           if (names.size > 0) {
             const tipAttr = tipRows.length > 0 ? ` data-dept-tip="${esc(JSON.stringify(tipRows))}"` : '';
-            const namesHtml = Array.from(names)
-              .map((n) => `<span class="dept-name-item">${esc(n)}</span>`)
-              .join('<span class="dept-name-sep" aria-hidden="true">·</span>');
+            const tagText = compact ? (DEPT_SHORT_LABELS[dept.key] || dept.label) : dept.label;
+            const namesHtml = compact
+              ? esc(Array.from(names).join(' · '))
+              : Array.from(names)
+                  .map((n) => `<span class="dept-name-item">${esc(n)}</span>`)
+                  .join('<span class="dept-name-sep" aria-hidden="true">·</span>');
             chips.push(
-              `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${namesHtml}</span></span>`
+              `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(tagText)}</span><span class="dept-names">${namesHtml}</span></span>`
             );
           }
         }
@@ -9131,7 +9286,7 @@
                   </div>
                   <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
                   ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
-                  <div class="week-card-foot">${managerCellHtml(s)}</div>
+                  <div class="week-card-foot">${managerCellHtml(s, true)}</div>
                 </button>
               `;
             }).join('');
@@ -9406,7 +9561,7 @@
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-manager-briefing="${esc(targetName)}" title="${esc(targetName)} 님 월간 배정 스케줄 복사" aria-label="배정 스케줄 복사">${COPY_ICON_SVG}</button>
-                <button type="button" class="btn btn-sm" data-close-manager-detail title="닫기 (ESC)">닫기</button>
+                <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
               </div>
             </div>
           </div>
@@ -9447,13 +9602,14 @@
         ? teamOrder.filter((t) => t.key !== 'all')
         : teamOrder.filter((t) => t.key === state.managerTeamFilter);
 
+      const mgrRoleOrder = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
       const sectionsHtml = groupsToRender.map((grp) => {
         const members = staffEntries
           .filter((st) => (st.team || 'none') === grp.key)
           .sort((a, b) => {
-            const aIsMe = curUser && a.email.toLowerCase() === curUser.email.toLowerCase() ? 0 : 1;
-            const bIsMe = curUser && b.email.toLowerCase() === curUser.email.toLowerCase() ? 0 : 1;
-            if (aIsMe !== bIsMe) return aIsMe - bIsMe;
+            const ra = mgrRoleOrder[a.role] ?? 9;
+            const rb = mgrRoleOrder[b.role] ?? 9;
+            if (ra !== rb) return ra - rb;
             return a.name.localeCompare(b.name, 'ko');
           });
         if (members.length === 0) return '';
@@ -9490,6 +9646,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <strong>${esc(name)}</strong>
+                  ${st.role === 'subadmin' ? '<span class="mgr-role-tag is-admin">부관리자</span>' : (st.role === 'lead' || st.role === 'manager') ? '<span class="mgr-role-tag is-lead">팀장</span>' : ''}
                   ${isMe ? '<span class="me-badge">나</span>' : ''}
                 </div>
                 <span class="badge badge-artist">총 ${mine.length}건</span>
@@ -9689,7 +9846,7 @@
               <div class="qa-card-head-left">
                 ${dateBadgeHtml(s.date, true)}
                 <span class="qa-card-time">${esc(timeLabel(s))}</span>
-                <span class="qa-card-title">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+                <button type="button" class="qa-card-title-btn" data-open-schedule="${esc(s.id)}">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</button>
               </div>
               <div class="qa-card-head-right">
                 <span class="qa-status-tag ${statusCls}">${statusText}</span>
@@ -9740,7 +9897,7 @@
               <div class="panel-head-actions">
                 ${monthNavHtml(state.year, state.month)}
                 <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
-                <button type="button" class="btn btn-sm" data-close-artist-detail title="닫기 (ESC)">닫기</button>
+                <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
               </div>
             </div>
           </div>
@@ -10604,7 +10761,7 @@ function doGet(e) {
                 </div>
                 <div class="panel-head-actions">
                   <button type="button" class="btn btn-sm" data-export-annual-artist="${esc(aName)}">CSV</button>
-                  <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
+                  <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
                 </div>
               </div>
             </div>
@@ -10876,7 +11033,7 @@ function doGet(e) {
                 </div>
                 <div class="panel-head-actions">
                   <button type="button" class="btn btn-sm" data-export-annual-artist="${esc(aName)}">CSV</button>
-                  <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
+                  <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
                 </div>
               </div>
             </div>
@@ -11073,7 +11230,7 @@ function doGet(e) {
                 ${mFilter > 0 ? `<button type="button" class="chip active" style="height:24px;font-size:11px;padding:0 9px;" data-annual-detail-month="0">${mFilter}월 필터 ×</button>` : ''}
               </div>
               <div class="panel-head-actions">
-                <button type="button" class="btn btn-sm" data-close-annual-detail title="닫기 (ESC)">닫기</button>
+                <button type="button" class="btn btn-sm" data-close-annual-detail>닫기</button>
               </div>
             </div>
           </div>
@@ -12079,8 +12236,57 @@ function doGet(e) {
     const mngRouteCache = new Map();
     let mngRouteReqSeq = 0;
 
+    const COMPANY_OFFICE_REGEX = /^(?:(?:주식회사|\(주\))\s*)?(?:본사|회사|사무실|사옥|서교동\s*사옥|엠피엠지(?:\s*뮤직)?|mpmg(?:\s*music)?)(?:\s*(?:사옥|본사|사무실|회의실|연습실|스튜디오|로비|지하|b\d|\d+층|\d+호).*|\s*\([^)]*\))?$/i;
+
+    function normalizeCompanyLocation(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const compact = s.replace(/\s+/g, ' ').trim();
+      if (COMPANY_OFFICE_REGEX.test(compact)) return MNG_OFFICE_ORIGIN;
+      const bare = compact.replace(/\([^)]*\)/g, '').trim();
+      if (bare && COMPANY_OFFICE_REGEX.test(bare)) return MNG_OFFICE_ORIGIN;
+      if (/^서울\s*마포구\s*서강로\s*78\b/.test(compact) || /^마포구\s*서강로\s*78\b/.test(compact) || /^서강로\s*78\b/.test(compact)) {
+        return MNG_OFFICE_ORIGIN;
+      }
+      return compact;
+    }
+
+    function extractKoreanAddressCandidates(rawQuery) {
+      const normalized = normalizeCompanyLocation(rawQuery);
+      if (!normalized) return [];
+      const out = [];
+      const addUnique = (v) => {
+        const t = String(v || '').replace(/\s+/g, ' ').trim();
+        if (t && t.length >= 2 && !out.includes(t)) out.push(t);
+      };
+
+      const noParens = normalized.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+      // 1. 순수 도로명 주소 추출 (건물명·상호명·층수 완전 무시)
+      const roadMatch = noParens.match(/(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|특별자치도|도)?\s+)?(?:[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|시|군|구)\s+)*[가-힣0-9]+(?:대로|로|길)\s*\d+(?:-\d+)?/);
+      if (roadMatch) addUnique(roadMatch[0]);
+
+      // 2. 순수 지번 주소 추출 (건물명·상호명·층수 완전 무시)
+      const jibunMatch = noParens.match(/(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|특별자치도|도)?\s+)?(?:[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|시|군|구)\s+)*[가-힣0-9]+(?:읍|면|동|가|리)\s+(?:산\s*)?\d+(?:-\d+)?/);
+      if (jibunMatch) addUnique(jibunMatch[0]);
+
+      // 3. 원본 및 층수/홀명 제거본
+      addUnique(normalized);
+      const cleaned = noParens
+        .replace(/(?:지하\s*)?B?\d+\s*(?:층|호|F)\S*/gi, ' ')
+        .replace(/대공연장|소공연장|드림홀|아트홀\s*내|콘서트홀|스튜디오/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      addUnique(cleaned);
+
+      // 4. 쉼표/슬래시 구분 시 앞/뒤 세그먼트
+      for (const seg of cleaned.split(/[,/|]/)) {
+        addUnique(seg);
+      }
+      return out;
+    }
+
     async function geocodeKoreanPlace(rawQuery) {
-      const q = String(rawQuery || '').trim();
+      const q = normalizeCompanyLocation(rawQuery);
       if (!q) return null;
       const cacheKey = q.toLowerCase();
       if (mngGeoCache.has(cacheKey)) return mngGeoCache.get(cacheKey);
@@ -12094,15 +12300,8 @@ function doGet(e) {
         }
       }
 
-      const cleaned = q
-        .replace(/\([^)]*\)/g, ' ')
-        .replace(/\d+층\s*\S*/g, ' ')
-        .replace(/대공연장|소공연장|드림홀|아트홀\s*내/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      const queries = cleaned && cleaned !== q ? [q, cleaned] : [q];
-
-      for (const tryQ of queries) {
+      const candidates = extractKoreanAddressCandidates(q);
+      for (const tryQ of candidates.slice(0, 4)) {
         try {
           const res = await fetch(
             `https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&accept-language=ko&q=${encodeURIComponent(tryQ)}`
@@ -12118,18 +12317,20 @@ function doGet(e) {
         } catch (_) {}
       }
 
-      try {
-        const res = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(cleaned || q)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const coords = data?.features?.[0]?.geometry?.coordinates;
-          if (Array.isArray(coords) && coords.length >= 2) {
-            const hit = { lat: Number(coords[1]), lon: Number(coords[0]), approx: false };
-            mngGeoCache.set(cacheKey, hit);
-            return hit;
+      for (const tryQ of candidates.slice(0, 2)) {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(tryQ)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const coords = data?.features?.[0]?.geometry?.coordinates;
+            if (Array.isArray(coords) && coords.length >= 2) {
+              const hit = { lat: Number(coords[1]), lon: Number(coords[0]), approx: false };
+              mngGeoCache.set(cacheKey, hit);
+              return hit;
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       for (const c of KR_CITY_FALLBACK) {
         if (q.includes(c.key)) {
@@ -12389,6 +12590,11 @@ function doGet(e) {
         card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13px;color:#b45309;">${esc(obj.text)}</span><span class="mng-drive-sub">시·구 또는 도로명 주소를 입력해 주세요</span></div>`;
         return;
       }
+      if (obj.isSame) {
+        card.className = 'mng-drive-card is-idle';
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13px;">${esc(obj.text)}</span><span class="mng-drive-sub">${esc(MNG_OFFICE_ORIGIN)}</span></div>`;
+        return;
+      }
       if (obj.isSea) {
         card.className = 'mng-drive-card';
         card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13.5px;">항공 이동 구간</span><span class="mng-drive-sub">육로 차량 이동 불가 · 아래 항공 일정을 확인하세요</span></div>`;
@@ -12431,14 +12637,15 @@ function doGet(e) {
     function refreshMngTransitLinks(routeData = null) {
       const localCard = $('mngLocalTransitCard');
       if (!localCard) return;
-      const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
-      const dest = ($('mngDestInput')?.value || '').trim();
+      const origin = normalizeCompanyLocation($('mngOriginInput')?.value || '') || MNG_OFFICE_ORIGIN;
+      const dest = normalizeCompanyLocation($('mngDestInput')?.value || '');
       const schTitle = $('schTitle')?.value || '';
       const ld = detectLongDistKeywords(origin, dest, schTitle);
       const isSea = Boolean(routeData?.isSea);
+      const isSame = Boolean(dest && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, ''));
 
       // 기차·항공이 없는 수도권/근거리 구간에 도착지가 있을 때만 대중교통 슬림 카드 노출
-      if (!dest || ld.needRail || ld.needFlight || isSea) {
+      if (!dest || isSame || ld.needRail || ld.needFlight || isSea) {
         localCard.classList.add('hidden');
         localCard.innerHTML = '';
         return;
@@ -12458,8 +12665,8 @@ function doGet(e) {
     }
 
     async function calculateMngDriveTime(forceRefresh = false) {
-      const origin = ($('mngOriginInput')?.value || '').trim();
-      const dest = ($('mngDestInput')?.value || '').trim();
+      const origin = normalizeCompanyLocation($('mngOriginInput')?.value || '');
+      const dest = normalizeCompanyLocation($('mngDestInput')?.value || '');
       if (!$('btnMngDriveTime')) return;
       refreshMngTransitLinks();
 
@@ -12469,7 +12676,7 @@ function doGet(e) {
       }
 
       if (origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
-        renderDriveCard({ isLive: false, durationMin: 0, distanceKm: 0, toll: 0 });
+        renderDriveCard({ isSame: true, text: origin === MNG_OFFICE_ORIGIN ? '회사 내 일정 · 이동 없음' : '출발지 · 도착지 동일' });
         return;
       }
 
@@ -12740,16 +12947,17 @@ function doGet(e) {
     function updateScheduleMapLinks(locText, scheduleCtx = null) {
       const box = $('schMapLinks');
       const transitBox = $('mngTransitPanel');
-      if (!box) return;
-      const q = String(locText || '').trim();
+      const q = normalizeCompanyLocation(locText || '');
 
-      if (q) {
-        const enc = encodeURIComponent(q);
-        $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
-        $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
-        box.classList.remove('hidden');
-      } else {
-        box.classList.add('hidden');
+      if (box) {
+        if (q) {
+          const enc = encodeURIComponent(q);
+          $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
+          $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
       }
 
       if (!transitBox) return;
@@ -12774,8 +12982,8 @@ function doGet(e) {
             <span class="mng-transit-title">이동 · 교통</span>
           </div>
           <div class="mng-head-actions">
-            <button type="button" id="btnMngTimeTrigger" class="mng-time-pill ${autoArrival ? 'is-set' : ''}" title="현장 도착 시각 설정">${MNG_ICONS.clock}<span>${autoArrival ? `${esc(autoArrival)} 도착` : '도착 시각'}</span></button>
-            <button type="button" id="btnMngResetAddr" class="mng-icon-btn" title="기본값으로 복원" aria-label="기본값 복원">${MNG_ICONS.reset}</button>
+            <button type="button" id="btnMngTimeTrigger" class="mng-time-pill ${autoArrival ? 'is-set' : ''}">${MNG_ICONS.clock}<span>${autoArrival ? `${esc(autoArrival)} 도착` : '도착 시각'}</span></button>
+            <button type="button" id="btnMngResetAddr" class="mng-icon-btn" aria-label="기본값 복원">${MNG_ICONS.reset}</button>
           </div>
         </div>
         <div class="mng-route-stepper">
@@ -12795,7 +13003,7 @@ function doGet(e) {
             </label>
           </div>
           <div class="mng-swap-col">
-            <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" title="출발 · 도착 전환" aria-label="출발 도착 전환">${MNG_ICONS.swap}</button>
+            <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" aria-label="출발 도착 전환">${MNG_ICONS.swap}</button>
           </div>
         </div>
         <div class="mng-summary-stack">
@@ -13145,10 +13353,10 @@ function doGet(e) {
             badgeHtml = `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
           }
 
-          // 매니지먼트 차량 + 매니지먼트팀/총괄관리자 + 종일 배차가 아닌 경우 차량 카드 전체 클릭으로 바로 타팀 배차
-          const canBookThisCar = canLoan && ownerKey === 'management' && !hasAllDay;
+          // 총괄 관리자는 전체 차량, 매니지먼트팀은 매니지먼트 차량 카드 전체 클릭으로 바로 배차
+          const canBookThisCar = canLoan && canBookVehicleForUser(user, ownerKey) && !hasAllDay;
           const bookableAttrs = canBookThisCar
-            ? ` role="button" tabindex="0" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}" title="클릭하여 타팀 배차 기록"`
+            ? ` role="button" tabindex="0" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}"`
             : '';
 
           const itemsHtml = usages.length === 0
@@ -13282,22 +13490,29 @@ function doGet(e) {
     function openVehicleBoardModal(presetDate = '') {
       state.vbDate = presetDate || (state.viewMode === 'calendar' ? state.selectedDate : state.viewMode === 'week' ? state.weekBaseDate : state.listBaseDate) || getTodayKstStr();
       const targetYear = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== targetYear) subscribeSchedulesForYear(targetYear);
+      if (state.subscribedYear !== targetYear) ensureVbYearLoaded(targetYear);
       renderVehicleBoardModal();
       openModal('vehicleBoardModal');
     }
 
     function refreshVehicleLoanOptions(preferredPlate = '') {
+      const user = getEffectiveUser();
+      const isSuperAdmin = user?.role === 'admin';
       const dateStr = $('vlDate').value || getTodayKstStr();
       const editingId = $('vlId').value || '';
-      const mngPlates = getVehiclesForDept('management');
       const curSelected = preferredPlate || $('vlVehicle').value || '';
-      const allOpts = curSelected && !mngPlates.includes(curSelected) && getVehicleOwner(curSelected) === 'management'
-        ? [curSelected, ...mngPlates]
-        : mngPlates;
+
+      const lblEl = $('vlVehicleLabel');
+      if (lblEl) lblEl.textContent = isSuperAdmin ? '차량번호 (전체 차량)' : '차량번호 (매니지먼트 차량)';
+
+      const groups = isSuperAdmin
+        ? VEHICLE_OWNER_GROUPS
+        : VEHICLE_OWNER_GROUPS.filter((g) => g.key === 'management');
 
       let firstAvailable = '';
-      const optHtmlList = allOpts.map((plate) => {
+      const allAllowedPlates = [];
+      const buildOpt = (plate) => {
+        allAllowedPlates.push(plate);
         const st = getVehicleDayStatus(plate, dateStr, editingId);
         const disabled = st.hasAllDay;
         if (!disabled && !firstAvailable) firstAvailable = plate;
@@ -13307,12 +13522,23 @@ function doGet(e) {
             ? ` (시간 배차 · ${st.timedUsages.map((u) => u.time).join(', ')} 외 가능)`
             : ' (배차 가능)';
         return `<option value="${esc(plate)}" ${disabled ? 'disabled' : ''}>${esc(plate + suffix)}</option>`;
-      });
+      };
+
+      let htmlOpts = '';
+      if (isSuperAdmin) {
+        htmlOpts = groups.map((grp) => {
+          const plates = getVehiclesForDept(grp.key);
+          return `<optgroup label="${esc(grp.label)}">${plates.map(buildOpt).join('')}</optgroup>`;
+        }).join('');
+      } else {
+        const mngPlates = getVehiclesForDept('management');
+        htmlOpts = mngPlates.map(buildOpt).join('');
+      }
 
       const selEl = $('vlVehicle');
-      selEl.innerHTML = optHtmlList.join('');
+      selEl.innerHTML = htmlOpts;
 
-      const canPickPreferred = curSelected && !getVehicleDayStatus(curSelected, dateStr, editingId).hasAllDay && allOpts.includes(curSelected);
+      const canPickPreferred = curSelected && !getVehicleDayStatus(curSelected, dateStr, editingId).hasAllDay && allAllowedPlates.includes(curSelected);
       if (canPickPreferred) {
         selEl.value = curSelected;
       } else if (firstAvailable) {
@@ -13393,9 +13619,12 @@ function doGet(e) {
 
       refreshVehicleLoanOptions(existing?.vehicle || presetPlate || '');
 
+      const chosenPlate = $('vlVehicle').value || presetPlate || '';
+      const chosenOwner = chosenPlate ? getVehicleOwner(chosenPlate) : 'management';
+      const defaultBorrowerTeam = chosenOwner === 'management' ? '크리에이티브' : '매니지먼트';
       const initTeam = ALLOWED_LOAN_TEAMS.includes(existing?.borrowerTeam)
         ? existing.borrowerTeam
-        : ALLOWED_LOAN_TEAMS[0];
+        : defaultBorrowerTeam;
       $('vlTeam').value = initTeam;
       document.querySelectorAll('#vlTeamPresets .loan-team-chip').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.vlTeam === initTeam);
@@ -13678,19 +13907,19 @@ function doGet(e) {
     $('btnVbPrev').addEventListener('click', () => {
       state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? -7 : -1);
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnVbNext').addEventListener('click', () => {
       state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? 7 : 1);
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnVbToday').addEventListener('click', () => {
       state.vbDate = getTodayKstStr();
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnAddVehicleLoan').addEventListener('click', () => openVehicleLoanModal('', '', state.vbDate));
@@ -13705,7 +13934,7 @@ function doGet(e) {
 
     $('vlDate').addEventListener('change', () => {
       const y = Number(($('vlDate').value || '').slice(0, 4));
-      if (y && state.subscribedYear !== y) subscribeSchedulesForYear(y);
+      if (y && state.subscribedYear !== y) ensureVbYearLoaded(y);
       refreshVehicleLoanOptions();
     });
     $('vlVehicle').addEventListener('change', updateVehicleLoanHint);
@@ -13738,12 +13967,12 @@ function doGet(e) {
         showToast('차량번호, 날짜, 배차 팀을 선택해 주세요.', 'warn');
         return;
       }
-      if (getVehicleOwner(entry.vehicle) !== 'management') {
-        showToast('매니지먼트 보유 차량만 타팀 배차가 가능합니다.', 'warn');
+      if (!canBookVehicleForUser(user, getVehicleOwner(entry.vehicle))) {
+        showToast('해당 차량에 대한 배차 권한이 없습니다.', 'warn');
         return;
       }
       if (!ALLOWED_LOAN_TEAMS.includes(entry.borrowerTeam)) {
-        showToast('배차 가능한 팀(크리에이티브·마케팅·A&R·the vault·MPMG MUSIC)을 선택해 주세요.', 'warn');
+        showToast('배차 팀을 선택해 주세요.', 'warn');
         return;
       }
       const st = getVehicleDayStatus(entry.vehicle, entry.date, isEdit ? id : '');
@@ -15237,7 +15466,7 @@ function doGet(e) {
         const oEl = $('mngOriginInput');
         const dEl = $('mngDestInput');
         if (oEl) oEl.value = MNG_OFFICE_ORIGIN;
-        if (dEl) dEl.value = $('schLocation')?.value || '';
+        if (dEl) dEl.value = normalizeCompanyLocation($('schLocation')?.value || '');
         setMngTargetArrivalTime(currentMngAutoArrival || '', false);
         calculateMngDriveTime(false);
         refreshMngTimetablesFromInputs(false);
