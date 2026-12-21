@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="41">
+<html lang="ko" data-app-version="42">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -9,6 +9,11 @@
   <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#29298c" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
   <style>
     :root {
@@ -6009,6 +6014,154 @@
         font-size: 12px;
       }
     }
+
+    /* [v42] 상단 알림함 · 업데이트 소식 아이콘 & 모달 */
+    .top-icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .top-icon-btn:hover {
+        background: var(--brand-mpmg-soft);
+        border-color: var(--brand-mpmg-border);
+        color: var(--brand-mpmg);
+      }
+    }
+    .top-icon-btn svg { width: 16px; height: 16px; display: block; }
+    .top-icon-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 16px;
+      text-align: center;
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+    .top-icon-badge.is-brand { background: var(--brand-mpmg); }
+    .notif-push-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+    .notif-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    .notif-item.is-unread {
+      background: var(--brand-mpmg-soft);
+      border-color: var(--brand-mpmg-border);
+    }
+    .notif-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .notif-item-time {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .notif-item-body {
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .rn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 58vh;
+      overflow-y: auto;
+    }
+    .rn-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rn-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rn-ver-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--brand-mpmg);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .rn-content {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.6;
+      white-space: pre-line;
+      word-break: keep-all;
+    }
+    .rn-editor-box {
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -6052,6 +6205,14 @@
         <span class="brand-main">MPMG MUSIC</span><span class="brand-sub">스케줄</span>
       </div>
       <div class="top-actions">
+        <button type="button" id="btnReleaseNotes" class="top-icon-btn" aria-label="업데이트 소식">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 9.5l-4.2 3.1L16 18l-4-2.6L8 18l1.2-5.4L5 9.5l5.1-1.9L12 3z"/></svg>
+          <span id="releaseBadge" class="top-icon-badge is-brand hidden">N</span>
+        </button>
+        <button type="button" id="btnNotifications" class="top-icon-btn hidden" aria-label="개인 알림함">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifBadge" class="top-icon-badge hidden">0</span>
+        </button>
         <button type="button" id="currentUserChip" class="user-chip"></button>
         <button id="btnActivityLog" class="btn btn-sm">활동 로그</button>
         <button id="btnLogout" class="btn btn-sm">로그아웃</button>
@@ -7052,6 +7213,70 @@
     </div>
   </div>
 
+  <!-- 개인 알림함 모달 -->
+  <div id="notifModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:480px;">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">알림함</h3>
+          <p class="staff-modal-sub">최근 배정 · 변경 · 충돌 알림을 확인합니다.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnMarkAllNotifRead" class="btn btn-sm">모두 읽음</button>
+          <button type="button" class="modal-close-icon" data-close="notifModal" aria-label="닫기">×</button>
+        </div>
+      </div>
+      <div id="notifPushBar" class="notif-push-bar">
+        <div>
+          <div style="font-weight:700;color:var(--text);">현재 기기 푸시 알림</div>
+          <div id="notifPushStatus" style="font-size:11.5px;color:var(--muted);">확인 중...</div>
+        </div>
+        <button type="button" id="btnToggleDevicePush" class="toggle-chip"><span>OFF</span><span class="tc-track"></span></button>
+      </div>
+      <div id="notifList" class="notif-list"></div>
+    </div>
+  </div>
+
+  <!-- 업데이트 소식 모달 -->
+  <div id="releaseNotesModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:520px;">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">업데이트 소식</h3>
+          <p class="staff-modal-sub">MPMG MUSIC 스케줄 최신 변경 내역입니다.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnNewReleaseNote" class="btn btn-primary btn-sm hidden">+ 새 소식</button>
+          <button type="button" class="modal-close-icon" data-close="releaseNotesModal" aria-label="닫기">×</button>
+        </div>
+      </div>
+      <form id="releaseNoteForm" class="rn-editor-box hidden">
+        <input type="hidden" id="rnEditId" />
+        <div class="staff-grid-2">
+          <div class="field">
+            <label for="rnVersion">버전</label>
+            <input id="rnVersion" class="input" required placeholder="예: v42" />
+          </div>
+          <div class="field">
+            <label for="rnTitle">제목</label>
+            <input id="rnTitle" class="input" required placeholder="업데이트 요약 제목" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="rnContent">내용</label>
+          <textarea id="rnContent" class="textarea" style="min-height:110px;" required placeholder="변경 사항을 입력해 주세요."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;">
+          <button type="button" id="btnCancelReleaseNote" class="btn btn-sm">취소</button>
+          <button type="submit" class="btn btn-primary btn-sm">저장</button>
+        </div>
+      </form>
+      <div id="releaseNotesList" class="rn-list"></div>
+    </div>
+  </div>
+
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
@@ -7060,7 +7285,7 @@
     import {
       getAuth,
       setPersistence,
-      browserSessionPersistence,
+      browserLocalPersistence,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       signOut,
@@ -7117,7 +7342,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '41';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '42';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7441,6 +7666,11 @@
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
       staffSearch: '',
+      notifications: [],
+      notifUnsub: null,
+      releaseNotes: [],
+      releaseLatestVer: '',
+      releaseUnsub: null,
       filters: {
         myOnly: false,
         unassignedOnly: false,
@@ -8961,6 +9191,7 @@
           .catch(() => {});
       }
 
+      if (typeof startV42Listeners === 'function') startV42Listeners(user);
       const loansDocRef = doc(db, 'app_settings', 'vehicle_loans');
       state.baseUnsubs.push(
         onSnapshot(loansDocRef, (snap) => {
@@ -8995,6 +9226,7 @@
         state.annualRecordsUnsub = null;
       }
       state.annualSubscribedYear = null;
+      if (typeof stopV42Listeners === 'function') stopV42Listeners();
     }
 
     function subscribeAnnualRecordsForYear(year) {
@@ -9123,6 +9355,10 @@
       $('toolbarAddDivider')?.classList.toggle('hidden', !user.canCreate);
       $('fabAdd').classList.toggle('hidden', !user.canCreate);
       $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
+      $('btnNotifications')?.classList.toggle('hidden', user.role === 'admin');
+      $('btnNewReleaseNote')?.classList.toggle('hidden', real.role !== 'admin');
+      if (typeof updateNotifBadgeUI === 'function') updateNotifBadgeUI();
+      if (typeof updateReleaseBadgeUI === 'function') updateReleaseBadgeUI();
       $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
 
       const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
@@ -13891,9 +14127,8 @@ function doGet(e) {
       }
       isLoggingInNow = true;
       try {
-        await setPersistence(auth, browserSessionPersistence);
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPassword').value);
-        sessionStorage.setItem(LOGIN_GATE_KEY, '1');
       } catch (err) {
         const code = err?.code || '';
         if (code === 'auth/network-request-failed') {
@@ -14258,12 +14493,9 @@ function doGet(e) {
 
       refreshVehicleLoanOptions(existing?.vehicle || presetPlate || '');
 
-      const chosenPlate = $('vlVehicle').value || presetPlate || '';
-      const chosenOwner = chosenPlate ? getVehicleOwner(chosenPlate) : 'management';
-      const defaultBorrowerTeam = chosenOwner === 'management' ? '크리에이티브' : '매니지먼트';
-      const initTeam = ALLOWED_LOAN_TEAMS.includes(existing?.borrowerTeam)
+      const initTeam = isEdit && ALLOWED_LOAN_TEAMS.includes(existing?.borrowerTeam)
         ? existing.borrowerTeam
-        : defaultBorrowerTeam;
+        : '';
       $('vlTeam').value = initTeam;
       document.querySelectorAll('#vlTeamPresets .loan-team-chip').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.vlTeam === initTeam);
@@ -14355,7 +14587,6 @@ function doGet(e) {
     });
 
     $('btnLogout').addEventListener('click', () => {
-      sessionStorage.removeItem(LOGIN_GATE_KEY);
       signOut(auth);
     });
 
@@ -15427,14 +15658,21 @@ function doGet(e) {
         updatedAt: serverTimestamp(),
       };
 
+      let savedScheduleId = id;
+      let savedNextItem = null;
       if (!id) {
-        await addDoc(collection(db, 'schedules'), {
+        const addedRef = await addDoc(collection(db, 'schedules'), {
           ...payload,
           source: 'manual',
           daouDeleted: false,
           createdAt: serverTimestamp(),
         });
+        savedScheduleId = addedRef.id;
+        savedNextItem = { id: savedScheduleId, ...payload, source: 'manual', daouDeleted: false };
         await writeLog('일정 등록', `${payload.date} ${payload.title}`);
+        if (typeof notifyScheduleChange === 'function') {
+          notifyScheduleChange({ mode: 'create', prev: null, next: savedNextItem, actor: getRealStaffProfile() || user });
+        }
       } else {
         const restrictToOwnTeam =
           !isAdminRole(user?.role) &&
@@ -15477,7 +15715,11 @@ function doGet(e) {
           updateData = { managers, assignments, updatedAt: serverTimestamp() };
         }
         await updateDoc(doc(db, 'schedules', id), updateData);
+        savedNextItem = { ...(existingItem || {}), ...updateData, id };
         await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
+        if (typeof notifyScheduleChange === 'function') {
+          notifyScheduleChange({ mode: 'update', prev: existingItem, next: savedNextItem, actor: getRealStaffProfile() || user });
+        }
       }
       closeModal('scheduleModal');
       showToast(id ? '일정이 저장되었습니다.' : '새 일정이 등록되었습니다.');
@@ -15501,6 +15743,9 @@ function doGet(e) {
       if (!ok) return;
       await deleteDoc(doc(db, 'schedules', id));
       await writeLog('일정 삭제', title);
+      if (typeof notifyScheduleChange === 'function' && item) {
+        notifyScheduleChange({ mode: 'delete', prev: item, next: null, actor: getRealStaffProfile() || getEffectiveUser() });
+      }
       closeModal('scheduleModal');
       showToast('일정이 삭제되었습니다.', 'danger');
     });
@@ -15930,6 +16175,7 @@ function doGet(e) {
         }).then(() => {
           writeLog('빠른 배정', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label}·${taskDef.label}: ${nextMembers.join(', ') || '해제'})`);
           showToast(`${taskDef.label}: ${nextMembers.length > 0 ? nextMembers.join(', ') : '배정 해제'}`);
+          if (typeof queueQuickAssignPush === 'function') queueQuickAssignPush(targetSch, { ...targetSch, managers: nextManagers, assignments: nextAssignments }, deptKey);
         });
         return;
       }
@@ -15962,6 +16208,7 @@ function doGet(e) {
         }).then(() => {
           writeLog('빠른 배정(없음)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label}·${taskDef.label}: ${!wasNone ? '없음' : '해제'})`);
           showToast(`${taskDef.label} ${!wasNone ? '없음 처리됨' : '없음 해제됨'}`);
+          if (typeof queueQuickAssignPush === 'function') queueQuickAssignPush(targetSch, { ...targetSch, managers: nextManagers, assignments: nextAssignments }, deptKey);
         });
         return;
       }
@@ -16356,6 +16603,7 @@ function doGet(e) {
         }).then(() => {
           writeLog('빠른 배정(부서 전체 없음)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${deptDef.label})`);
           showToast(`${deptDef.label} 전체 없음 처리 완료`);
+          if (typeof queueQuickAssignPush === 'function') queueQuickAssignPush(targetSch, { ...targetSch, managers: nextManagers, assignments: nextAssignments }, deptKey);
         });
         return;
       }
@@ -16552,6 +16800,7 @@ function doGet(e) {
       });
       await writeLog('빠른 배정(차량)', `${targetSch.date} ${getDisplayTitle(targetSch)} (${vehicleVal || '차량 해제'})`);
       showToast(vehicleVal ? `차량 ${vehicleVal} 배정됨` : '차량 배정 해제됨');
+      if (typeof queueQuickAssignPush === 'function') queueQuickAssignPush(targetSch, { ...targetSch, assignments: nextAssignments }, deptKey);
     });
 
     // PC 호버 & 모바일 탭 공용 플로팅 툴팁 (부서 칩 + 캘린더 일자 미리보기)
@@ -17059,18 +17308,11 @@ function doGet(e) {
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
         checkForAppUpdate(true);
-        if (auth.currentUser && sessionStorage.getItem(LOGIN_GATE_KEY) !== '1') {
-          signOut(auth);
-        }
       }
     });
 
-    // 인증 상태 감지 (새 접속·재실행 시 반드시 로그인 버튼을 거치도록 세션 게이트 적용)
+    // 인증 상태 감지 (자동 로그인 유지)
     onAuthStateChanged(auth, async (user) => {
-      if (user && !isLoggingInNow && sessionStorage.getItem(LOGIN_GATE_KEY) !== '1') {
-        try { await signOut(auth); } catch (_) {}
-        return;
-      }
       state.authUser = user;
       state.impersonateEmail = '';
       if (user) {
@@ -17096,6 +17338,584 @@ function doGet(e) {
         stopRealtimeListeners();
         $('appScreen').classList.add('hidden');
         $('authScreen').classList.remove('hidden');
+      }
+    });
+
+    // =========================================================
+    // [v42] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동
+    // =========================================================
+    const VAPID_PUBLIC_KEY_STORAGE = 'mpmg_vapid_public_key_v1';
+    const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
+    const QA_PUSH_DEBOUNCE_MS = 25000;
+    const qaPushPendingMap = new Map();
+
+    function safeNotifDocId(email) {
+      return String(email || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    // PWA Service Worker 등록 (로그인 유지한 채 백그라운드 업데이트)
+    if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function stopV42Listeners() {
+      if (state.notifUnsub) {
+        try { state.notifUnsub(); } catch (_) {}
+        state.notifUnsub = null;
+      }
+      if (state.releaseUnsub) {
+        try { state.releaseUnsub(); } catch (_) {}
+        state.releaseUnsub = null;
+      }
+      state.notifications = [];
+      state.releaseNotes = [];
+    }
+
+    function startV42Listeners(user) {
+      stopV42Listeners();
+      // 1) 업데이트 소식 (app_settings/release_notes)
+      state.releaseUnsub = onSnapshot(doc(db, 'app_settings', 'release_notes'), (snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        state.releaseNotes = Array.isArray(d.items) ? d.items.slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)) : [];
+        state.releaseLatestVer = d.latestVersion || (state.releaseNotes[0]?.version || '');
+        updateReleaseBadgeUI();
+        if (!$('releaseNotesModal').classList.contains('hidden')) renderReleaseNotesModal();
+      });
+
+      // 2) 개인 알림함 (총괄 관리자 제외)
+      if (user?.email) {
+        const docId = safeNotifDocId(user.email);
+        const qNotif = query(
+          collection(db, 'user_notifications', docId, 'items'),
+          orderBy('createdAtMs', 'desc'),
+          limit(30)
+        );
+        state.notifUnsub = onSnapshot(qNotif, (snap) => {
+          state.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          updateNotifBadgeUI();
+          if (!$('notifModal').classList.contains('hidden')) renderNotifModal();
+        }, () => {});
+      }
+
+      // URL 파라미터로 진입한 경우 (푸시 알림 클릭)
+      handlePushLandingParams();
+    }
+
+    function handlePushLandingParams() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const tabParam = sp.get('tab');
+        const schParam = sp.get('scheduleId');
+        if (tabParam && ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].includes(tabParam)) {
+          state.activeTab = tabParam;
+          renderAppShell();
+          renderActiveTab();
+        }
+        if (schParam) {
+          setTimeout(() => {
+            const target = findScheduleById(schParam);
+            if (target && typeof openScheduleModal === 'function') openScheduleModal(target);
+          }, 800);
+        }
+        if (tabParam || schParam) {
+          history.replaceState(history.state, '', window.location.pathname);
+        }
+      } catch (_) {}
+    }
+
+    function updateNotifBadgeUI() {
+      const badge = $('notifBadge');
+      if (!badge) return;
+      const user = getEffectiveUser();
+      if (!user || user.role === 'admin') {
+        badge.classList.add('hidden');
+        return;
+      }
+      const unread = (state.notifications || []).filter((n) => !n.read).length;
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+      badge.classList.toggle('hidden', unread === 0);
+    }
+
+    function updateReleaseBadgeUI() {
+      const badge = $('releaseBadge');
+      if (!badge) return;
+      const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
+      const lastSeen = localStorage.getItem(RELEASE_SEEN_KEY) || '';
+      badge.classList.toggle('hidden', !latestId || latestId === lastSeen);
+    }
+
+    async function refreshDevicePushUI() {
+      const statusEl = $('notifPushStatus');
+      const btn = $('btnToggleDevicePush');
+      if (!statusEl || !btn) return;
+      const user = getEffectiveUser();
+      if (user?.role === 'admin') {
+        $('notifPushBar')?.classList.add('hidden');
+        return;
+      }
+      $('notifPushBar')?.classList.remove('hidden');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        statusEl.textContent = '이 브라우저는 웹 푸시를 지원하지 않습니다.';
+        btn.disabled = true;
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        const isOn = Boolean(sub);
+        btn.classList.toggle('is-on', isOn);
+        btn.querySelector('span').textContent = isOn ? 'ON' : 'OFF';
+        statusEl.textContent = isOn ? '이 기기에서 푸시 알림을 수신 중입니다.' : '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+      } catch (_) {
+        statusEl.textContent = '푸시 상태를 확인할 수 없습니다.';
+      }
+    }
+
+    async function toggleDevicePushSubscription() {
+      const real = getRealStaffProfile();
+      if (!real || real.role === 'admin') return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        showToast('이 기기에서는 웹 푸시를 지원하지 않습니다.', 'warn');
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      const docId = safeNotifDocId(real.email);
+      const subRef = doc(db, 'push_subscriptions', docId);
+
+      if (existing) {
+        const endpoint = existing.endpoint;
+        await existing.unsubscribe().catch(() => {});
+        const snap = await getDoc(subRef).catch(() => null);
+        const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
+        const next = list.filter((s) => s.endpoint !== endpoint);
+        await setDoc(subRef, { subscriptions: next, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+        showToast('현재 기기 푸시 알림을 껐습니다.');
+        await refreshDevicePushUI();
+        return;
+      }
+
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showToast('브라우저 알림 권한이 허용되지 않았습니다.', 'warn');
+        return;
+      }
+
+      let vapidKey = localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE) || '';
+      if (!vapidKey) {
+        const cfgSnap = await getDoc(doc(db, 'app_settings', 'push_config')).catch(() => null);
+        vapidKey = cfgSnap?.exists() ? String(cfgSnap.data()?.vapidPublicKey || '').trim() : '';
+        if (vapidKey) localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, vapidKey);
+      }
+      if (!vapidKey) {
+        showToast('VAPID 공개키가 설정되지 않았습니다. 관리자에게 문의해 주세요.', 'warn');
+        return;
+      }
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+      });
+      const subJson = sub.toJSON();
+      const snap = await getDoc(subRef).catch(() => null);
+      const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
+      const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
+      filtered.push({ endpoint: subJson.endpoint, keys: subJson.keys });
+      await setDoc(subRef, { subscriptions: filtered, updatedAtMs: Date.now() }, { merge: true });
+      showToast('현재 기기 푸시 알림이 켜졌습니다.');
+      await refreshDevicePushUI();
+    }
+
+    function renderNotifModal() {
+      const listEl = $('notifList');
+      if (!listEl) return;
+      const items = state.notifications || [];
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="grouped-empty-state">도착한 알림이 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((n) => `
+        <button type="button" class="notif-item ${n.read ? '' : 'is-unread'}" data-notif-open="${esc(n.id)}" data-notif-sch="${esc(n.scheduleId || '')}" data-notif-url="${esc(n.url || '')}">
+          <div class="notif-item-head">
+            <span>${esc(n.title || '알림')}</span>
+            <span class="notif-item-time">${esc(formatShortTimestamp(n.createdAtMs))}</span>
+          </div>
+          <div class="notif-item-body">${esc(n.body || '')}</div>
+        </button>
+      `).join('');
+    }
+
+    function renderReleaseNotesModal() {
+      const listEl = $('releaseNotesList');
+      if (!listEl) return;
+      const real = getRealStaffProfile();
+      const isAdmin = real?.role === 'admin';
+      const items = state.releaseNotes || [];
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="grouped-empty-state">등록된 업데이트 소식이 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((rn) => `
+        <div class="rn-card">
+          <div class="rn-card-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="rn-ver-badge">${esc(rn.version || '')}</span>
+              <strong>${esc(rn.title || '')}</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="notif-item-time">${esc(formatShortTimestamp(rn.updatedAtMs || rn.createdAtMs))}</span>
+              ${isAdmin ? `<button type="button" class="btn btn-sm" style="min-height:26px;font-size:11px;" data-rn-edit="${esc(rn.id)}">수정</button><button type="button" class="btn btn-ghost-danger btn-sm" style="min-height:26px;font-size:11px;" data-rn-del="${esc(rn.id)}">삭제</button>` : ''}
+            </div>
+          </div>
+          <div class="rn-content">${esc(rn.content || '')}</div>
+        </div>
+      `).join('');
+    }
+
+    async function sendWorkerPush({ emails, title, body, url = './', tag = 'mpmg-schedule', scheduleId = '' }) {
+      const cleanEmails = Array.from(new Set((emails || []).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)));
+      if (cleanEmails.length === 0) return;
+      try {
+        await fetch(`${MNG_TRANSIT_PROXY_URL}/push`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emails: cleanEmails, title, body, url, tag, scheduleId, saveInApp: true }),
+        });
+      } catch (_) {}
+    }
+
+    function getStaffEmailsByNames(names) {
+      const set = new Set(names || []);
+      return state.staffList
+        .filter((s) => set.has(s.name) && s.role !== 'admin' && s.email)
+        .map((s) => s.email.toLowerCase());
+    }
+
+    function getSubadminEmails(excludeEmail = '') {
+      const ex = String(excludeEmail || '').toLowerCase();
+      return state.staffList
+        .filter((s) => s.role === 'subadmin' && s.email && s.email.toLowerCase() !== ex)
+        .map((s) => s.email.toLowerCase());
+    }
+
+    function getLeaderEmails(teamKeys = null, excludeEmail = '') {
+      const ex = String(excludeEmail || '').toLowerCase();
+      return state.staffList
+        .filter((s) => (s.role === 'lead' || s.role === 'manager') && s.email && s.email.toLowerCase() !== ex && (!teamKeys || teamKeys.includes(s.team)))
+        .map((s) => s.email.toLowerCase());
+    }
+
+    function notifyScheduleChange({ mode, prev, next, actor }) {
+      const actorEmail = String(actor?.email || '').toLowerCase();
+      const targetItem = next || prev;
+      if (!targetItem || targetItem.visibility === 'private') return;
+      const titleText = getDisplayTitle(targetItem);
+      const dateShort = formatShortDateLabel(targetItem.date);
+      const schUrl = `./?scheduleId=${encodeURIComponent(targetItem.id)}`;
+      const diffDays = getDdayDiff(targetItem.date);
+      const isUrgent = diffDays !== null && diffDays >= 0 && diffDays <= 3;
+
+      const prevMgrs = new Set(prev?.managers || []);
+      const nextMgrs = new Set(next?.managers || []);
+      const addedMgrs = Array.from(nextMgrs).filter((m) => !prevMgrs.has(m));
+      const removedMgrs = Array.from(prevMgrs).filter((m) => !nextMgrs.has(m));
+      const keptMgrs = Array.from(nextMgrs).filter((m) => prevMgrs.has(m));
+
+      // 1) 팀원·열람자 알림 (본인 수정 제외)
+      const filterMemberViewer = (names) =>
+        state.staffList
+          .filter((s) => names.includes(s.name) && (s.role === 'member' || s.role === 'viewer') && s.email && s.email.toLowerCase() !== actorEmail)
+          .map((s) => s.email.toLowerCase());
+
+      if (mode === 'delete' || (next && isCancelledSchedule(next) && !isCancelledSchedule(prev))) {
+        const affected = filterMemberViewer(Array.from(prevMgrs));
+        if (affected.length > 0) {
+          sendWorkerPush({
+            emails: affected,
+            title: '일정 취소 안내',
+            body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+            url: './',
+            scheduleId: targetItem.id,
+          });
+        }
+        const subEmails = getSubadminEmails(actorEmail);
+        if (subEmails.length > 0) {
+          sendWorkerPush({
+            emails: subEmails,
+            title: '일정 취소 알림',
+            body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+            url: './',
+            scheduleId: targetItem.id,
+          });
+        }
+        return;
+      }
+
+      const addedEmails = filterMemberViewer(addedMgrs);
+      if (addedEmails.length > 0) {
+        sendWorkerPush({
+          emails: addedEmails,
+          title: '새 일정 배정',
+          body: `${dateShort} ${titleText} 일정에 배정되었습니다.`,
+          url: schUrl,
+          scheduleId: targetItem.id,
+        });
+      }
+
+      const removedEmails = filterMemberViewer(removedMgrs);
+      if (removedEmails.length > 0) {
+        sendWorkerPush({
+          emails: removedEmails,
+          title: '일정 배정 해제',
+          body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.`,
+          url: './',
+          scheduleId: targetItem.id,
+        });
+      }
+
+      if (mode === 'update' && keptMgrs.length > 0) {
+        const keptEmails = filterMemberViewer(keptMgrs);
+        if (keptEmails.length > 0) {
+          sendWorkerPush({
+            emails: keptEmails,
+            title: '배정 일정 변경',
+            body: `${dateShort} ${titleText} 일정이 수정되었습니다.`,
+            url: schUrl,
+            scheduleId: targetItem.id,
+          });
+        }
+      }
+
+      // 2) 팀장: 오늘~D-3 급박한 신규/변경 일정
+      if (isUrgent && !isInfoOnly(targetItem)) {
+        const leaderEmails = getLeaderEmails(null, actorEmail);
+        if (leaderEmails.length > 0) {
+          sendWorkerPush({
+            emails: leaderEmails,
+            title: mode === 'create' ? '긴급 신규 일정 (D-3 이내)' : '긴급 일정 변경 (D-3 이내)',
+            body: `${dateShort} ${titleText}`,
+            url: schUrl,
+            scheduleId: targetItem.id,
+          });
+        }
+      }
+
+      // 3) 부관리자: 저장 기준 배정 수정 / 팀별 전체 배정 완료 / 충돌
+      const subEmails = getSubadminEmails(actorEmail);
+      if (subEmails.length > 0 && next && !isInfoOnly(next)) {
+        const newlyCompletedDepts = DEPT_TASKS.filter((d) => {
+          const wasDone = prev ? getDeptTaskCompletion(prev, d).isComplete : false;
+          const nowDone = getDeptTaskCompletion(next, d).isComplete;
+          return !wasDone && nowDone;
+        }).map((d) => d.label);
+
+        if (newlyCompletedDepts.length > 0) {
+          sendWorkerPush({
+            emails: subEmails,
+            title: '팀 배정 완료',
+            body: `${dateShort} ${titleText} (${newlyCompletedDepts.join(', ')} 배정 완료)`,
+            url: schUrl,
+            scheduleId: targetItem.id,
+          });
+        } else if (addedMgrs.length > 0 || removedMgrs.length > 0) {
+          sendWorkerPush({
+            emails: subEmails,
+            title: removedMgrs.length > 0 && addedMgrs.length === 0 ? '배정 해제 알림' : '배정 수정 알림',
+            body: `${dateShort} ${titleText} 담당자 배정이 변경되었습니다.`,
+            url: schUrl,
+            scheduleId: targetItem.id,
+          });
+        }
+      }
+
+      // 4) 충돌 즉시 알림 (부관리자 + 해당 팀장)
+      if (next && !isCancelledSchedule(next)) {
+        const dayList = (state.schedulesByDate.get(next.date) || []).filter((s) => s.id !== next.id);
+        dayList.push(next);
+        const confMap = computeConflicts(dayList);
+        const confReasons = confMap.get(next.id);
+        if (confReasons && confReasons.length > 0) {
+          const affectedTeams = DEPT_TASKS.filter((d) => {
+            const dData = next.assignments?.[d.key];
+            return dData && Object.values(dData).some((td) => td && !td.none && ((td.members || []).length > 0 || td.vehicle));
+          }).map((d) => d.key);
+          const conflictTargets = Array.from(new Set([
+            ...getSubadminEmails(actorEmail),
+            ...getLeaderEmails(affectedTeams.length > 0 ? affectedTeams : null, actorEmail),
+          ]));
+          if (conflictTargets.length > 0) {
+            sendWorkerPush({
+              emails: conflictTargets,
+              title: '인원·차량 충돌 발생',
+              body: `${dateShort} ${titleText} — ${confReasons[0]}`,
+              url: schUrl,
+              scheduleId: next.id,
+            });
+          }
+        }
+      }
+    }
+
+    // 빠른 배정 25초 묶음 디바운스 알림
+    function queueQuickAssignPush(prevItem, nextItem, deptKey) {
+      const key = `${nextItem.id}:${deptKey}`;
+      const existing = qaPushPendingMap.get(key);
+      if (existing) clearTimeout(existing.timer);
+      const basePrev = existing ? existing.firstPrev : prevItem;
+      const actor = getRealStaffProfile() || getEffectiveUser();
+      const timer = setTimeout(() => {
+        qaPushPendingMap.delete(key);
+        notifyScheduleChange({ mode: 'update', prev: basePrev, next: nextItem, actor });
+      }, QA_PUSH_DEBOUNCE_MS);
+      qaPushPendingMap.set(key, { firstPrev: basePrev, timer });
+    }
+
+    // UI 이벤트 바인딩 (알림함 · 업데이트 소식)
+    $('btnNotifications')?.addEventListener('click', () => {
+      renderNotifModal();
+      refreshDevicePushUI();
+      openModal('notifModal');
+    });
+
+    $('btnToggleDevicePush')?.addEventListener('click', () => {
+      toggleDevicePushSubscription().catch(() => showToast('푸시 설정 중 오류가 발생했습니다.', 'danger'));
+    });
+
+    $('btnMarkAllNotifRead')?.addEventListener('click', async () => {
+      const user = state.authUser;
+      if (!user?.email) return;
+      const docId = safeNotifDocId(user.email);
+      const unread = (state.notifications || []).filter((n) => !n.read);
+      if (unread.length === 0) return;
+      const batch = writeBatch(db);
+      for (const n of unread) {
+        batch.update(doc(db, 'user_notifications', docId, 'items', n.id), { read: true });
+      }
+      await batch.commit().catch(() => {});
+      showToast('모든 알림을 읽음 처리했습니다.');
+    });
+
+    $('notifList')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-notif-open]');
+      if (!btn) return;
+      const notifId = btn.dataset.notifOpen;
+      const schId = btn.dataset.notifSch;
+      const urlStr = btn.dataset.notifUrl;
+      if (state.authUser?.email && notifId) {
+        updateDoc(doc(db, 'user_notifications', safeNotifDocId(state.authUser.email), 'items', notifId), { read: true }).catch(() => {});
+      }
+      closeModal('notifModal');
+      if (schId) {
+        const target = findScheduleById(schId);
+        if (target) {
+          openScheduleModal(target);
+          return;
+        }
+      }
+      if (urlStr && urlStr.includes('tab=')) {
+        const m = urlStr.match(/tab=([a-z]+)/i);
+        if (m) {
+          state.activeTab = m[1];
+          renderAppShell();
+          renderActiveTab();
+        }
+      }
+    });
+
+    $('btnReleaseNotes')?.addEventListener('click', () => {
+      const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
+      if (latestId) {
+        localStorage.setItem(RELEASE_SEEN_KEY, latestId);
+        updateReleaseBadgeUI();
+      }
+      $('releaseNoteForm')?.classList.add('hidden');
+      renderReleaseNotesModal();
+      openModal('releaseNotesModal');
+    });
+
+    $('btnNewReleaseNote')?.addEventListener('click', () => {
+      $('rnEditId').value = '';
+      $('rnVersion').value = `v${APP_VERSION}`;
+      $('rnTitle').value = '';
+      $('rnContent').value = '';
+      $('releaseNoteForm')?.classList.remove('hidden');
+      $('rnTitle')?.focus();
+    });
+
+    $('btnCancelReleaseNote')?.addEventListener('click', () => {
+      $('releaseNoteForm')?.classList.add('hidden');
+    });
+
+    $('releaseNoteForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const real = getRealStaffProfile();
+      if (real?.role !== 'admin') return;
+      const editId = $('rnEditId').value.trim();
+      const version = $('rnVersion').value.trim();
+      const title = $('rnTitle').value.trim();
+      const content = $('rnContent').value.trim();
+      if (!version || !title || !content) return;
+
+      const now = Date.now();
+      let nextItems = (state.releaseNotes || []).slice();
+      if (editId) {
+        nextItems = nextItems.map((it) => (it.id === editId ? { ...it, version, title, content, updatedAtMs: now } : it));
+      } else {
+        nextItems.unshift({
+          id: `rn_${now}`,
+          version,
+          title,
+          content,
+          author: real.name || '관리자',
+          createdAtMs: now,
+          updatedAtMs: now,
+        });
+      }
+      await setDoc(doc(db, 'app_settings', 'release_notes'), {
+        items: nextItems,
+        latestVersion: nextItems[0]?.version || version,
+        updatedAtMs: now,
+      });
+      $('releaseNoteForm')?.classList.add('hidden');
+      showToast(editId ? '업데이트 소식이 수정되었습니다.' : '새 업데이트 소식이 등록되었습니다.');
+    });
+
+    $('releaseNotesList')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-rn-edit]');
+      if (editBtn) {
+        const item = (state.releaseNotes || []).find((x) => x.id === editBtn.dataset.rnEdit);
+        if (!item) return;
+        $('rnEditId').value = item.id;
+        $('rnVersion').value = item.version || '';
+        $('rnTitle').value = item.title || '';
+        $('rnContent').value = item.content || '';
+        $('releaseNoteForm')?.classList.remove('hidden');
+        return;
+      }
+      const delBtn = e.target.closest('[data-rn-del]');
+      if (delBtn) {
+        const real = getRealStaffProfile();
+        if (real?.role !== 'admin') return;
+        const ok = await showAppConfirm('이 업데이트 소식을 삭제할까요?', { okText: '삭제', cancelText: '취소', danger: true });
+        if (!ok) return;
+        const nextItems = (state.releaseNotes || []).filter((x) => x.id !== delBtn.dataset.rnDel);
+        await setDoc(doc(db, 'app_settings', 'release_notes'), {
+          items: nextItems,
+          latestVersion: nextItems[0]?.version || '',
+          updatedAtMs: Date.now(),
+        });
+        showToast('업데이트 소식이 삭제되었습니다.', 'danger');
       }
     });
   </script>
