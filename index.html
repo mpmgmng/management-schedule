@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="52">
+<html lang="ko" data-app-version="53">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -7900,6 +7900,60 @@
         color: #94a3b8;
       }
     }
+
+    /* [v53] 아이디만 입력 로그인 (@mpmg.co.kr 자동 결합 인풋 그룹) */
+    .login-id-wrap {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .login-id-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .login-id-wrap .input {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 40px;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 8px 10px 8px 12px;
+    }
+    .login-id-suffix {
+      flex-shrink: 0;
+      padding: 0 12px 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      user-select: none;
+      pointer-events: none;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .login-id-wrap.has-at .login-id-suffix {
+      display: none;
+    }
+    [data-theme="dark"] .login-id-wrap {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .login-id-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+    }
+    [data-theme="dark"] input:autofill {
+      -webkit-text-fill-color: #f1f5f9;
+      box-shadow: 0 0 0 1000px #172033 inset;
+      caret-color: #f1f5f9;
+    }
   </style>
 </head>
 <body>
@@ -7922,8 +7976,11 @@
 
       <form id="loginForm">
         <div class="field">
-          <label for="loginEmail">회사 이메일 (ID@mpmg.co.kr)</label>
-          <input id="loginEmail" class="input" type="email" required placeholder="ID@mpmg.co.kr" autocomplete="email" />
+          <label for="loginEmail">회사 아이디</label>
+          <div id="loginIdWrap" class="login-id-wrap">
+            <input id="loginEmail" class="input" type="text" inputmode="email" required placeholder="아이디 입력" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
+            <span class="login-id-suffix" aria-hidden="true">@mpmg.co.kr</span>
+          </div>
         </div>
         <div class="field">
           <label for="loginPassword">비밀번호</label>
@@ -9121,7 +9178,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '52';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '53';
     const THEME_MODE_STORAGE_KEY = 'mpmg_theme_mode_v1';
     const THEME_SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
     const THEME_MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -9267,12 +9324,12 @@
       // 이준형 (기존 유지 - 콘플라워 블루)
       LJH: { accent: '#60a5fa', bg: '#f3f8ff', darkBg: '#102138' },
       이준형: { accent: '#60a5fa', bg: '#f3f8ff', darkBg: '#102138' },
-      // 쏜애플 (파스텔 코랄 레드)
-      THAP: { accent: '#f87171', bg: '#fef2f2', darkBg: '#2b1519' },
-      쏜애플: { accent: '#f87171', bg: '#fef2f2', darkBg: '#2b1519' },
-      // 터치드 (파스텔 로즈 레드)
-      TCD: { accent: '#fb7185', bg: '#fff1f2', darkBg: '#2d1520' },
-      터치드: { accent: '#fb7185', bg: '#fff1f2', darkBg: '#2d1520' },
+      // 쏜애플 (소프트 로즈 핑크)
+      THAP: { accent: '#fda4af', darkAccent: '#fb7185', bg: '#fff5f7', darkBg: '#25171e' },
+      쏜애플: { accent: '#fda4af', darkAccent: '#fb7185', bg: '#fff5f7', darkBg: '#25171e' },
+      // 터치드 (강렬한 크림슨 레드)
+      TCD: { accent: '#dc2626', darkAccent: '#ef4444', bg: '#fee2e2', darkBg: '#461116' },
+      터치드: { accent: '#dc2626', darkAccent: '#ef4444', bg: '#fee2e2', darkBg: '#461116' },
       // SURL (파스텔 민트 그린)
       SURL: { accent: '#34d399', bg: '#ecfdf5', darkBg: '#0d261f' },
       설: { accent: '#34d399', bg: '#ecfdf5', darkBg: '#0d261f' },
@@ -16206,17 +16263,41 @@ function doGet(e) {
     }
 
 // 이벤트 바인딩
+    const COMPANY_EMAIL_DOMAIN = '@mpmg.co.kr';
+    function normalizeLoginEmail(raw) {
+      const val = String(raw || '').trim().replace(/\s+/g, '');
+      if (!val) return '';
+      return (val.includes('@') ? val : `${val}${COMPANY_EMAIL_DOMAIN}`).toLowerCase();
+    }
+
+    function syncLoginIdSuffix() {
+      const wrap = $('loginIdWrap');
+      const input = $('loginEmail');
+      if (!wrap || !input) return;
+      wrap.classList.toggle('has-at', input.value.includes('@'));
+    }
+    $('loginEmail')?.addEventListener('input', syncLoginIdSuffix);
+    $('loginEmail')?.addEventListener('change', syncLoginIdSuffix);
+    syncLoginIdSuffix();
+
     $('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      $('authError').style.color = 'var(--danger)';
       $('authError').textContent = '';
       if (isPlaceholderConfig) {
         $('authError').textContent = '먼저 코드 상단의 firebaseConfig 값을 실제 키로 입력해 주세요.';
         return;
       }
+      const loginEmail = normalizeLoginEmail($('loginEmail').value);
+      if (!loginEmail) {
+        $('authError').textContent = '회사 아이디를 입력해 주세요.';
+        $('loginEmail').focus();
+        return;
+      }
       isLoggingInNow = true;
       try {
         await setPersistence(auth, browserLocalPersistence);
-        await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPassword').value);
+        await signInWithEmailAndPassword(auth, loginEmail, $('loginPassword').value);
       } catch (err) {
         const code = err?.code || '';
         if (code === 'auth/network-request-failed') {
@@ -16226,7 +16307,7 @@ function doGet(e) {
         } else if (code === 'auth/too-many-requests') {
           $('authError').textContent = '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
         } else {
-          $('authError').textContent = `로그인 실패: 이메일 또는 비밀번호를 확인해 주세요. (${code || '오류'})`;
+          $('authError').textContent = `로그인 실패: 아이디 또는 비밀번호를 확인해 주세요. (${code || '오류'})`;
         }
       } finally {
         isLoggingInNow = false;
@@ -16234,11 +16315,11 @@ function doGet(e) {
     });
 
     $('btnResetPassword').addEventListener('click', async () => {
-      const email = $('loginEmail').value.trim();
+      const email = normalizeLoginEmail($('loginEmail').value);
       const errEl = $('authError');
       if (!email) {
         errEl.style.color = 'var(--danger)';
-        errEl.textContent = '먼저 위 칸에 회사 이메일을 입력한 뒤 눌러 주세요.';
+        errEl.textContent = '먼저 위 칸에 회사 아이디를 입력한 뒤 눌러 주세요.';
         $('loginEmail').focus();
         return;
       }
@@ -16250,9 +16331,9 @@ function doGet(e) {
         const code = err?.code || '';
         errEl.style.color = 'var(--danger)';
         if (code === 'auth/user-not-found') {
-          errEl.textContent = '등록되지 않은 이메일입니다. 관리자에게 문의해 주세요.';
+          errEl.textContent = '등록되지 않은 계정입니다. 관리자에게 문의해 주세요.';
         } else if (code === 'auth/invalid-email') {
-          errEl.textContent = '이메일 형식이 올바르지 않습니다.';
+          errEl.textContent = '아이디 또는 이메일 형식이 올바르지 않습니다.';
         } else if (code === 'auth/too-many-requests') {
           errEl.textContent = '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
         } else {
