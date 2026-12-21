@@ -1,0 +1,26 @@
+{
+  "name": "MPMG MUSIC 스케줄",
+  "short_name": "MPMG 스케줄",
+  "description": "MPMG MUSIC 실시간 스케줄 및 부서별 업무 분배표",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#29298C",
+  "background_color": "#f4f6f9",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
