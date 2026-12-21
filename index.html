@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="39">
+<html lang="ko" data-app-version="40">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -4595,13 +4595,17 @@
     .mng-icon-btn:active { transform: scale(0.94); }
     .mng-icon-btn svg { width: 13.5px; height: 13.5px; display: block; }
 
-    /* 수직 연결 출발·도착 입력 스테퍼 (PC·모바일 통일, 주소 잘림 방지) */
+    /* [v40] 수직 연결 출발·경유(최대 2)·도착 스테퍼 & 현재위치 아이콘 */
+    @keyframes mngPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
     .mng-route-stepper {
       display: grid;
-      grid-template-columns: 16px minmax(0, 1fr) 32px;
+      grid-template-columns: minmax(0, 1fr) 32px;
       align-items: stretch;
-      gap: 0 9px;
-      padding: 4px 8px 4px 10px;
+      gap: 0 8px;
+      padding: 4px 8px 4px 9px;
       border-radius: 11px;
       border: 1px solid #e2e8f0;
       background: #f8fafc;
@@ -4612,15 +4616,48 @@
       background: #ffffff;
       box-shadow: 0 0 0 3px rgba(41, 41, 140, 0.07);
     }
-    .mng-stepper-rail {
+    .mng-stepper-inputs {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+    }
+    .mng-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      min-width: 0;
+      position: relative;
+    }
+    .mng-stepper-row + .mng-stepper-row .mng-row-body {
+      border-top: 1px solid #edf2f7;
+    }
+    .mng-row-rail {
+      position: relative;
+      width: 14px;
+      height: 100%;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 13px 0;
-      gap: 3px;
+      flex-shrink: 0;
     }
+    .mng-row-rail::before,
+    .mng-row-rail::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-50%);
+      background-image: linear-gradient(to bottom, #cbd5e1 55%, transparent 55%);
+      background-size: 1.5px 4px;
+    }
+    .mng-row-rail::before { top: 0; bottom: 50%; margin-bottom: 5px; }
+    .mng-row-rail::after { top: 50%; bottom: 0; margin-top: 5px; }
+    .mng-stepper-row:first-child .mng-row-rail::before { display: none; }
+    .mng-stepper-row:last-child .mng-row-rail::after { display: none; }
     .mng-rail-dot {
+      position: relative;
+      z-index: 1;
       width: 8px;
       height: 8px;
       border-radius: 50%;
@@ -4630,37 +4667,33 @@
       border: 2px solid var(--brand-mpmg);
       background: #ffffff;
     }
+    .mng-rail-dot.is-waypoint {
+      width: 7px;
+      height: 7px;
+      border: 2px solid #d97706;
+      background: #fffbeb;
+    }
     .mng-rail-dot.is-dest {
       background: #059669;
     }
-    .mng-rail-line {
-      width: 1.5px;
-      flex: 1;
-      min-height: 18px;
-      background-image: linear-gradient(to bottom, #cbd5e1 50%, transparent 50%);
-      background-size: 1.5px 5px;
-    }
-    .mng-stepper-inputs {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .mng-stepper-row {
+    .mng-row-body {
       display: flex;
       align-items: center;
-      gap: 8px;
-      height: 36px;
+      gap: 6px;
+      flex: 1;
       min-width: 0;
-    }
-    .mng-stepper-row + .mng-stepper-row {
-      border-top: 1px solid #edf2f7;
+      height: 100%;
     }
     .mng-row-lbl {
       font-size: 11px;
       font-weight: 700;
       color: #94a3b8;
       flex-shrink: 0;
+      min-width: 24px;
       user-select: none;
+    }
+    .mng-row-lbl.is-wp {
+      color: #b45309;
     }
     .mng-addr-input {
       width: 100%;
@@ -4677,16 +4710,46 @@
       color: #94a3b8;
       font-weight: 500;
     }
-    .mng-swap-col {
-      display: flex;
+    .mng-row-mini-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #64748b;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
     }
-    .mng-swap-btn {
-      width: 30px;
-      height: 30px;
+    .mng-row-mini-btn:active { transform: scale(0.92); }
+    .mng-row-mini-btn svg { width: 14px; height: 14px; display: block; }
+    .mng-row-mini-btn.is-gps-active {
+      color: var(--brand-mpmg);
+      background: var(--brand-mpmg-soft);
+      border-color: var(--brand-mpmg-border);
+    }
+    .mng-row-mini-btn.is-locating svg {
+      animation: mngPulse 0.9s ease-in-out infinite;
+      color: var(--brand-mpmg);
+    }
+    .mng-swap-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 0;
+    }
+    .mng-swap-btn,
+    .mng-add-wp-btn {
+      width: 28px;
+      height: 28px;
       padding: 0;
-      border-radius: 9px;
+      border-radius: 8px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #475569;
@@ -4697,7 +4760,41 @@
       transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.15s;
     }
     .mng-swap-btn:active { transform: rotate(180deg) scale(0.94); }
-    .mng-swap-btn svg { width: 14px; height: 14px; display: block; }
+    .mng-add-wp-btn:active { transform: scale(0.92); }
+    .mng-swap-btn svg,
+    .mng-add-wp-btn svg { width: 13.5px; height: 13.5px; display: block; }
+
+    /* 경유지 구간별 소요시간 스트립 */
+    .mng-legs-strip {
+      flex-basis: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px 8px;
+      padding-top: 7px;
+      margin-top: 2px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+    .mng-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .mng-leg-time {
+      color: var(--brand-mpmg);
+      font-weight: 800;
+    }
 
     /* 수단별 비교 스택 */
     .mng-summary-stack {
@@ -5329,7 +5426,9 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      .mng-icon-btn:hover, .mng-swap-btn:hover, .mng-time-pill:hover { background: var(--brand-mpmg-soft); border-color: var(--brand-mpmg-border); color: var(--brand-mpmg); }
+      .mng-icon-btn:hover, .mng-swap-btn:hover, .mng-add-wp-btn:hover, .mng-time-pill:hover { background: var(--brand-mpmg-soft); border-color: var(--brand-mpmg-border); color: var(--brand-mpmg); }
+      .mng-row-mini-btn:hover { background: #e2e8f0; color: #0f172a; }
+      .mng-row-mini-btn.is-gps-active:hover { background: var(--brand-mpmg-soft); color: var(--brand-mpmg); }
       .am-cell-btn.has-val:hover { filter: brightness(0.95); }
       .annual-bar-col:hover { background: #f1f5f9; }
     }
@@ -5345,7 +5444,8 @@
       .staff-row-perms { grid-column: 1 / -1; }
       .mng-stepper-row { height: 40px; }
       .mng-addr-input { font-size: 16px; }
-      .mng-swap-btn { width: 32px; height: 32px; }
+      .mng-swap-btn, .mng-add-wp-btn { width: 30px; height: 30px; }
+      .mng-row-mini-btn { width: 28px; height: 28px; }
       .modal.modal-time-picker {
         border-radius: 22px 22px 0 0;
         max-width: 100%;
@@ -6681,7 +6781,10 @@
           <h3 style="margin:0;">최근 활동 로그</h3>
           <p class="staff-modal-sub">최근 40건의 등록·수정·배정·동기화 기록입니다.</p>
         </div>
-        <button type="button" class="modal-close-icon" data-close="logModal" aria-label="닫기">×</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnRefreshLogs" class="btn btn-sm">새로고침</button>
+          <button type="button" class="modal-close-icon" data-close="logModal" aria-label="닫기">×</button>
+        </div>
       </div>
       <div id="logList" class="log-list"></div>
     </div>
@@ -6934,8 +7037,12 @@
     } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
     import {
       getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
       collection,
       doc,
+      getDoc,
       setDoc,
       updateDoc,
       deleteDoc,
@@ -6966,20 +7073,44 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      });
+    } catch (_) {
+      db = getFirestore(app);
+    }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '39';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '40';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
+    let baselinePageSig = '';
 
     async function checkForAppUpdate(force = false) {
       if (!/^https?:$/i.test(window.location.protocol)) return false;
       const now = Date.now();
-      if (!force && now - lastUpdateCheckAt < 60000) return false;
+      const intervalMs = baselinePageSig ? 300000 : 1800000;
+      if (!force && now - lastUpdateCheckAt < intervalMs) return false;
       lastUpdateCheckAt = now;
       try {
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        // 1단계: 본문(625KB) 대신 경량 HEAD 헤더(ETag / Last-Modified)만 비교 (~0.5KB)
+        const headRes = await fetch(`${baseUrl}?_vchk=${now}`, { method: 'HEAD', cache: 'no-store' });
+        if (!headRes.ok) return false;
+        const sig = headRes.headers.get('etag') || headRes.headers.get('last-modified') || '';
+        if (sig) {
+          if (!baselinePageSig) {
+            baselinePageSig = sig;
+            return false;
+          }
+          if (sig === baselinePageSig) return false;
+        } else if (!force) {
+          return false;
+        }
+
+        // 2단계: 서버 파일이 실제로 바뀐 경우에만 버전 확인 후 새로고침
         const res = await fetch(`${baseUrl}?_vchk=${now}`, { cache: 'no-store' });
         if (!res.ok) return false;
         const text = await res.text();
@@ -6995,6 +7126,7 @@
           }
           return true;
         }
+        if (sig) baselinePageSig = sig;
       } catch (_) {}
       return false;
     }
@@ -7237,6 +7369,7 @@
       baseUnsubs: [],
       scheduleUnsub: null,
       subscribedYear: null,
+      subscribedRange: { start: '', end: '' },
       activeTab: 'schedules',
       viewMode: 'list',
       year: Number(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 4)),
@@ -7255,6 +7388,7 @@
       annualSelectedMonth: 0,
       annualConfig: { syncUrl: '', multiYear: null, lastSyncedAtMs: 0, lastSyncedBy: '' },
       annualRecordsByYear: {},
+      annualConfigUnsub: null,
       annualRecordsUnsub: null,
       annualSubscribedYear: null,
       quickAssignDept: '',
@@ -8478,16 +8612,47 @@
       }
     }
 
-    function subscribeSchedulesForYear(year) {
-      if (state.subscribedYear === year && state.scheduleUnsub) return;
+    function shiftMonthsKst(dateStr, deltaMonths) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const targetFirst = new Date(y, m - 1 + deltaMonths, 1);
+      const maxDay = new Date(targetFirst.getFullYear(), targetFirst.getMonth() + 1, 0).getDate();
+      const clampedDay = Math.min(d, maxDay);
+      return `${targetFirst.getFullYear()}-${pad2(targetFirst.getMonth() + 1)}-${pad2(clampedDay)}`;
+    }
+
+    function getDefaultScheduleWindow() {
+      const today = getTodayKstStr();
+      return {
+        start: shiftMonthsKst(today, -1),
+        end: shiftMonthsKst(today, 12),
+      };
+    }
+
+    function isDateCoveredBySubscribedRange(dateStr) {
+      if (!dateStr || !state.scheduleUnsub || !state.subscribedRange.start || !state.subscribedRange.end) return false;
+      return dateStr >= state.subscribedRange.start && dateStr <= state.subscribedRange.end;
+    }
+
+    function isRangeCoveredBySubscribedRange(startStr, endStr) {
+      if (!startStr || !endStr || !state.scheduleUnsub || !state.subscribedRange.start || !state.subscribedRange.end) return false;
+      return startStr >= state.subscribedRange.start && endStr <= state.subscribedRange.end;
+    }
+
+    function subscribeSchedulesRange(startStr, endStr, tagYear = null) {
+      if (
+        state.scheduleUnsub &&
+        state.subscribedRange.start === startStr &&
+        state.subscribedRange.end === endStr
+      ) {
+        return;
+      }
       if (state.scheduleUnsub) {
         try { state.scheduleUnsub(); } catch (_) {}
         state.scheduleUnsub = null;
       }
 
-      state.subscribedYear = year;
-      const startStr = `${year - 1}-12-25`;
-      const endStr = `${year + 1}-01-07`;
+      state.subscribedRange = { start: startStr, end: endStr };
+      state.subscribedYear = tagYear;
 
       const qSchedules = query(
         collection(db, 'schedules'),
@@ -8547,10 +8712,82 @@
       });
     }
 
+    function subscribeSchedulesDefaultWindow() {
+      const win = getDefaultScheduleWindow();
+      subscribeSchedulesRange(win.start, win.end, null);
+    }
+
+    function subscribeSchedulesForYear(year) {
+      const startStr = `${year}-01-01`;
+      const endStr = `${year}-12-31`;
+      if (isRangeCoveredBySubscribedRange(startStr, endStr)) return;
+      subscribeSchedulesRange(`${year - 1}-12-25`, `${year + 1}-01-07`, year);
+    }
+
+    function ensureSchedulesCoverMonth(year, month) {
+      const lastDay = new Date(year, month, 0).getDate();
+      const mStart = `${year}-${pad2(month)}-01`;
+      const mEnd = `${year}-${pad2(month)}-${pad2(lastDay)}`;
+      if (isRangeCoveredBySubscribedRange(mStart, mEnd)) return false;
+
+      // 현재 구독 범위에서 1~2개월 정도만 벗어난 경우 해당 월만 가볍게 확장
+      const curStart = state.subscribedRange.start;
+      const curEnd = state.subscribedRange.end;
+      if (curStart && curEnd) {
+        const nextStart = mStart < curStart ? mStart : curStart;
+        const nextEnd = mEnd > curEnd ? mEnd : curEnd;
+        const spanDays = Math.round(
+          (new Date(`${nextEnd}T00:00:00+09:00`) - new Date(`${nextStart}T00:00:00+09:00`)) / 86400000
+        );
+        if (spanDays <= 460) {
+          subscribeSchedulesRange(nextStart, nextEnd, null);
+          return true;
+        }
+      }
+      subscribeSchedulesForYear(year);
+      return true;
+    }
+
+    function ensureSchedulesCoverDate(dateStr) {
+      if (!dateStr || isDateCoveredBySubscribedRange(dateStr)) return false;
+      const [y, m] = dateStr.split('-').map(Number);
+      if (!y || !m) return false;
+      return ensureSchedulesCoverMonth(y, m);
+    }
+
+    async function loadActivityLogs() {
+      const listEl = $('logList');
+      if (listEl) listEl.innerHTML = '<div class="grouped-empty-state">활동 로그를 불러오는 중...</div>';
+      try {
+        const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
+        const snap = await getDocs(qLogs);
+        state.logs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch (e) {
+        console.warn('활동 로그 조회 실패:', e?.message);
+      }
+      renderLogs();
+    }
+
+    function ensureAnnualConfigSubscribed() {
+      if (state.annualConfigUnsub) return;
+      const annualConfigRef = doc(db, 'app_settings', 'annual_config');
+      state.annualConfigUnsub = onSnapshot(annualConfigRef, (snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        state.annualConfig = {
+          syncUrl: d.syncUrl || '',
+          multiYear: d.multiYear || null,
+          lastSyncedAtMs: d.lastSyncedAtMs || 0,
+          lastSyncedBy: d.lastSyncedBy || '',
+        };
+        if (state.activeTab === 'annual') renderAnnualTab();
+      });
+    }
+
     function startRealtimeListeners(user) {
       stopRealtimeListeners();
 
-      subscribeSchedulesForYear(state.year);
+      // [v40] 로그인 시 오늘 기준 1개월 전 ~ 향후 1년 범위만 구독 (IndexedDB 로컬 캐시 활용)
+      subscribeSchedulesDefaultWindow();
 
       const staffDocRef = doc(db, 'app_settings', 'staff');
       state.baseUnsubs.push(
@@ -8574,10 +8811,12 @@
         })
       );
 
+      // [v40] 개인 필터 설정은 로그인 시 1회 조회(getDoc)로 리스너 절감
       if (user?.email) {
-        state.baseUnsubs.push(
-          onSnapshot(getUserPrefDocRef(user.email), (snap) => {
-            const saved = snap.exists() ? snap.data()?.chipFilters || {} : {};
+        getDoc(getUserPrefDocRef(user.email))
+          .then((snap) => {
+            if (!snap.exists()) return;
+            const saved = snap.data()?.chipFilters || {};
             let changed = false;
             for (const key of CHIP_FILTER_KEYS) {
               const nextVal = Boolean(saved[key]);
@@ -8590,7 +8829,7 @@
               renderSchedulesTab();
             }
           })
-        );
+          .catch(() => {});
       }
 
       const loansDocRef = doc(db, 'app_settings', 'vehicle_loans');
@@ -8602,32 +8841,6 @@
           }
           if (state.activeTab === 'quickassign') {
             renderQuickAssignTab();
-          }
-        })
-      );
-
-      const annualConfigRef = doc(db, 'app_settings', 'annual_config');
-      state.baseUnsubs.push(
-        onSnapshot(annualConfigRef, (snap) => {
-          const d = snap.exists() ? snap.data() : {};
-          state.annualConfig = {
-            syncUrl: d.syncUrl || '',
-            multiYear: d.multiYear || null,
-            lastSyncedAtMs: d.lastSyncedAtMs || 0,
-            lastSyncedBy: d.lastSyncedBy || '',
-          };
-          if (state.activeTab === 'annual') renderAnnualTab();
-        })
-      );
-
-      subscribeAnnualRecordsForYear(state.annualYear);
-
-      const qLogs = query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(40));
-      state.baseUnsubs.push(
-        onSnapshot(qLogs, (snap) => {
-          state.logs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          if (!$('logModal').classList.contains('hidden')) {
-            renderLogs();
           }
         })
       );
@@ -8643,6 +8856,11 @@
         state.scheduleUnsub = null;
       }
       state.subscribedYear = null;
+      state.subscribedRange = { start: '', end: '' };
+      if (state.annualConfigUnsub) {
+        try { state.annualConfigUnsub(); } catch (_) {}
+        state.annualConfigUnsub = null;
+      }
       if (state.annualRecordsUnsub) {
         try { state.annualRecordsUnsub(); } catch (_) {}
         state.annualRecordsUnsub = null;
@@ -10614,6 +10832,7 @@ function doGet(e) {
       if (!user || !isLeadOrAbove(user.role)) return;
 
       const y = state.annualYear;
+      ensureAnnualConfigSubscribed();
       subscribeAnnualRecordsForYear(y);
       if (state.annualSource === 'schedule' && state.subscribedYear !== y) {
         subscribeSchedulesForYear(y);
@@ -11358,6 +11577,7 @@ function doGet(e) {
         showToast('시트 연동 설정은 총괄 관리자만 사용할 수 있습니다.', 'warn');
         return;
       }
+      ensureAnnualConfigSubscribed();
       $('aiExpenseYear').value = String(state.annualYear);
       $('aiExpenseReplaceAll').checked = false;
       $('aiExpenseInput').value = '';
@@ -12390,6 +12610,9 @@ function doGet(e) {
     const MNG_ARRIVAL_BUFFER_MIN = 20;
     let currentMngRouteInfo = null;
     let currentMngAutoArrival = '';
+    let mngWaypoints = [];
+    let mngOriginGps = null;
+    let mngDestGps = null;
     const tpState = { ampm: 'PM', hour12: 5, minute: 0 };
 
     // KTX·SRT / 국내선 항공 표준 소요시간 참고 테이블 (공공데이터포털 API 522/지연 시 무중단 안내용)
@@ -12436,6 +12659,9 @@ function doGet(e) {
       swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>',
       reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
       ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+      gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>',
     };
 
     function extractTargetArrivalFromSchedule(scheduleCtx) {
@@ -12603,6 +12829,121 @@ function doGet(e) {
       return a >= d ? a - d : a + 1440 - d;
     }
 
+    function getActiveMngWaypoints() {
+      return mngWaypoints
+        .map((w) => normalizeCompanyLocation(w || ''))
+        .filter(Boolean);
+    }
+
+    function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
+      const container = $('mngStepperInputs');
+      const addBtn = $('btnMngAddWaypoint');
+      if (!container) return;
+
+      const wpCount = mngWaypoints.length;
+      if (addBtn) addBtn.classList.toggle('hidden', wpCount >= 2);
+
+      const wpRowsHtml = mngWaypoints.map((val, idx) => {
+        const lbl = wpCount > 1 ? `경유${idx + 1}` : '경유';
+        return `
+          <label class="mng-stepper-row">
+            <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-waypoint"></span></span>
+            <span class="mng-row-body">
+              <span class="mng-row-lbl is-wp">${lbl}</span>
+              <input type="text" class="mng-addr-input mng-wp-input" data-wp-idx="${idx}" value="${esc(val)}" placeholder="경유지 주소 입력" autocomplete="off" />
+              <button type="button" class="mng-row-mini-btn" data-mng-remove-wp="${idx}" aria-label="경유지 삭제">${MNG_ICONS.remove}</button>
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <label class="mng-stepper-row">
+          <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-origin"></span></span>
+          <span class="mng-row-body">
+            <span class="mng-row-lbl">출발</span>
+            <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(originVal)}" placeholder="출발지 입력" autocomplete="off" />
+            <button type="button" id="btnMngMyLocation" class="mng-row-mini-btn ${mngOriginGps ? 'is-gps-active' : ''}" aria-label="현재 위치로 출발지 설정">${MNG_ICONS.gps}</button>
+          </span>
+        </label>
+        ${wpRowsHtml}
+        <label class="mng-stepper-row">
+          <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-dest"></span></span>
+          <span class="mng-row-body">
+            <span class="mng-row-lbl">도착</span>
+            <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(destVal)}" placeholder="도착지 입력" autocomplete="off" />
+          </span>
+        </label>
+      `;
+
+      if (focusWpIdx >= 0) {
+        const targetInp = container.querySelector(`.mng-wp-input[data-wp-idx="${focusWpIdx}"]`);
+        if (targetInp) targetInp.focus();
+      }
+    }
+
+    async function applyCurrentLocationToOrigin() {
+      const gpsBtn = $('btnMngMyLocation');
+      if (!navigator.geolocation) {
+        showToast('이 브라우저에서는 현재 위치 기능을 지원하지 않습니다.', 'warn');
+        return;
+      }
+      if (gpsBtn) gpsBtn.classList.add('is-locating');
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          mngOriginGps = { lat, lng };
+          let label = `현재 위치 (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+          // 1순위: Cloudflare Worker 카카오 역지오코딩
+          if (MNG_TRANSIT_PROXY_URL) {
+            try {
+              const r = await fetch(`${MNG_TRANSIT_PROXY_URL}/revgeo?lat=${lat}&lng=${lng}`);
+              if (r.ok) {
+                const d = await r.json();
+                if (d?.ok && d.address) label = d.address;
+              }
+            } catch (_) {}
+          }
+          // 2순위 폴백: OpenStreetMap 역지오코딩
+          if (label.startsWith('현재 위치 (')) {
+            try {
+              const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ko&lat=${lat}&lon=${lng}`);
+              if (r.ok) {
+                const d = await r.json();
+                const a = d?.address || {};
+                const parts = [a.city || a.province, a.borough || a.county || a.suburb, a.road || a.quarter || a.neighbourhood].filter(Boolean);
+                if (parts.length > 0) label = parts.join(' ');
+              }
+            } catch (_) {}
+          }
+
+          const oEl = $('mngOriginInput');
+          if (oEl) oEl.value = label;
+          const btnNow = $('btnMngMyLocation');
+          if (btnNow) {
+            btnNow.classList.remove('is-locating');
+            btnNow.classList.add('is-gps-active');
+          }
+          calculateMngDriveTime(true);
+          refreshMngTimetablesFromInputs(false);
+          showToast('현재 위치가 출발지로 설정되었습니다.');
+        },
+        (err) => {
+          const btnNow = $('btnMngMyLocation');
+          if (btnNow) btnNow.classList.remove('is-locating');
+          const msg =
+            err?.code === 1
+              ? '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 접근을 허용해 주세요.'
+              : '현재 위치를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+          showToast(msg, 'warn');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    }
+
     function renderDriveCard(obj) {
       const card = $('btnMngDriveTime');
       if (!card) return;
@@ -12643,17 +12984,32 @@ function doGet(e) {
       if (obj.toll > 0) subParts.push(`통행료 ${obj.toll.toLocaleString('ko-KR')}원`);
       subParts.push(obj.isLive ? '최단시간' : '예상 경로');
 
+      let legsHtml = '';
+      if (Array.isArray(obj.legs) && obj.legs.length > 1) {
+        const stopLabels =
+          obj.legs.length === 2
+            ? ['출발', '경유', '도착']
+            : ['출발', '경유1', '경유2', '도착'];
+        const legChips = obj.legs.map((leg, i) => {
+          const fromLbl = stopLabels[i] || `구간${i + 1}`;
+          const toLbl = stopLabels[i + 1] || '도착';
+          return `<span class="mng-leg-item"><span>${fromLbl}→${toLbl}</span><span class="mng-leg-time">${esc(formatCompactDuration(leg.durationMin))}</span></span>`;
+        });
+        legsHtml = `<div class="mng-legs-strip">${legChips.join('')}</div>`;
+      }
+
       card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
       card.innerHTML = `
         <div class="mng-drive-left">
           <div class="mng-drive-main">
             ${obj.isLive ? '<span class="mng-live-dot" aria-hidden="true"></span>' : ''}
-            <span class="mng-drive-mode-tag">차량</span>
+            <span class="mng-drive-mode-tag">${Array.isArray(obj.legs) && obj.legs.length > 1 ? '총 차량' : '차량'}</span>
             <span>${esc(durText)}</span>
           </div>
           <div class="mng-drive-sub">${esc(subParts.join(' · '))}</div>
         </div>
         ${depPill ? `<div class="mng-drive-right"><span class="mng-depart-pill">${esc(depPill)}</span><span class="mng-depart-sub">여유 ${MNG_ARRIVAL_BUFFER_MIN}분</span></div>` : ''}
+        ${legsHtml}
       `;
     }
 
@@ -12676,9 +13032,9 @@ function doGet(e) {
       const schTitle = $('schTitle')?.value || '';
       const ld = detectLongDistKeywords(origin, dest, schTitle);
       const isSea = Boolean(routeData?.isSea);
-      const isSame = Boolean(dest && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, ''));
+      const hasWp = getActiveMngWaypoints().length > 0;
+      const isSame = Boolean(!hasWp && dest && !mngOriginGps && !mngDestGps && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, ''));
 
-      // 기차·항공이 없는 수도권/근거리 구간에 도착지가 있을 때만 대중교통 슬림 카드 노출
       if (!dest || isSame || ld.needRail || ld.needFlight || isSea) {
         localCard.classList.add('hidden');
         localCard.innerHTML = '';
@@ -12701,20 +13057,25 @@ function doGet(e) {
     async function calculateMngDriveTime(forceRefresh = false) {
       const origin = normalizeCompanyLocation($('mngOriginInput')?.value || '');
       const dest = normalizeCompanyLocation($('mngDestInput')?.value || '');
+      const activeWps = getActiveMngWaypoints();
       if (!$('btnMngDriveTime')) return;
       refreshMngTransitLinks();
 
-      if (!origin || !dest) {
+      if ((!origin && !mngOriginGps) || (!dest && !mngDestGps)) {
         renderDriveCard({ isIdle: true, text: !dest ? '도착지를 입력하면 최단시간을 계산합니다' : '출발지를 입력해 주세요' });
         return;
       }
 
-      if (origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
+      if (activeWps.length === 0 && !mngOriginGps && !mngDestGps && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
         renderDriveCard({ isSame: true, text: origin === MNG_OFFICE_ORIGIN ? '회사 내 일정 · 이동 없음' : '출발지 · 도착지 동일' });
         return;
       }
 
-      const routeKey = `${origin.toLowerCase()}__${dest.toLowerCase()}`;
+      const oKey = mngOriginGps ? `${mngOriginGps.lat},${mngOriginGps.lng}` : origin.toLowerCase();
+      const dKey = mngDestGps ? `${mngDestGps.lat},${mngDestGps.lng}` : dest.toLowerCase();
+      const wpKey = activeWps.map((w) => w.toLowerCase()).join('|');
+      const routeKey = `${oKey}__${wpKey}__${dKey}`;
+
       if (!forceRefresh && mngRouteCache.has(routeKey)) {
         const cached = mngRouteCache.get(routeKey);
         refreshMngTransitLinks(cached);
@@ -12725,30 +13086,40 @@ function doGet(e) {
       const mySeq = ++mngRouteReqSeq;
       renderDriveCard({ isLoading: true });
 
+      // 1순위: Cloudflare Worker -> 카카오 모빌리티 실시간 최단시간 (경유지 1~2개 구간별 포함)
       if (MNG_TRANSIT_PROXY_URL) {
         try {
-          const pRes = await fetch(
-            `${MNG_TRANSIT_PROXY_URL}/drive?origin=${encodeURIComponent(origin)}&dest=${encodeURIComponent(dest)}&priority=TIME`
-          );
+          const qs = new URLSearchParams({ origin: origin || '현재 위치', dest: dest || '도착지', priority: 'TIME' });
+          if (activeWps.length > 0) qs.set('waypoints', activeWps.join('|'));
+          if (mngOriginGps) qs.set('originCoord', `${mngOriginGps.lat},${mngOriginGps.lng}`);
+          if (mngDestGps) qs.set('destCoord', `${mngDestGps.lat},${mngDestGps.lng}`);
+
+          const pRes = await fetch(`${MNG_TRANSIT_PROXY_URL}/drive?${qs.toString()}`);
           if (mySeq !== mngRouteReqSeq) return;
           if (pRes.ok) {
             const pData = await pRes.json();
             if (pData && pData.ok && Number.isFinite(pData.durationMin)) {
-              const resObj = {
-                isError: false,
-                isLive: true,
-                durationMin: pData.durationMin,
-                distanceKm: Number(pData.distanceKm || 0),
-                toll: pData.toll || 0,
-                originName: pData.originName || origin,
-                destName: pData.destName || dest,
-                originCoord: pData.originCoord || null,
-                destCoord: pData.destCoord || null,
-              };
-              mngRouteCache.set(routeKey, resObj);
-              refreshMngTransitLinks(resObj);
-              renderDriveCard(resObj);
-              return;
+              const hasRequestedWps = activeWps.length > 0;
+              const serverLegs = Array.isArray(pData.legs) && pData.legs.length === activeWps.length + 1 ? pData.legs : null;
+              // 구버전 Worker로 경유지가 무시된 경우 OSRM 다중 경유 폴백으로 내려감
+              if (!hasRequestedWps || serverLegs) {
+                const resObj = {
+                  isError: false,
+                  isLive: true,
+                  durationMin: pData.durationMin,
+                  distanceKm: Number(pData.distanceKm || 0),
+                  toll: pData.toll || 0,
+                  legs: serverLegs,
+                  originName: pData.originName || origin,
+                  destName: pData.destName || dest,
+                  originCoord: pData.originCoord || mngOriginGps || null,
+                  destCoord: pData.destCoord || mngDestGps || null,
+                };
+                mngRouteCache.set(routeKey, resObj);
+                refreshMngTransitLinks(resObj);
+                renderDriveCard(resObj);
+                return;
+              }
             }
             if (pData && pData.code === 'SEA_ROUTE') {
               const resObj = { isSea: true, originCoord: pData.originCoord || null, destCoord: pData.destCoord || null };
@@ -12761,20 +13132,31 @@ function doGet(e) {
         } catch (_) {}
       }
 
-      const [origCoord, destCoord] = await Promise.all([
-        geocodeKoreanPlace(origin),
-        geocodeKoreanPlace(dest),
+      // 2순위 폴백: 내장/오픈 좌표 + OSRM 단일/다중 경유 경로
+      const stopCoords = await Promise.all([
+        mngOriginGps ? Promise.resolve({ lat: mngOriginGps.lat, lon: mngOriginGps.lng }) : geocodeKoreanPlace(origin),
+        ...activeWps.map((w) => geocodeKoreanPlace(w)),
+        mngDestGps ? Promise.resolve({ lat: mngDestGps.lat, lon: mngDestGps.lng }) : geocodeKoreanPlace(dest),
       ]);
       if (mySeq !== mngRouteReqSeq) return;
 
-      if (!origCoord || !destCoord) {
-        const missingLbl = !origCoord && !destCoord ? '출발·도착지' : !origCoord ? '출발지' : '도착지';
+      const missingIdx = stopCoords.findIndex((c) => !c);
+      if (missingIdx !== -1) {
+        const missingLbl =
+          missingIdx === 0
+            ? '출발지'
+            : missingIdx === stopCoords.length - 1
+              ? '도착지'
+              : activeWps.length > 1
+                ? `경유${missingIdx}`
+                : '경유지';
         renderDriveCard({ isError: true, text: `${missingLbl} 주소를 찾지 못했습니다` });
         return;
       }
 
-      const isJejuSpan = (origCoord.lat < 33.7 && destCoord.lat > 34.0) || (destCoord.lat < 33.7 && origCoord.lat > 34.0);
-      if (isJejuSpan) {
+      const hasJeju = stopCoords.some((c) => c.lat < 33.7);
+      const hasMainland = stopCoords.some((c) => c.lat > 34.0);
+      if (hasJeju && hasMainland) {
         const resObj = { isSea: true };
         mngRouteCache.set(routeKey, resObj);
         renderDriveCard(resObj);
@@ -12783,24 +13165,42 @@ function doGet(e) {
 
       let distKm = 0;
       let durMin = 0;
+      let legs = null;
       try {
-        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origCoord.lon},${origCoord.lat};${destCoord.lon},${destCoord.lat}?overview=false`;
+        const coordParam = stopCoords.map((c) => `${c.lon},${c.lat}`).join(';');
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordParam}?overview=false`;
         const res = await fetch(osrmUrl);
         if (res.ok) {
           const data = await res.json();
           const route = data?.routes?.[0];
           if (route && Number.isFinite(route.duration) && Number.isFinite(route.distance)) {
-            distKm = route.distance / 1000;
-            durMin = (route.duration / 60) * (distKm < 45 ? 1.18 : 1.08);
+            if (Array.isArray(route.legs) && route.legs.length > 1) {
+              legs = route.legs.map((lg) => {
+                const lKm = (lg.distance || 0) / 1000;
+                const lMin = Math.max(1, Math.round(((lg.duration || 0) / 60) * (lKm < 45 ? 1.18 : 1.08)));
+                return { durationMin: lMin, distanceKm: Number(lKm.toFixed(1)) };
+              });
+              durMin = legs.reduce((acc, lg) => acc + lg.durationMin, 0);
+              distKm = route.distance / 1000;
+            } else {
+              distKm = route.distance / 1000;
+              durMin = (route.duration / 60) * (distKm < 45 ? 1.18 : 1.08);
+            }
           }
         }
       } catch (_) {}
       if (mySeq !== mngRouteReqSeq) return;
 
       if (!durMin || !Number.isFinite(durMin)) {
-        const straightKm = haversineKm(origCoord, destCoord);
-        distKm = straightKm * 1.28;
-        durMin = (distKm / (distKm < 30 ? 32 : 72)) * 60;
+        const calcLegs = [];
+        for (let i = 0; i < stopCoords.length - 1; i++) {
+          const segKm = haversineKm(stopCoords[i], stopCoords[i + 1]) * 1.28;
+          const segMin = Math.max(1, Math.round((segKm / (segKm < 30 ? 32 : 72)) * 60));
+          calcLegs.push({ durationMin: segMin, distanceKm: Number(segKm.toFixed(1)) });
+        }
+        distKm = calcLegs.reduce((a, b) => a + b.distanceKm, 0);
+        durMin = calcLegs.reduce((a, b) => a + b.durationMin, 0);
+        if (calcLegs.length > 1) legs = calcLegs;
       }
 
       const resObj = {
@@ -12809,10 +13209,11 @@ function doGet(e) {
         durationMin: Math.round(durMin),
         distanceKm: Number(distKm.toFixed(1)),
         toll: 0,
+        legs,
         originName: origin,
         destName: dest,
-        originCoord: { lat: origCoord.lat, lng: origCoord.lon },
-        destCoord: { lat: destCoord.lat, lng: destCoord.lon },
+        originCoord: { lat: stopCoords[0].lat, lng: stopCoords[0].lon },
+        destCoord: { lat: stopCoords[stopCoords.length - 1].lat, lng: stopCoords[stopCoords.length - 1].lon },
       };
       mngRouteCache.set(routeKey, resObj);
       refreshMngTransitLinks(resObj);
@@ -13002,10 +13403,11 @@ function doGet(e) {
         return;
       }
 
-      const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
-      const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
       const autoArrival = extractTargetArrivalFromSchedule(scheduleCtx);
       currentMngAutoArrival = autoArrival;
+      mngWaypoints = [];
+      mngOriginGps = null;
+      mngDestGps = null;
 
       transitBox.classList.remove('hidden');
       transitBox.innerHTML = `
@@ -13021,22 +13423,9 @@ function doGet(e) {
           </div>
         </div>
         <div class="mng-route-stepper">
-          <div class="mng-stepper-rail" aria-hidden="true">
-            <span class="mng-rail-dot is-origin"></span>
-            <span class="mng-rail-line"></span>
-            <span class="mng-rail-dot is-dest"></span>
-          </div>
-          <div class="mng-stepper-inputs">
-            <label class="mng-stepper-row">
-              <span class="mng-row-lbl">출발</span>
-              <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(MNG_OFFICE_ORIGIN)}" placeholder="출발지 입력" autocomplete="off" />
-            </label>
-            <label class="mng-stepper-row">
-              <span class="mng-row-lbl">도착</span>
-              <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(q)}" placeholder="도착지 입력" autocomplete="off" />
-            </label>
-          </div>
+          <div id="mngStepperInputs" class="mng-stepper-inputs"></div>
           <div class="mng-swap-col">
+            <button type="button" id="btnMngAddWaypoint" class="mng-add-wp-btn" aria-label="경유지 추가">${MNG_ICONS.plus}</button>
             <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" aria-label="출발 도착 전환">${MNG_ICONS.swap}</button>
           </div>
         </div>
@@ -13047,6 +13436,7 @@ function doGet(e) {
         </div>
       `;
 
+      renderMngStepperRows(MNG_OFFICE_ORIGIN, q);
       calculateMngDriveTime(false);
       refreshMngTimetablesFromInputs(false, scheduleCtx);
     }
@@ -13524,7 +13914,7 @@ function doGet(e) {
     function openVehicleBoardModal(presetDate = '') {
       state.vbDate = presetDate || (state.viewMode === 'calendar' ? state.selectedDate : state.viewMode === 'week' ? state.weekBaseDate : state.listBaseDate) || getTodayKstStr();
       const targetYear = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== targetYear) ensureVbYearLoaded(targetYear);
+      if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(targetYear);
       renderVehicleBoardModal();
       openModal('vehicleBoardModal');
     }
@@ -13789,9 +14179,7 @@ function doGet(e) {
       state.qaTouchedIds.clear();
       pushNavHistory();
 
-      if (state.year !== prevYear) {
-        subscribeSchedulesForYear(state.year);
-      } else {
+      if (!ensureSchedulesCoverMonth(state.year, state.month)) {
         renderActiveTab();
       }
     }
@@ -13807,9 +14195,7 @@ function doGet(e) {
       state.qaTouchedIds.clear();
       pushNavHistory();
 
-      if (state.subscribedYear !== nextY) {
-        subscribeSchedulesForYear(nextY);
-      } else {
+      if (!ensureSchedulesCoverMonth(nextY, nextM)) {
         renderSchedulesTab();
       }
     }
@@ -13827,9 +14213,7 @@ function doGet(e) {
       state.qaTouchedIds.clear();
       pushNavHistory();
 
-      if (state.subscribedYear !== nextY) {
-        subscribeSchedulesForYear(nextY);
-      } else {
+      if (!ensureSchedulesCoverMonth(nextY, nextM)) {
         renderSchedulesTab();
       }
     }
@@ -13844,8 +14228,9 @@ function doGet(e) {
       state.year = nextY;
       state.month = nextM;
       pushNavHistory();
-      if (state.subscribedYear !== nextY) {
-        subscribeSchedulesForYear(nextY);
+      const weekEnd = shiftDateStr(nextStr, 6);
+      if (!isRangeCoveredBySubscribedRange(shiftDateStr(nextStr, -6), weekEnd)) {
+        ensureSchedulesCoverMonth(nextY, nextM);
       } else {
         renderSchedulesTab();
       }
@@ -13875,9 +14260,7 @@ function doGet(e) {
       }
       pushNavHistory();
 
-      if (state.subscribedYear !== y) {
-        subscribeSchedulesForYear(y);
-      } else {
+      if (!ensureSchedulesCoverMonth(y, m)) {
         renderActiveTab();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -13899,9 +14282,7 @@ function doGet(e) {
       if (!state.listBaseDate || !state.listBaseDate.startsWith(activeYm)) {
         state.listBaseDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
       }
-      const listYear = Number(state.listBaseDate.slice(0, 4));
-      if (state.subscribedYear !== listYear) subscribeSchedulesForYear(listYear);
-      else renderSchedulesTab();
+      if (!ensureSchedulesCoverDate(state.listBaseDate)) renderSchedulesTab();
     });
     $('btnViewWeek').addEventListener('click', () => {
       state.viewMode = 'week';
@@ -13910,9 +14291,7 @@ function doGet(e) {
       if (!state.weekBaseDate || !state.weekBaseDate.startsWith(activeYm)) {
         state.weekBaseDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
       }
-      const weekYear = Number(state.weekBaseDate.slice(0, 4));
-      if (state.subscribedYear !== weekYear) subscribeSchedulesForYear(weekYear);
-      else renderSchedulesTab();
+      if (!ensureSchedulesCoverDate(state.weekBaseDate)) renderSchedulesTab();
     });
     $('btnViewCal').addEventListener('click', () => {
       state.viewMode = 'calendar';
@@ -13921,8 +14300,7 @@ function doGet(e) {
       if (!state.selectedDate || !state.selectedDate.startsWith(activeYm)) {
         state.selectedDate = activeYm === todayStr.slice(0, 7) ? todayStr : `${activeYm}-01`;
       }
-      if (state.subscribedYear !== state.year) subscribeSchedulesForYear(state.year);
-      else renderSchedulesTab();
+      if (!ensureSchedulesCoverMonth(state.year, state.month)) renderSchedulesTab();
     });
     $('btnVehicleBoard').addEventListener('click', () => openVehicleBoardModal());
     $('btnCalDayCopy').addEventListener('click', async () => {
@@ -13941,19 +14319,19 @@ function doGet(e) {
     $('btnVbPrev').addEventListener('click', () => {
       state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? -7 : -1);
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
+      if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnVbNext').addEventListener('click', () => {
       state.vbDate = shiftDateStr(state.vbDate || getTodayKstStr(), state.vbMode === 'week' ? 7 : 1);
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
+      if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnVbToday').addEventListener('click', () => {
       state.vbDate = getTodayKstStr();
       const y = Number(state.vbDate.slice(0, 4));
-      if (state.subscribedYear !== y) ensureVbYearLoaded(y);
+      if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(y);
       renderVehicleBoardModal();
     });
     $('btnAddVehicleLoan').addEventListener('click', () => openVehicleLoanModal('', '', state.vbDate));
@@ -13967,8 +14345,9 @@ function doGet(e) {
     });
 
     $('vlDate').addEventListener('change', () => {
-      const y = Number(($('vlDate').value || '').slice(0, 4));
-      if (y && state.subscribedYear !== y) ensureVbYearLoaded(y);
+      const ds = $('vlDate').value || '';
+      const y = Number(ds.slice(0, 4));
+      if (y && !isDateCoveredBySubscribedRange(ds)) ensureVbYearLoaded(y);
       refreshVehicleLoanOptions();
     });
     $('vlVehicle').addEventListener('change', updateVehicleLoanHint);
@@ -14122,17 +14501,33 @@ function doGet(e) {
 
     let mngAddrTimer = null;
     $('mngTransitPanel')?.addEventListener('input', (e) => {
-      if (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput') {
-        refreshMngTransitLinks();
-        clearTimeout(mngAddrTimer);
-        mngAddrTimer = setTimeout(() => {
-          calculateMngDriveTime(false);
-          refreshMngTimetablesFromInputs(false);
-        }, 650);
+      const t = e.target;
+      if (!t) return;
+      if (t.id === 'mngOriginInput') {
+        if (mngOriginGps) {
+          mngOriginGps = null;
+          $('btnMngMyLocation')?.classList.remove('is-gps-active');
+        }
+      } else if (t.id === 'mngDestInput') {
+        mngDestGps = null;
+      } else if (t.classList?.contains('mng-wp-input')) {
+        const idx = Number(t.dataset.wpIdx);
+        if (Number.isInteger(idx) && idx >= 0 && idx < mngWaypoints.length) {
+          mngWaypoints[idx] = t.value;
+        }
+      } else {
+        return;
       }
+      refreshMngTransitLinks();
+      clearTimeout(mngAddrTimer);
+      mngAddrTimer = setTimeout(() => {
+        calculateMngDriveTime(false);
+        refreshMngTimetablesFromInputs(false);
+      }, 650);
     });
     $('mngTransitPanel')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.target?.id === 'mngOriginInput' || e.target?.id === 'mngDestInput')) {
+      const t = e.target;
+      if (e.key === 'Enter' && (t?.id === 'mngOriginInput' || t?.id === 'mngDestInput' || t?.classList?.contains('mng-wp-input'))) {
         e.preventDefault();
         clearTimeout(mngAddrTimer);
         calculateMngDriveTime(true);
@@ -14655,8 +15050,11 @@ function doGet(e) {
       }
     });
     $('btnActivityLog').addEventListener('click', () => {
-      renderLogs();
       openModal('logModal');
+      loadActivityLogs();
+    });
+    $('btnRefreshLogs')?.addEventListener('click', () => {
+      loadActivityLogs();
     });
 
     let lastIsMobile = window.innerWidth <= 960;
@@ -15134,8 +15532,7 @@ function doGet(e) {
         state.month = m;
         state.selectedDate = todayStr;
         pushNavHistory();
-        if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
-        else renderActiveTab();
+        if (!ensureSchedulesCoverMonth(y, m)) renderActiveTab();
         return;
       }
 
@@ -15495,24 +15892,54 @@ function doGet(e) {
         return;
       }
 
-      if (e.target.closest('#btnMngSwapAddr')) {
-        const oEl = $('mngOriginInput');
-        const dEl = $('mngDestInput');
-        if (oEl && dEl) {
-          const tmp = oEl.value;
-          oEl.value = dEl.value;
-          dEl.value = tmp;
+      if (e.target.closest('#btnMngMyLocation')) {
+        e.preventDefault();
+        applyCurrentLocationToOrigin();
+        return;
+      }
+
+      if (e.target.closest('#btnMngAddWaypoint')) {
+        if (mngWaypoints.length >= 2) return;
+        const curO = $('mngOriginInput')?.value || MNG_OFFICE_ORIGIN;
+        const curD = $('mngDestInput')?.value || '';
+        mngWaypoints.push('');
+        renderMngStepperRows(curO, curD, mngWaypoints.length - 1);
+        return;
+      }
+
+      const rmWpBtn = e.target.closest('[data-mng-remove-wp]');
+      if (rmWpBtn) {
+        e.preventDefault();
+        const idx = Number(rmWpBtn.dataset.mngRemoveWp);
+        const curO = $('mngOriginInput')?.value || MNG_OFFICE_ORIGIN;
+        const curD = $('mngDestInput')?.value || '';
+        if (Number.isInteger(idx) && idx >= 0 && idx < mngWaypoints.length) {
+          mngWaypoints.splice(idx, 1);
+          renderMngStepperRows(curO, curD);
           calculateMngDriveTime(false);
           refreshMngTimetablesFromInputs(false);
         }
         return;
       }
 
+      if (e.target.closest('#btnMngSwapAddr')) {
+        const curO = $('mngOriginInput')?.value || '';
+        const curD = $('mngDestInput')?.value || '';
+        const tmpGps = mngOriginGps;
+        mngOriginGps = mngDestGps;
+        mngDestGps = tmpGps;
+        if (mngWaypoints.length > 1) mngWaypoints.reverse();
+        renderMngStepperRows(curD, curO);
+        calculateMngDriveTime(false);
+        refreshMngTimetablesFromInputs(false);
+        return;
+      }
+
       if (e.target.closest('#btnMngResetAddr')) {
-        const oEl = $('mngOriginInput');
-        const dEl = $('mngDestInput');
-        if (oEl) oEl.value = MNG_OFFICE_ORIGIN;
-        if (dEl) dEl.value = normalizeCompanyLocation($('schLocation')?.value || '');
+        mngWaypoints = [];
+        mngOriginGps = null;
+        mngDestGps = null;
+        renderMngStepperRows(MNG_OFFICE_ORIGIN, normalizeCompanyLocation($('schLocation')?.value || ''));
         setMngTargetArrivalTime(currentMngAutoArrival || '', false);
         calculateMngDriveTime(false);
         refreshMngTimetablesFromInputs(false);
@@ -15736,8 +16163,7 @@ function doGet(e) {
           state.selectedDate = todayStr;
           state.listBaseDate = todayStr;
           state.weekBaseDate = todayStr;
-          if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
-          else renderSchedulesTab();
+          if (!ensureSchedulesCoverMonth(y, m)) renderSchedulesTab();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (act === 'unassigned') {
           state.filters.unassignedOnly = !state.filters.unassignedOnly;
@@ -16276,9 +16702,13 @@ function doGet(e) {
             : state.viewMode === 'week'
               ? Number(state.weekBaseDate.slice(0, 4))
               : state.year;
-        if (state.subscribedYear !== targetYear) {
-          subscribeSchedulesForYear(targetYear);
-        } else {
+        const targetDate =
+          state.viewMode === 'list'
+            ? state.listBaseDate
+            : state.viewMode === 'week'
+              ? state.weekBaseDate
+              : `${state.year}-${pad2(state.month)}-01`;
+        if (!ensureSchedulesCoverDate(targetDate)) {
           renderActiveTab();
         }
       }
@@ -16389,8 +16819,7 @@ function doGet(e) {
           state.month = m;
           state.selectedDate = todayStr;
           state.weekBaseDate = todayStr;
-          if (state.subscribedYear !== y) subscribeSchedulesForYear(y);
-          else renderActiveTab();
+          if (!ensureSchedulesCoverMonth(y, m)) renderActiveTab();
         }
       } else if (keyLow === 'n') {
         const user = getEffectiveUser();
