@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="47">
+<html lang="ko" data-app-version="48">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -7442,7 +7442,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '47';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '48';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -8061,15 +8061,16 @@
     }
 
     let toastTimer = null;
-    function showToast(message, tone = 'default') {
+    function showToast(message, tone = 'default', durationMs = 0) {
       const el = $('toastBanner');
       if (!el) return;
       clearTimeout(toastTimer);
       el.textContent = message;
       el.className = `toast-banner ${tone === 'warn' ? 'is-warn' : tone === 'danger' ? 'is-danger' : ''} show`;
+      const ms = durationMs > 0 ? durationMs : (tone === 'danger' ? 4000 : 2200);
       toastTimer = setTimeout(() => {
         el.classList.remove('show');
-      }, 2200);
+      }, ms);
     }
 
     function memoIndicatorHtml(s) {
@@ -9502,7 +9503,7 @@
       const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
       const tabAllowed = {
         schedules: true,
-        myschedules: user.role === 'member',
+        myschedules: user.role === 'member' || user.role === 'lead' || user.role === 'manager',
         managers: isManagementRole,
         quickassign: Boolean(user.canAssign),
         artists: user.role !== 'viewer' || Boolean(user.canStats),
@@ -17513,7 +17514,7 @@ function doGet(e) {
     });
 
     // =========================================================
-    // [v47] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
+    // [v48] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
     // =========================================================
     const VAPID_PUBLIC_KEY_STORAGE = 'mpmg_vapid_public_key_v1';
     const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
@@ -17528,6 +17529,7 @@ function doGet(e) {
     let activeNotifDocEmail = '';
     let lastReleaseFetchAt = 0;
     let verifiedVapidKey = '';
+    let cachedSwReg = null;
     let pushToggleBusy = false;
     let pushUiSeq = 0;
     let pushConfigHydrated = false;
@@ -17538,6 +17540,16 @@ function doGet(e) {
 
     function cleanVapidPublicKey(raw) {
       return String(raw || '').trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
+    }
+
+    function withTimeout(promise, ms, errMsg = '요청 시간이 초과되었습니다.') {
+      let tid = 0;
+      const timer = new Promise((_, reject) => {
+        tid = setTimeout(() => reject(new Error(errMsg)), ms);
+      });
+      return Promise.race([Promise.resolve(promise), timer]).finally(() => {
+        if (tid) clearTimeout(tid);
+      });
     }
 
     function urlBase64ToUint8Array(base64String) {
@@ -17567,6 +17579,25 @@ function doGet(e) {
         if (a[i] !== b[i]) return false;
       }
       return true;
+    }
+
+    function josaEuro(word) {
+      const s = String(word || '').trim();
+      if (!s) return '로';
+      const last = s.charCodeAt(s.length - 1);
+      if (last >= 0xac00 && last <= 0xd7a3) {
+        const jong = (last - 0xac00) % 28;
+        return jong === 0 || jong === 8 ? '로' : '으로';
+      }
+      return '로';
+    }
+
+    function sameStringSet(aList, bList) {
+      const a = Array.from(new Set((aList || []).map((x) => String(x || '').trim()).filter(Boolean)));
+      const b = Array.from(new Set((bList || []).map((x) => String(x || '').trim()).filter(Boolean)));
+      if (a.length !== b.length) return false;
+      const bSet = new Set(b);
+      return a.every((x) => bSet.has(x));
     }
 
     function normalizeScheduleDoc(id, data = {}) {
@@ -17599,10 +17630,16 @@ function doGet(e) {
       };
     }
 
-    // [v47] ES Module에서 window.load 이벤트를 놓치지 않도록 즉시 Service Worker 등록
+    // [v48] ES Module에서 window.load 이벤트를 놓치지 않도록 즉시 Service Worker 등록
     const swRegPromise =
       'serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)
-        ? navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => null)
+        ? navigator.serviceWorker
+            .register('./sw.js', { scope: './' })
+            .then((r) => {
+              if (r?.active) cachedSwReg = r;
+              return r;
+            })
+            .catch(() => null)
         : Promise.resolve(null);
 
     if ('serviceWorker' in navigator) {
@@ -17614,9 +17651,12 @@ function doGet(e) {
       });
     }
 
-    async function waitSwActivated(reg, timeoutMs = 6000) {
+    async function waitSwActivated(reg, timeoutMs = 5000) {
       if (!reg) return null;
-      if (reg.active) return reg;
+      if (reg.active) {
+        cachedSwReg = reg;
+        return reg;
+      }
       const pendingWorker = reg.installing || reg.waiting;
       const statePromise = pendingWorker
         ? new Promise((resolve) => {
@@ -17635,17 +17675,26 @@ function doGet(e) {
         new Promise((resolve) => setTimeout(() => resolve(reg), timeoutMs)),
       ]);
       const fresh = await navigator.serviceWorker.getRegistration('./').catch(() => null);
-      return (fresh && fresh.active) ? fresh : (reg.active ? reg : (fresh || reg));
+      const best = (fresh && fresh.active) ? fresh : (reg.active ? reg : (fresh || reg));
+      if (best?.active) cachedSwReg = best;
+      return best;
     }
 
     async function ensureSwRegistration() {
       if (!('serviceWorker' in navigator)) return null;
-      let reg = (await navigator.serviceWorker.getRegistration('./').catch(() => null)) || (await swRegPromise);
+      if (cachedSwReg?.active && cachedSwReg?.pushManager) return cachedSwReg;
+      let reg =
+        (await withTimeout(navigator.serviceWorker.getRegistration('./'), 3000).catch(() => null)) ||
+        (await withTimeout(swRegPromise, 4000).catch(() => null));
       if (!reg) {
-        reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        reg = await withTimeout(
+          navigator.serviceWorker.register('./sw.js', { scope: './' }),
+          5000,
+          '서비스 워커 등록 시간이 초과되었습니다.'
+        );
       }
       if (!reg) return null;
-      return await waitSwActivated(reg, 6000);
+      return await waitSwActivated(reg, 5000);
     }
 
     async function fetchVapidFromWorker(timeoutMs = 4500) {
@@ -17681,7 +17730,7 @@ function doGet(e) {
       }
       // 2순위: Firestore app_settings/push_config
       try {
-        const cfgSnap = await getDoc(doc(db, 'app_settings', 'push_config'));
+        const cfgSnap = await withTimeout(getDoc(doc(db, 'app_settings', 'push_config')), 3500);
         const fsKey = cfgSnap.exists() ? cleanVapidPublicKey(cfgSnap.data()?.vapidPublicKey) : '';
         if (isValidVapidPublicKey(fsKey)) {
           verifiedVapidKey = fsKey;
@@ -17699,6 +17748,118 @@ function doGet(e) {
         if (cached) localStorage.removeItem(VAPID_PUBLIC_KEY_STORAGE);
       } catch (_) {}
       return '';
+    }
+
+    async function persistPushSubscriptionServer({ email, action, subscription = null, endpoint = '' }) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail) throw new Error('로그인 이메일 정보가 없습니다.');
+      let workerErrMsg = '';
+
+      // 1순위: Cloudflare Worker POST /push-subscribe (Firestore 보안 규칙 무관 · 서비스 계정 저장)
+      if (typeof MNG_TRANSIT_PROXY_URL === 'string' && MNG_TRANSIT_PROXY_URL) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : 0;
+        try {
+          const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/push-subscribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: cleanEmail,
+              action,
+              ...(subscription ? { subscription } : {}),
+              ...(endpoint ? { endpoint } : {}),
+            }),
+            ...(ctrl ? { signal: ctrl.signal } : {}),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data?.ok) return true;
+          workerErrMsg = data?.error || `HTTP_${res.status}`;
+        } catch (err) {
+          workerErrMsg = err?.name === 'AbortError' ? 'WORKER_TIMEOUT' : (err?.message || 'WORKER_ERR');
+        } finally {
+          if (tid) clearTimeout(tid);
+        }
+      }
+
+      // 2순위 폴백: Firestore push_subscriptions 직접 쓰기
+      try {
+        const docId = safeNotifDocId(cleanEmail);
+        const subRef = doc(db, 'push_subscriptions', docId);
+        const snap = await withTimeout(getDoc(subRef), 4000).catch(() => null);
+        const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
+        let nextList = list;
+        if (action === 'unsubscribe') {
+          const ep = endpoint || subscription?.endpoint || '';
+          nextList = list.filter((s) => s?.endpoint && s.endpoint !== ep);
+        } else if (subscription?.endpoint && subscription?.keys?.p256dh && subscription?.keys?.auth) {
+          const filtered = list.filter((s) => s?.endpoint && s.endpoint !== subscription.endpoint);
+          filtered.push({
+            endpoint: subscription.endpoint,
+            keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth },
+          });
+          nextList = filtered.slice(-MAX_DEVICE_PUSH_SUBS);
+        }
+        await withTimeout(
+          setDoc(subRef, { subscriptions: nextList, updatedAtMs: Date.now() }, { merge: true }),
+          5000,
+          'Firestore 저장 시간 초과'
+        );
+        return true;
+      } catch (fsErr) {
+        const fsMsg = fsErr?.code || fsErr?.message || '권한 오류';
+        throw new Error(`서버 저장 실패 (${workerErrMsg ? `${workerErrMsg} / ` : ''}${fsMsg})`);
+      }
+    }
+
+    async function markNotificationsReadServer(email, notifIds) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const ids = Array.from(new Set((notifIds || []).map((x) => String(x || '').trim()).filter(Boolean)));
+      if (!cleanEmail || ids.length === 0) return true;
+
+      // 낙관적 UI 즉시 반영 (배지 & 알림함 목록)
+      const idSet = new Set(ids);
+      state.notifications = (state.notifications || []).map((n) => (idSet.has(n.id) ? { ...n, read: true } : n));
+      updateNotifBadgeUI();
+      if (!$('notifModal')?.classList.contains('hidden')) renderNotifModal();
+
+      // 1순위: Cloudflare Worker POST /notif-read (보안 규칙 무관 확실히 커밋)
+      if (typeof MNG_TRANSIT_PROXY_URL === 'string' && MNG_TRANSIT_PROXY_URL) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 6000) : 0;
+        try {
+          const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/notif-read`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: cleanEmail, notifIds: ids }),
+            ...(ctrl ? { signal: ctrl.signal } : {}),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data?.ok) return true;
+        } catch (_) {
+        } finally {
+          if (tid) clearTimeout(tid);
+        }
+      }
+
+      // 2순위 폴백: Firestore 직접 업데이트
+      try {
+        const docId = safeNotifDocId(cleanEmail);
+        if (ids.length === 1) {
+          await withTimeout(
+            updateDoc(doc(db, 'user_notifications', docId, 'items', ids[0]), { read: true }),
+            4500
+          );
+        } else {
+          const batch = writeBatch(db);
+          for (const id of ids) {
+            batch.update(doc(db, 'user_notifications', docId, 'items', id), { read: true });
+          }
+          await withTimeout(batch.commit(), 5000);
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
     async function hydratePushConfigZone(force = false) {
@@ -17726,7 +17887,7 @@ function doGet(e) {
       state.releaseNotes = [];
     }
 
-    // [v47] 100명 최적화: 업데이트 소식은 상시 onSnapshot 대신 1회 조회 + 30분 로컬 캐시
+    // [v48] 100명 최적화: 업데이트 소식은 상시 onSnapshot 대신 1회 조회 + 30분 로컬 캐시
     async function fetchReleaseNotes(force = false) {
       const now = Date.now();
       if (!force && lastReleaseFetchAt > 0 && now - lastReleaseFetchAt < RELEASE_CACHE_TTL_MS) {
@@ -17819,7 +17980,7 @@ function doGet(e) {
         const [y, m] = todayStr.split('-').map(Number);
         state.year = y;
         state.month = m;
-        if (user.role === 'member') {
+        if (user.role === 'member' || user.role === 'lead' || user.role === 'manager') {
           state.activeTab = 'myschedules';
         } else if (user.role === 'viewer') {
           // 열람자는 viewScope === 'own'으로 schedules 탭 자체가 내 일정 전용 뷰
@@ -17832,7 +17993,7 @@ function doGet(e) {
         } else if (user.role === 'admin') {
           state.activeTab = 'schedules';
         } else {
-          // 팀장·부관리자는 스케줄 탭 + 내 일정 필터 자동 적용
+          // 부관리자는 스케줄 탭 + 내 일정 필터 자동 적용
           state.activeTab = 'schedules';
           state.viewMode = 'list';
           state.listBaseDate = todayStr;
@@ -17989,7 +18150,8 @@ function doGet(e) {
       if (labelSpan) labelSpan.textContent = busy ? '...' : (isOn ? 'ON' : 'OFF');
     }
 
-    async function refreshDevicePushUI() {
+    async function refreshDevicePushUI(opts = {}) {
+      const preserveStatus = Boolean(opts.preserveStatus);
       const statusEl = $('notifPushStatus');
       const btn = $('btnToggleDevicePush');
       if (!statusEl || !btn) return;
@@ -18004,7 +18166,7 @@ function doGet(e) {
 
       if (state.impersonateEmail) {
         setPushToggleButtonState(btn, false, { locked: true });
-        statusEl.textContent = '시점 전환 미리보기 중에는 기기 푸시를 변경할 수 없습니다.';
+        if (!preserveStatus) statusEl.textContent = '시점 전환 미리보기 중에는 기기 푸시를 변경할 수 없습니다.';
         return;
       }
       if (real?.role === 'admin') {
@@ -18013,45 +18175,57 @@ function doGet(e) {
       }
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        statusEl.textContent = isIos
-          ? '아이폰은 Safari → 공유 → 홈 화면에 추가한 앱에서 실행해야 푸시를 켤 수 있습니다.'
-          : '이 브라우저는 웹 푸시를 지원하지 않습니다.';
+        if (!preserveStatus) {
+          statusEl.textContent = isIos
+            ? '아이폰은 Safari → 공유 → 홈 화면에 추가한 앱에서 실행해야 푸시를 켤 수 있습니다.'
+            : '이 브라우저는 웹 푸시를 지원하지 않습니다.';
+        }
         setPushToggleButtonState(btn, false, { locked: true });
         return;
       }
       if (Notification.permission === 'denied') {
         setPushToggleButtonState(btn, false, { locked: false });
-        statusEl.textContent = '사이트 알림 권한이 차단되어 있습니다. 브라우저 설정에서 허용 후 다시 켜주세요.';
+        if (!preserveStatus) {
+          statusEl.textContent = '사이트 알림 권한이 차단되어 있습니다. 브라우저 설정에서 허용 후 다시 켜주세요.';
+        }
         return;
       }
       if (pushToggleBusy) return;
       try {
-        const reg = await ensureSwRegistration();
+        // 알림함 열릴 때 SW + VAPID 키 사전 예열(모바일 클릭 제스처 지연 최소화)
+        const [reg, prewarmKey] = await Promise.all([
+          ensureSwRegistration(),
+          resolveVapidPublicKey(false).catch(() => ''),
+        ]);
         if (pushToggleBusy || seq !== pushUiSeq) return;
-        const sub = reg?.pushManager ? await reg.pushManager.getSubscription() : null;
+        const sub = reg?.pushManager
+          ? await withTimeout(reg.pushManager.getSubscription(), 4000).catch(() => null)
+          : null;
         if (pushToggleBusy || seq !== pushUiSeq) return;
         const isOn = Boolean(sub);
         setPushToggleButtonState(btn, isOn, { locked: false });
-        if (isOn) {
-          let keyMismatch = false;
-          try {
-            const subKeyBuf = sub.options?.applicationServerKey;
-            const latestKey = await resolveVapidPublicKey(false);
-            if (pushToggleBusy || seq !== pushUiSeq) return;
-            if (subKeyBuf && latestKey) {
-              keyMismatch = !uint8ArraysEqual(new Uint8Array(subKeyBuf), urlBase64ToUint8Array(latestKey));
-            }
-          } catch (_) {}
-          statusEl.textContent = keyMismatch
-            ? '푸시 키가 갱신되었습니다. 토글을 껐다 켜서 재등록해 주세요.'
-            : '이 기기에서 실시간 푸시 알림을 수신 중입니다.';
-        } else {
-          statusEl.textContent = '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+        if (!preserveStatus) {
+          if (isOn) {
+            let keyMismatch = false;
+            try {
+              const subKeyBuf = sub.options?.applicationServerKey;
+              if (subKeyBuf && prewarmKey) {
+                keyMismatch = !uint8ArraysEqual(new Uint8Array(subKeyBuf), urlBase64ToUint8Array(prewarmKey));
+              }
+            } catch (_) {}
+            statusEl.textContent = keyMismatch
+              ? '푸시 키가 갱신되었습니다. 토글을 껐다 켜서 재등록해 주세요.'
+              : '이 기기에서 실시간 푸시 알림을 수신 중입니다.';
+          } else {
+            statusEl.textContent = '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+          }
         }
       } catch (err) {
         if (pushToggleBusy || seq !== pushUiSeq) return;
         setPushToggleButtonState(btn, false, { locked: false });
-        statusEl.textContent = `푸시 상태 확인 실패 (${err?.name || '오류'}) — 토글을 눌러 재시도해 주세요.`;
+        if (!preserveStatus) {
+          statusEl.textContent = `푸시 상태 확인 실패 (${err?.name || '오류'}) — 토글을 눌러 재시도해 주세요.`;
+        }
       }
     }
 
@@ -18085,47 +18259,80 @@ function doGet(e) {
       pushUiSeq++;
       const wasOn = Boolean(btn?.classList.contains('is-on'));
       setPushToggleButtonState(btn, wasOn, { busy: true });
-      if (statusEl) statusEl.textContent = '푸시 설정을 반영하는 중...';
+      let stepLabel = '1/4';
+      let failed = false;
+
+      const setStepStatus = (step, text) => {
+        stepLabel = step;
+        if (statusEl) statusEl.textContent = `(${step}) ${text}`;
+      };
 
       try {
         // 1) 클릭 제스처가 살아 있는 즉시 알림 권한 확인·요청 (모바일 필수)
+        setStepStatus('1/4', '알림 권한 확인 중...');
         if (Notification.permission === 'denied') {
-          showToast('브라우저/OS 설정에서 이 사이트의 알림 권한을 허용으로 변경해 주세요.', 'warn');
+          failed = true;
+          const denyMsg = '브라우저/OS 설정에서 이 사이트의 알림 권한을 허용으로 변경해 주세요.';
+          if (statusEl) statusEl.textContent = denyMsg;
+          showToast(denyMsg, 'warn', 3500);
           return;
         }
         if (Notification.permission === 'default') {
-          const perm = await Notification.requestPermission();
+          const perm = await withTimeout(
+            Notification.requestPermission(),
+            15000,
+            '알림 권한 응답 시간이 초과되었습니다.'
+          );
           if (perm !== 'granted') {
-            showToast('브라우저 알림 권한이 허용되지 않았습니다.', 'warn');
+            failed = true;
+            const rejMsg = '브라우저 알림 권한이 허용되지 않았습니다.';
+            if (statusEl) statusEl.textContent = rejMsg;
+            showToast(rejMsg, 'warn', 3000);
             return;
           }
         }
 
-        const reg = await ensureSwRegistration();
+        // 2) 서비스 워커 활성화 확인
+        setStepStatus('2/4', '서비스 워커 준비 중...');
+        const reg = await withTimeout(
+          ensureSwRegistration(),
+          6000,
+          '서비스 워커(sw.js) 활성화 시간이 초과되었습니다.'
+        );
         if (!reg?.pushManager) {
           throw new Error('서비스 워커(sw.js)가 활성화되지 않았습니다. 앱을 완전히 닫고 다시 열어 주세요.');
         }
 
-        const existing = await reg.pushManager.getSubscription();
-        const docId = safeNotifDocId(real.email);
-        const subRef = doc(db, 'push_subscriptions', docId);
+        const existing = await withTimeout(
+          reg.pushManager.getSubscription(),
+          5000,
+          '기존 푸시 구독 조회 시간이 초과되었습니다.'
+        );
 
-        // 2) 이미 구독 중이면 해제(OFF)
+        // 이미 구독 중이면 해제(OFF)
         if (existing) {
+          setStepStatus('3/4', '기기 푸시 구독 해제 중...');
           const endpoint = existing.endpoint;
-          await existing.unsubscribe().catch(() => {});
-          const snap = await getDoc(subRef).catch(() => null);
-          const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
-          const next = list.filter((s) => s.endpoint !== endpoint);
-          await setDoc(subRef, { subscriptions: next, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+          await withTimeout(existing.unsubscribe(), 5000).catch(() => {});
+          setStepStatus('4/4', '서버 구독 해제 반영 중...');
+          await persistPushSubscriptionServer({
+            email: real.email,
+            action: 'unsubscribe',
+            endpoint,
+          }).catch(() => {});
           showToast('현재 기기 푸시 알림을 껐습니다.');
           return;
         }
 
-        // 3) 미구독 상태면 VAPID 공개키 확보 후 구독(ON)
-        const vapidKey = await resolveVapidPublicKey(false);
+        // 3) 미구독 상태면 VAPID 공개키 확보 후 기기 구독(ON)
+        setStepStatus('3/4', '기기 푸시 등록 중...');
+        const vapidKey = await withTimeout(
+          resolveVapidPublicKey(false),
+          6000,
+          'VAPID 공개키 조회 시간이 초과되었습니다.'
+        );
         if (!vapidKey) {
-          throw new Error('VAPID 공개키를 불러오지 못했습니다. Worker(v42) 또는 Firestore push_config 설정을 확인해 주세요.');
+          throw new Error('VAPID 공개키를 불러오지 못했습니다. Worker 설정을 확인해 주세요.');
         }
 
         let appServerKey;
@@ -18139,10 +18346,14 @@ function doGet(e) {
 
         let sub;
         try {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: appServerKey,
-          });
+          sub = await withTimeout(
+            reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: appServerKey,
+            }),
+            12000,
+            '브라우저 푸시 구독 응답 시간이 초과되었습니다.'
+          );
         } catch (subErr) {
           // 기존 다른 VAPID 키 구독과 충돌 시 자동 해제 후 최신 키로 재구독
           if (subErr?.name === 'InvalidStateError' || subErr?.name === 'AbortError') {
@@ -18150,10 +18361,14 @@ function doGet(e) {
             if (stale) await stale.unsubscribe().catch(() => {});
             const freshKey = await resolveVapidPublicKey(true);
             if (!freshKey) throw subErr;
-            sub = await reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(freshKey),
-            });
+            sub = await withTimeout(
+              reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(freshKey),
+              }),
+              12000,
+              '푸시 재구독 응답 시간이 초과되었습니다.'
+            );
           } else {
             throw subErr;
           }
@@ -18165,30 +18380,31 @@ function doGet(e) {
           throw new Error('브라우저가 유효한 푸시 구독 키를 반환하지 않았습니다.');
         }
 
-        // Firestore 저장 실패 시 브라우저 구독 롤백 (UI·브라우저 불일치 방지)
+        // 4) 서버 구독 저장 (Worker /push-subscribe 1순위 → Firestore 폴백, 실패 시 브라우저 구독 롤백)
+        setStepStatus('4/4', '서버에 구독 정보 저장 중...');
         try {
-          const snap = await getDoc(subRef).catch(() => null);
-          const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
-          const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
-          filtered.push({
-            endpoint: subJson.endpoint,
-            keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+          await persistPushSubscriptionServer({
+            email: real.email,
+            action: 'subscribe',
+            subscription: {
+              endpoint: subJson.endpoint,
+              keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+            },
           });
-          const trimmed = filtered.slice(-MAX_DEVICE_PUSH_SUBS);
-          await setDoc(subRef, { subscriptions: trimmed, updatedAtMs: Date.now() }, { merge: true });
-        } catch (fsErr) {
+        } catch (saveErr) {
           await sub.unsubscribe().catch(() => {});
-          throw new Error(`서버 구독 저장 실패 (${fsErr?.code || fsErr?.message || '권한 오류'})`);
+          throw saveErr;
         }
 
         showToast('현재 기기 푸시 알림이 켜졌습니다.');
       } catch (err) {
+        failed = true;
         const msg = err?.message || err?.name || '알 수 없는 오류';
-        if (statusEl) statusEl.textContent = `푸시 설정 실패: ${msg}`;
-        showToast(`푸시 설정 실패: ${msg}`, 'danger');
+        if (statusEl) statusEl.textContent = `푸시 설정 실패 [${stepLabel}]: ${msg}`;
+        showToast(`푸시 설정 실패 [${stepLabel}]: ${msg}`, 'danger', 4500);
       } finally {
         pushToggleBusy = false;
-        await refreshDevicePushUI();
+        await refreshDevicePushUI({ preserveStatus: failed });
       }
     }
 
@@ -18269,34 +18485,205 @@ function doGet(e) {
 
     function getLeaderEmails(teamKeys = null, excludeEmail = '') {
       const ex = String(excludeEmail || '').toLowerCase();
+      const normTeamSet = Array.isArray(teamKeys)
+        ? new Set(teamKeys.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean))
+        : null;
       return state.staffList
-        .filter((s) => (s.role === 'lead' || s.role === 'manager') && s.email && s.email.toLowerCase() !== ex && (!teamKeys || teamKeys.includes(s.team)))
+        .filter((s) => {
+          if (!(s.role === 'lead' || s.role === 'manager') || !s.email) return false;
+          if (s.email.toLowerCase() === ex) return false;
+          if (!normTeamSet) return true;
+          return normTeamSet.has(String(s.team || '').trim().toLowerCase());
+        })
         .map((s) => s.email.toLowerCase());
+    }
+
+    function getDeptMemberNames(item, deptKey) {
+      if (!item) return [];
+      const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+      if (!deptDef) return [];
+      const set = new Set();
+      const dData = item.assignments?.[deptKey];
+      if (dData && typeof dData === 'object') {
+        for (const t of deptDef.tasks) {
+          const td = dData[t.key];
+          if (td && !td.none && Array.isArray(td.members)) {
+            for (const m of td.members) {
+              const name = String(m || '').trim();
+              if (name && !EXTERNAL_LABELS.has(name)) set.add(name);
+            }
+          }
+        }
+      } else if (!item.assignments && deptKey === 'management' && Array.isArray(item.managers)) {
+        for (const m of item.managers) {
+          const name = String(m || '').trim();
+          if (name && !EXTERNAL_LABELS.has(name)) set.add(name);
+        }
+      }
+      return Array.from(set);
+    }
+
+    function getAllAssignedMemberNames(item) {
+      if (!item) return [];
+      const set = new Set();
+      if (item.assignments && typeof item.assignments === 'object') {
+        for (const dept of DEPT_TASKS) {
+          for (const m of getDeptMemberNames(item, dept.key)) set.add(m);
+        }
+      }
+      for (const m of (item.managers || [])) {
+        const name = String(m || '').trim();
+        if (name && !EXTERNAL_LABELS.has(name)) set.add(name);
+      }
+      return Array.from(set);
+    }
+
+    function formatAssigneeChangePhrase(prevNames, nextNames) {
+      const prevStr = prevNames.length > 0 ? prevNames.join(', ') : '미배정';
+      const nextStr = nextNames.length > 0 ? nextNames.join(', ') : '미배정';
+      return `${prevStr}에서 ${nextStr}${josaEuro(nextStr)} 변경되었습니다.`;
+    }
+
+    function canonicalizeAssignmentsForDiff(item) {
+      if (!item?.assignments) return '';
+      const out = {};
+      for (const dept of DEPT_TASKS) {
+        const dData = item.assignments[dept.key];
+        if (!dData) continue;
+        const tOut = {};
+        for (const t of dept.tasks) {
+          const td = dData[t.key];
+          if (!td) continue;
+          const members = Array.isArray(td.members) ? td.members.slice().sort() : [];
+          tOut[t.key] = {
+            none: Boolean(td.none),
+            members,
+            vehicle: String(td.vehicle || ''),
+          };
+        }
+        out[dept.key] = tOut;
+      }
+      return JSON.stringify(out);
+    }
+
+    function hasCoreScheduleFieldChange(prev, next) {
+      if (!prev || !next) return true;
+      return (
+        String(prev.artist || '') !== String(next.artist || '') ||
+        String(prev.title || '').trim() !== String(next.title || '').trim() ||
+        String(prev.date || '') !== String(next.date || '') ||
+        String(prev.startTime || '00:00') !== String(next.startTime || '00:00') ||
+        String(prev.endTime || '00:00') !== String(next.endTime || '00:00') ||
+        String(prev.location || '').trim() !== String(next.location || '').trim() ||
+        String(prev.status || 'confirmed') !== String(next.status || 'confirmed') ||
+        Boolean(prev.daouDeleted) !== Boolean(next.daouDeleted) ||
+        String(prev.visibility || 'public') !== String(next.visibility || 'public')
+      );
+    }
+
+    function hasAssignmentStructChange(prev, next) {
+      if (!prev || !next) return true;
+      if (!sameStringSet(prev.managers || [], next.managers || [])) return true;
+      return canonicalizeAssignmentsForDiff(prev) !== canonicalizeAssignmentsForDiff(next);
+    }
+
+    function findConflictTeamsForSchedule(nextItem, dayList) {
+      const targetMgrs = getConflictManagers(nextItem);
+      const targetVehs = getAssignedVehicles(nextItem);
+      const aAllDay = isAllDaySchedule(nextItem);
+      const aStart = timeToMin(nextItem.startTime);
+      const aEnd = timeToMin(nextItem.endTime);
+
+      const collidedMgrs = new Set();
+      const collidedVehs = new Set();
+      for (const other of dayList || []) {
+        if (!other || other.id === nextItem.id || isCancelledSchedule(other)) continue;
+        if (nextItem.artist && other.artist && nextItem.artist === other.artist) continue;
+        const bMgrs = getConflictManagers(other);
+        const bVehs = getAssignedVehicles(other);
+        const cMgrs = targetMgrs.filter((m) => bMgrs.includes(m));
+        const cVehs = targetVehs.filter((v) => bVehs.includes(v));
+        if (cMgrs.length === 0 && cVehs.length === 0) continue;
+
+        const bAllDay = isAllDaySchedule(other);
+        const bStart = timeToMin(other.startTime);
+        const bEnd = timeToMin(other.endTime);
+        const overlap =
+          aAllDay ||
+          bAllDay ||
+          aStart === null ||
+          bStart === null ||
+          (aStart < (bEnd ?? bStart + 60) && bStart < (aEnd ?? aStart + 60));
+        if (overlap) {
+          cMgrs.forEach((m) => collidedMgrs.add(m));
+          cVehs.forEach((v) => collidedVehs.add(v));
+        }
+      }
+
+      const teams = new Set();
+      if (nextItem.assignments) {
+        for (const dept of DEPT_TASKS) {
+          const dData = nextItem.assignments[dept.key];
+          if (!dData) continue;
+          for (const t of dept.tasks) {
+            const td = dData[t.key];
+            if (!td || td.none) continue;
+            const hitMgr = t.key !== 'comm' && Array.isArray(td.members) && td.members.some((m) => collidedMgrs.has(m));
+            const hitVeh = Boolean(td.vehicle && collidedVehs.has(td.vehicle));
+            if (hitMgr || hitVeh) teams.add(dept.key);
+          }
+        }
+      }
+      if (teams.size === 0 && collidedMgrs.size > 0) {
+        for (const s of state.staffList) {
+          if (collidedMgrs.has(s.name) && s.team && s.team !== 'none') {
+            teams.add(String(s.team).toLowerCase());
+          }
+        }
+      }
+      if (teams.size === 0 && collidedVehs.size > 0) {
+        for (const v of collidedVehs) {
+          const owner = getVehicleOwner(v);
+          if (owner && owner !== 'mintpaper') teams.add(owner);
+        }
+      }
+      return Array.from(teams);
     }
 
     function notifyScheduleChange({ mode, prev, next, actor }) {
       const actorEmail = String(actor?.email || '').toLowerCase();
       const targetItem = next || prev;
       if (!targetItem || targetItem.visibility === 'private') return;
+
+      // 공통 규칙: 메모만 수정된 경우에는 어떠한 알림도 발송하지 않음
+      if (mode === 'update' && prev && next) {
+        const coreChanged = hasCoreScheduleFieldChange(prev, next);
+        const assignChanged = hasAssignmentStructChange(prev, next);
+        if (!coreChanged && !assignChanged) return;
+      }
+
       const titleText = getDisplayTitle(targetItem);
       const dateShort = formatShortDateLabel(targetItem.date);
       const schUrl = `./?openSchedule=${encodeURIComponent(targetItem.id)}`;
       const diffDays = getDdayDiff(targetItem.date);
-      const isUrgent = diffDays !== null && diffDays >= 0 && diffDays <= 3;
+      const isUrgentD2 = diffDays !== null && diffDays >= 0 && diffDays <= 2;
 
-      const prevMgrs = new Set(prev?.managers || []);
-      const nextMgrs = new Set(next?.managers || []);
+      const prevAllMgrs = getAllAssignedMemberNames(prev);
+      const nextAllMgrs = getAllAssignedMemberNames(next);
+      const prevMgrs = new Set(prevAllMgrs);
+      const nextMgrs = new Set(nextAllMgrs);
       const addedMgrs = Array.from(nextMgrs).filter((m) => !prevMgrs.has(m));
       const removedMgrs = Array.from(prevMgrs).filter((m) => !nextMgrs.has(m));
       const keptMgrs = Array.from(nextMgrs).filter((m) => prevMgrs.has(m));
 
-      // 1) 팀원·열람자 알림 (본인 수정 제외)
       const filterMemberViewer = (names) =>
         state.staffList
           .filter((s) => names.includes(s.name) && (s.role === 'member' || s.role === 'viewer') && s.email && s.email.toLowerCase() !== actorEmail)
           .map((s) => s.email.toLowerCase());
 
+      // [A] 일정 취소 / 삭제 알림
       if (mode === 'delete' || (next && isCancelledSchedule(next) && !isCancelledSchedule(prev))) {
+        // 1) 팀원·열람자 (본인 배정 일정 취소 안내)
         const affected = filterMemberViewer(Array.from(prevMgrs));
         if (affected.length > 0) {
           sendWorkerPush({
@@ -18304,9 +18691,11 @@ function doGet(e) {
             title: '일정 취소 안내',
             body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
             url: './',
+            tag: `cancel-mv-${targetItem.id}`,
             scheduleId: targetItem.id,
           });
         }
+        // 2) 부관리자 (일정 취소 알림 유지)
         const subEmails = getSubadminEmails(actorEmail);
         if (subEmails.length > 0) {
           sendWorkerPush({
@@ -18314,12 +18703,29 @@ function doGet(e) {
             title: '일정 취소 알림',
             body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
             url: './',
+            tag: `cancel-sub-${targetItem.id}`,
             scheduleId: targetItem.id,
           });
+        }
+        // 3) 팀장 (일정 취소 알림 추가 — 참고일정 제외, 배정된 팀이 있으면 해당 팀장, 미배정이면 전체 팀장)
+        if (!isInfoOnly(prev || targetItem)) {
+          const prevAssignedTeams = DEPT_TASKS.filter((d) => getDeptMemberNames(prev || targetItem, d.key).length > 0).map((d) => d.key);
+          const leaderCancelEmails = getLeaderEmails(prevAssignedTeams.length > 0 ? prevAssignedTeams : null, actorEmail);
+          if (leaderCancelEmails.length > 0) {
+            sendWorkerPush({
+              emails: leaderCancelEmails,
+              title: '일정 취소 알림',
+              body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+              url: './',
+              tag: `cancel-lead-${targetItem.id}`,
+              scheduleId: targetItem.id,
+            });
+          }
         }
         return;
       }
 
+      // [B] 팀원·열람자 즉시 알림 (기존 유지, 메모만 수정 시 이미 상단 차단)
       const addedEmails = filterMemberViewer(addedMgrs);
       if (addedEmails.length > 0) {
         sendWorkerPush({
@@ -18327,6 +18733,7 @@ function doGet(e) {
           title: '새 일정 배정',
           body: `${dateShort} ${titleText} 일정에 배정되었습니다.`,
           url: schUrl,
+          tag: `assign-add-${targetItem.id}`,
           scheduleId: targetItem.id,
         });
       }
@@ -18338,6 +18745,7 @@ function doGet(e) {
           title: '일정 배정 해제',
           body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.`,
           url: './',
+          tag: `assign-rem-${targetItem.id}`,
           scheduleId: targetItem.id,
         });
       }
@@ -18350,26 +18758,33 @@ function doGet(e) {
             title: '배정 일정 변경',
             body: `${dateShort} ${titleText} 일정이 수정되었습니다.`,
             url: schUrl,
+            tag: `assign-upd-${targetItem.id}`,
             scheduleId: targetItem.id,
           });
         }
       }
 
-      // 2) 팀장: 오늘~D-3 급박한 신규/변경 일정
-      if (isUrgent && !isInfoOnly(targetItem)) {
-        const leaderEmails = getLeaderEmails(null, actorEmail);
-        if (leaderEmails.length > 0) {
+      // [C] 팀장 즉시 알림 — 오늘~D-2 이내, 참고일정 제외, 본인 팀 대상자가 신규 배정되거나 변경된 경우 해당 팀 팀장에게만 발송
+      if (isUrgentD2 && next && !isInfoOnly(next)) {
+        for (const dept of DEPT_TASKS) {
+          const prevTeamMgrs = getDeptMemberNames(prev, dept.key);
+          const nextTeamMgrs = getDeptMemberNames(next, dept.key);
+          if (sameStringSet(prevTeamMgrs, nextTeamMgrs)) continue;
+          const teamLeaders = getLeaderEmails([dept.key], actorEmail);
+          if (teamLeaders.length === 0) continue;
+          const changeText = formatAssigneeChangePhrase(prevTeamMgrs, nextTeamMgrs);
           sendWorkerPush({
-            emails: leaderEmails,
-            title: mode === 'create' ? '긴급 신규 일정 (D-3 이내)' : '긴급 일정 변경 (D-3 이내)',
-            body: `${dateShort} ${titleText}`,
+            emails: teamLeaders,
+            title: prevTeamMgrs.length === 0 ? '긴급 신규 배정 (D-2 이내)' : '긴급 배정 변경 (D-2 이내)',
+            body: `${dateShort} ${titleText} 담당자가 ${changeText}`,
             url: schUrl,
+            tag: `lead-d2-${targetItem.id}-${dept.key}`,
             scheduleId: targetItem.id,
           });
         }
       }
 
-      // 3) 부관리자: 저장 기준 배정 수정 / 팀별 전체 배정 완료 / 충돌
+      // [D] 부관리자 즉시 알림 — 팀 배정 완료 유지 + 담당자 변경 시 "누구에서 누구로 변경" 문구 (충돌 알림 제외)
       const subEmails = getSubadminEmails(actorEmail);
       if (subEmails.length > 0 && next && !isInfoOnly(next)) {
         const newlyCompletedDepts = DEPT_TASKS.filter((d) => {
@@ -18378,46 +18793,47 @@ function doGet(e) {
           return !wasDone && nowDone;
         }).map((d) => d.label);
 
+        const overallChanged = !sameStringSet(prevAllMgrs, nextAllMgrs);
+
         if (newlyCompletedDepts.length > 0) {
+          const changeSuffix = overallChanged ? ` · 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}` : '';
           sendWorkerPush({
             emails: subEmails,
             title: '팀 배정 완료',
-            body: `${dateShort} ${titleText} (${newlyCompletedDepts.join(', ')} 배정 완료)`,
+            body: `${dateShort} ${titleText} (${newlyCompletedDepts.join(', ')} 배정 완료)${changeSuffix}`,
             url: schUrl,
+            tag: `sub-done-${targetItem.id}`,
             scheduleId: targetItem.id,
           });
-        } else if (addedMgrs.length > 0 || removedMgrs.length > 0) {
+        } else if (overallChanged) {
+          const changeText = formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs);
           sendWorkerPush({
             emails: subEmails,
             title: removedMgrs.length > 0 && addedMgrs.length === 0 ? '배정 해제 알림' : '배정 수정 알림',
-            body: `${dateShort} ${titleText} 담당자 배정이 변경되었습니다.`,
+            body: `${dateShort} ${titleText} 일정의 담당자가 ${changeText}`,
             url: schUrl,
+            tag: `sub-chg-${targetItem.id}`,
             scheduleId: targetItem.id,
           });
         }
       }
 
-      // 4) 충돌 즉시 알림 (부관리자 + 해당 팀장)
+      // [E] 인원·차량 충돌 즉시 알림 — 본인 팀 관련 충돌 팀장에게만 발송 (부관리자 제외)
       if (next && !isCancelledSchedule(next)) {
         const dayList = (state.schedulesByDate.get(next.date) || []).filter((s) => s.id !== next.id);
         dayList.push(next);
         const confMap = computeConflicts(dayList);
         const confReasons = confMap.get(next.id);
         if (confReasons && confReasons.length > 0) {
-          const affectedTeams = DEPT_TASKS.filter((d) => {
-            const dData = next.assignments?.[d.key];
-            return dData && Object.values(dData).some((td) => td && !td.none && ((td.members || []).length > 0 || td.vehicle));
-          }).map((d) => d.key);
-          const conflictTargets = Array.from(new Set([
-            ...getSubadminEmails(actorEmail),
-            ...getLeaderEmails(affectedTeams.length > 0 ? affectedTeams : null, actorEmail),
-          ]));
-          if (conflictTargets.length > 0) {
+          const conflictTeams = findConflictTeamsForSchedule(next, dayList);
+          const leaderConflictTargets = getLeaderEmails(conflictTeams.length > 0 ? conflictTeams : null, actorEmail);
+          if (leaderConflictTargets.length > 0) {
             sendWorkerPush({
-              emails: conflictTargets,
+              emails: leaderConflictTargets,
               title: '인원·차량 충돌 발생',
               body: `${dateShort} ${titleText} — ${confReasons[0]}`,
               url: schUrl,
+              tag: `conflict-${next.id}`,
               scheduleId: next.id,
             });
           }
@@ -18496,15 +18912,14 @@ function doGet(e) {
       }
       const user = state.authUser;
       if (!user?.email) return;
-      const docId = safeNotifDocId(user.email);
-      const unread = (state.notifications || []).filter((n) => !n.read);
-      if (unread.length === 0) return;
-      const batch = writeBatch(db);
-      for (const n of unread) {
-        batch.update(doc(db, 'user_notifications', docId, 'items', n.id), { read: true });
+      const unreadIds = (state.notifications || []).filter((n) => !n.read).map((n) => n.id);
+      if (unreadIds.length === 0) return;
+      const ok = await markNotificationsReadServer(user.email, unreadIds);
+      if (ok) {
+        showToast('모든 알림을 읽음 처리했습니다.');
+      } else {
+        showToast('알림 읽음 저장에 실패했습니다. 네트워크 상태를 확인해 주세요.', 'warn');
       }
-      await batch.commit().catch(() => {});
-      showToast('모든 알림을 읽음 처리했습니다.');
     });
 
     $('notifList')?.addEventListener('click', async (e) => {
@@ -18514,7 +18929,7 @@ function doGet(e) {
       const schId = btn.dataset.notifSch;
       const urlStr = btn.dataset.notifUrl;
       if (!state.impersonateEmail && state.authUser?.email && notifId) {
-        updateDoc(doc(db, 'user_notifications', safeNotifDocId(state.authUser.email), 'items', notifId), { read: true }).catch(() => {});
+        markNotificationsReadServer(state.authUser.email, [notifId]);
       }
       closeModal('notifModal');
       if (schId) {
