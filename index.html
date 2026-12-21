@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="44">
+<html lang="ko" data-app-version="45">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6207,6 +6207,27 @@
       display: inline-flex;
       align-items: center;
     }
+
+    /* [v45] 모바일 스와이프 시 하단 메뉴 흔들림 완전 차단 */
+    @media (max-width: 960px) {
+      html, body {
+        max-width: 100%;
+        overflow-x: clip;
+        overscroll-behavior-x: none;
+      }
+      .mobile-nav {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        transform: none !important;
+        will-change: auto !important;
+        backface-visibility: visible !important;
+        -webkit-backface-visibility: visible !important;
+        touch-action: manipulation;
+      }
+    }
   </style>
 </head>
 <body>
@@ -7389,7 +7410,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '44';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '45';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -9405,7 +9426,7 @@
       const isRealAdmin = real.role === 'admin' && !state.impersonateEmail;
       const isEffectiveAdmin = user.role === 'admin';
       $('btnNotifications')?.classList.toggle('hidden', isEffectiveAdmin);
-      $('btnReleaseNotes')?.classList.toggle('hidden', !isRealAdmin);
+      $('btnReleaseNotes')?.classList.toggle('hidden', false);
       $('btnNewReleaseNote')?.classList.toggle('hidden', !isRealAdmin);
       if (!isRealAdmin) $('releaseNoteForm')?.classList.add('hidden');
       if (typeof updateNotifBadgeUI === 'function') updateNotifBadgeUI();
@@ -17894,8 +17915,6 @@ function doGet(e) {
     });
 
     $('btnReleaseNotes')?.addEventListener('click', () => {
-      const real = getRealStaffProfile();
-      if (real?.role !== 'admin' || state.impersonateEmail) return;
       const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
       if (latestId) {
         localStorage.setItem(RELEASE_SEEN_KEY, latestId);
@@ -17922,7 +17941,7 @@ function doGet(e) {
     $('releaseNoteForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const real = getRealStaffProfile();
-      if (real?.role !== 'admin') return;
+      if (real?.role !== 'admin' || state.impersonateEmail) return;
       const editId = $('rnEditId').value.trim();
       const version = $('rnVersion').value.trim();
       const title = $('rnTitle').value.trim();
@@ -17968,7 +17987,7 @@ function doGet(e) {
       const delBtn = e.target.closest('[data-rn-del]');
       if (delBtn) {
         const real = getRealStaffProfile();
-        if (real?.role !== 'admin') return;
+        if (real?.role !== 'admin' || state.impersonateEmail) return;
         const ok = await showAppConfirm('이 업데이트 소식을 삭제할까요?', { okText: '삭제', cancelText: '취소', danger: true });
         if (!ok) return;
         const nextItems = (state.releaseNotes || []).filter((x) => x.id !== delBtn.dataset.rnDel);
