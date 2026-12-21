@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="40">
+<html lang="ko" data-app-version="41">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -5323,6 +5323,41 @@
     .annual-matrix-table tbody tr:last-child td {
       border-bottom: none;
     }
+    .annual-matrix-table th.am-cost-col,
+    .annual-matrix-table td.am-cost-col {
+      width: 82px;
+      text-align: right;
+      padding: 8px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      background: #f8fafc;
+      border-left: 1px solid #e2e8f0;
+      border-right: none;
+    }
+    .annual-matrix-table tfoot td {
+      background: #f1f5f9;
+      border-top: 1.5px solid var(--border);
+      border-bottom: none;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .annual-matrix-table tfoot td:first-child {
+      background: #f1f5f9;
+      color: var(--brand-mpmg);
+    }
+    .annual-matrix-table tfoot td:last-child,
+    .annual-matrix-table tfoot td.am-cost-col {
+      background: #eef2ff;
+      color: var(--brand-mpmg);
+    }
+    .annual-cat-table tfoot td {
+      background: #f1f5f9;
+      border-top: 1.5px solid var(--border);
+      border-bottom: none;
+      font-weight: 800;
+      color: var(--text);
+    }
     .annual-matrix-table tr.is-selected td:first-child {
       background: #eff6ff;
       color: var(--primary);
@@ -7082,7 +7117,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '40';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '41';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7401,6 +7436,7 @@
       vbDate: new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
       vehicleLoans: [],
       vbExtraSchedulesByYear: {},
+      vbLoadingYears: new Set(),
       myChangesMap: new Map(),
       managerTeamFilter: 'all',
       staffTeamFilter: 'all',
@@ -7522,8 +7558,10 @@
     }
 
     async function ensureVbYearLoaded(year) {
-      if (!year || state.subscribedYear === year) return;
-      if (state.vbExtraSchedulesByYear[year]) return;
+      if (!year) return;
+      if (isRangeCoveredBySubscribedRange(`${year}-01-01`, `${year}-12-31`)) return;
+      if (state.vbExtraSchedulesByYear[year] || state.vbLoadingYears.has(year)) return;
+      state.vbLoadingYears.add(year);
       try {
         const startStr = `${year - 1}-12-25`;
         const endStr = `${year + 1}-01-07`;
@@ -7554,6 +7592,10 @@
             status: data.status || 'confirmed',
             daouDeleted: Boolean(data.daouDeleted),
             visibility: data.visibility || 'public',
+            createdByEmail: data.createdByEmail || '',
+            createdByName: data.createdByName || '',
+            createdByTeam: data.createdByTeam || 'none',
+            createdByRole: data.createdByRole || '',
           };
           if (!item.date) continue;
           let arr = byDate.get(item.date);
@@ -7563,9 +7605,40 @@
         state.vbExtraSchedulesByYear[year] = byDate;
         if (!$('vehicleBoardModal').classList.contains('hidden')) renderVehicleBoardModal();
         if (!$('vehicleLoanModal').classList.contains('hidden')) refreshVehicleLoanOptions();
+        if (state.activeTab === 'annual' && state.annualSource === 'schedule' && state.annualYear === year) {
+          renderAnnualTab();
+        }
       } catch (e) {
-        console.warn('배차표 연도 조회 실패:', e?.message);
+        console.warn('연도 일정 조회 실패:', e?.message);
+      } finally {
+        state.vbLoadingYears.delete(year);
       }
+    }
+
+    function getVisibleSchedulesForYear(year) {
+      const user = getEffectiveUser();
+      if (!user) return [];
+      const yPrefix = `${year}-`;
+      const isCovered = isRangeCoveredBySubscribedRange(`${year}-01-01`, `${year}-12-31`);
+      let rawList = [];
+      if (isCovered) {
+        rawList = state.schedules.filter((s) => (s.date || '').startsWith(yPrefix));
+      } else if (state.vbExtraSchedulesByYear[year] instanceof Map) {
+        const merged = new Map();
+        for (const [ds, arr] of state.vbExtraSchedulesByYear[year].entries()) {
+          if (!ds.startsWith(yPrefix)) continue;
+          for (const item of arr) merged.set(item.id, item);
+        }
+        for (const item of state.schedules) {
+          if ((item.date || '').startsWith(yPrefix)) merged.set(item.id, item);
+        }
+        rawList = Array.from(merged.values());
+      } else {
+        rawList = state.schedules.filter((s) => (s.date || '').startsWith(yPrefix));
+      }
+      const base = rawList.filter((s) => canUserSeeSchedule(s, user));
+      const scope = user.viewScope || (user.role === 'viewer' ? 'own' : 'all');
+      return scope === 'own' ? base.filter((s) => isMySchedule(s, user)) : base;
     }
 
     function isUsageAllDay(u) {
@@ -7583,22 +7656,34 @@
       return doc(db, 'user_prefs', safeEmail);
     }
 
-    async function saveUserChipFilters() {
-      try {
-        const email = state.authUser?.email;
-        if (!email) return;
-        const payload = {};
-        for (const key of CHIP_FILTER_KEYS) {
-          payload[key] = Boolean(state.filters[key]);
-        }
-        await setDoc(
-          getUserPrefDocRef(email),
-          { chipFilters: payload, updatedAt: serverTimestamp() },
-          { merge: true }
-        );
-      } catch (e) {
-        console.warn('개인 필터 저장 실패:', e.message);
+    let saveChipFiltersTimer = null;
+    let lastSavedChipFiltersSig = '';
+    function saveUserChipFilters() {
+      const email = state.authUser?.email;
+      if (!email) return;
+      const payload = {};
+      for (const key of CHIP_FILTER_KEYS) {
+        payload[key] = Boolean(state.filters[key]);
       }
+      const sig = JSON.stringify(payload);
+      try {
+        localStorage.setItem(`mpmg_chip_filters_${email.toLowerCase()}`, sig);
+      } catch (_) {}
+      if (sig === lastSavedChipFiltersSig) return;
+      clearTimeout(saveChipFiltersTimer);
+      saveChipFiltersTimer = setTimeout(async () => {
+        if (sig === lastSavedChipFiltersSig) return;
+        try {
+          await setDoc(
+            getUserPrefDocRef(email),
+            { chipFilters: payload, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          lastSavedChipFiltersSig = sig;
+        } catch (e) {
+          console.warn('개인 필터 저장 실패:', e.message);
+        }
+      }, 1500);
     }
 
     const $ = (id) => document.getElementById(id);
@@ -8622,9 +8707,13 @@
 
     function getDefaultScheduleWindow() {
       const today = getTodayKstStr();
+      const [y, m] = today.split('-').map(Number);
+      // 월 경계 고정(전월 1일 ~ 12개월 뒤 말일): 같은 달 동안 쿼리 키가 불변이라 IndexedDB 캐시 적중률 극대화
+      const startObj = new Date(y, m - 2, 1);
+      const endObj = new Date(y, m + 12, 0);
       return {
-        start: shiftMonthsKst(today, -1),
-        end: shiftMonthsKst(today, 12),
+        start: `${startObj.getFullYear()}-${pad2(startObj.getMonth() + 1)}-01`,
+        end: `${endObj.getFullYear()}-${pad2(endObj.getMonth() + 1)}-${pad2(endObj.getDate())}`,
       };
     }
 
@@ -8755,6 +8844,30 @@
       return ensureSchedulesCoverMonth(y, m);
     }
 
+    function ensureSchedulesCoverRange(startStr, endStr) {
+      if (!startStr || !endStr || isRangeCoveredBySubscribedRange(startStr, endStr)) return false;
+      const curStart = state.subscribedRange.start;
+      const curEnd = state.subscribedRange.end;
+      if (curStart && curEnd) {
+        const nextStart = startStr < curStart ? startStr : curStart;
+        const nextEnd = endStr > curEnd ? endStr : curEnd;
+        const spanDays = Math.round(
+          (new Date(`${nextEnd}T00:00:00+09:00`) - new Date(`${nextStart}T00:00:00+09:00`)) / 86400000
+        );
+        if (spanDays <= 480) {
+          subscribeSchedulesRange(nextStart, nextEnd, null);
+          return true;
+        }
+      }
+      const [sy, sm] = startStr.split('-').map(Number);
+      const [ey, em] = endStr.split('-').map(Number);
+      const sBound = `${sy}-${pad2(sm)}-01`;
+      const eLast = new Date(ey, em, 0).getDate();
+      const eBound = `${ey}-${pad2(em)}-${pad2(eLast)}`;
+      subscribeSchedulesRange(sBound, eBound, null);
+      return true;
+    }
+
     async function loadActivityLogs() {
       const listEl = $('logList');
       if (listEl) listEl.innerHTML = '<div class="grouped-empty-state">활동 로그를 불러오는 중...</div>';
@@ -8811,20 +8924,36 @@
         })
       );
 
-      // [v40] 개인 필터 설정은 로그인 시 1회 조회(getDoc)로 리스너 절감
+      // [v41] 개인 필터 설정은 로컬 캐시 즉시 반영 + 로그인 시 1회 조회(getDoc)로 리스너/쓰기 절감
       if (user?.email) {
+        try {
+          const localRaw = localStorage.getItem(`mpmg_chip_filters_${user.email.toLowerCase()}`);
+          if (localRaw) {
+            const localSaved = JSON.parse(localRaw);
+            for (const key of CHIP_FILTER_KEYS) {
+              state.filters[key] = Boolean(localSaved[key]);
+            }
+            lastSavedChipFiltersSig = localRaw;
+          }
+        } catch (_) {}
         getDoc(getUserPrefDocRef(user.email))
           .then((snap) => {
             if (!snap.exists()) return;
             const saved = snap.data()?.chipFilters || {};
+            const norm = {};
             let changed = false;
             for (const key of CHIP_FILTER_KEYS) {
               const nextVal = Boolean(saved[key]);
+              norm[key] = nextVal;
               if (state.filters[key] !== nextVal) {
                 state.filters[key] = nextVal;
                 changed = true;
               }
             }
+            lastSavedChipFiltersSig = JSON.stringify(norm);
+            try {
+              localStorage.setItem(`mpmg_chip_filters_${user.email.toLowerCase()}`, lastSavedChipFiltersSig);
+            } catch (_) {}
             if (changed && state.activeTab === 'schedules') {
               renderSchedulesTab();
             }
@@ -8875,9 +9004,19 @@
         state.annualRecordsUnsub = null;
       }
       state.annualSubscribedYear = year;
+      if (!state.annualRecordsByYear[year]) {
+        state.annualRecordsByYear[year] = {
+          loaded: false,
+          records: [],
+          updatedAtMs: 0,
+          updatedBy: '',
+          importedMonths: [],
+        };
+      }
       state.annualRecordsUnsub = onSnapshot(doc(db, 'app_settings', `annual_records_${year}`), (snap) => {
         const d = snap.exists() ? snap.data() : {};
         state.annualRecordsByYear[year] = {
+          loaded: true,
           records: Array.isArray(d.records) ? d.records : [],
           updatedAtMs: d.updatedAtMs || 0,
           updatedBy: d.updatedBy || '',
@@ -10575,7 +10714,7 @@ function doGet(e) {
         if (!Array.isArray(r) || r.length < 5) continue;
         const c0 = String(r[0] || '').trim();
         const c1 = String(r[1] || '').trim();
-        if (c0 === '구분' || c0.includes('월 합계') || c0.includes('26년') || c1 === '팀명') continue;
+        if (c0 === '구분' || c0.includes('월 합계') || /^\d{2,4}\s*년/.test(c0) || c1 === '팀명') continue;
 
         let rawTeam = '';
         let numStart = 2;
@@ -10738,8 +10877,7 @@ function doGet(e) {
         return lines.join('\n');
       }
 
-      const yPrefix = `${y}-`;
-      const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && !INFO_ONLY_CATEGORIES.has(s.artist) && s.date.startsWith(yPrefix));
+      const visible = getVisibleSchedulesForYear(y).filter((s) => !isCancelledSchedule(s) && !INFO_ONLY_CATEGORIES.has(s.artist));
       const map = new Map();
       for (const s of visible) {
         const rep = getArtistDisplayName(s.artist);
@@ -10798,8 +10936,7 @@ function doGet(e) {
         );
         filename = `mpmg_3year_compare_${y0}_${y2}.csv`;
       } else {
-        const yPrefix = `${y}-`;
-        const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && !INFO_ONLY_CATEGORIES.has(s.artist) && s.date.startsWith(yPrefix));
+        const visible = getVisibleSchedulesForYear(y).filter((s) => !isCancelledSchedule(s) && !INFO_ONLY_CATEGORIES.has(s.artist));
         const map = new Map();
         for (const s of visible) {
           const rep = getArtistDisplayName(s.artist);
@@ -10834,8 +10971,8 @@ function doGet(e) {
       const y = state.annualYear;
       ensureAnnualConfigSubscribed();
       subscribeAnnualRecordsForYear(y);
-      if (state.annualSource === 'schedule' && state.subscribedYear !== y) {
-        subscribeSchedulesForYear(y);
+      if (state.annualSource === 'schedule') {
+        ensureVbYearLoaded(y);
       }
 
       document.querySelectorAll('[data-annual-source]').forEach((btn) => {
@@ -10879,6 +11016,14 @@ function doGet(e) {
             <button type="button" class="annual-subtab-btn ${state.annualSubView === 'cost' ? 'active' : ''}" data-annual-subview="cost">지출·효율</button>
           </div>
         `;
+
+        const yearBox = state.annualRecordsByYear[y];
+        if (yearBox && yearBox.loaded === false && allYearRecs.length === 0) {
+          detailEl.classList.add('hidden');
+          detailEl.innerHTML = '';
+          bodyEl.innerHTML = '<div class="grouped-empty-state">연간 실적 데이터를 불러오는 중...</div>';
+          return;
+        }
 
         if (allYearRecs.length === 0) {
           detailEl.classList.add('hidden');
@@ -11084,14 +11229,20 @@ function doGet(e) {
                 </td>
                 ${cells}
                 <td>${a.records.length}</td>
+                <td class="am-cost-col">${formatKrwCompact(a.totalCost)}</td>
               </tr>
             `;
           }).join('');
+          const monthTotalCells = byMonthTotals.map((cnt) => `<td>${cnt > 0 ? cnt : '·'}</td>`).join('');
+          const footHtml = filteredRecs.length > 0
+            ? `<tfoot><tr><td>월별 합계</td>${monthTotalCells}<td>${filteredRecs.length}</td><td class="am-cost-col">${formatKrwCompact(totalCost)}</td></tr></tfoot>`
+            : '';
           subViewHtml = `
             <div class="annual-matrix-wrap">
               <table class="annual-matrix-table">
-                <thead><tr><th>아티스트</th>${monthHeaders}<th>합계</th></tr></thead>
-                <tbody>${rowsHtml || '<tr><td colspan="14" style="padding:24px;color:var(--muted);">해당 조건의 데이터가 없습니다.</td></tr>'}</tbody>
+                <thead><tr><th>아티스트</th>${monthHeaders}<th>합계</th><th class="am-cost-col">지출</th></tr></thead>
+                <tbody>${rowsHtml || '<tr><td colspan="15" style="padding:24px;color:var(--muted);">해당 조건의 데이터가 없습니다.</td></tr>'}</tbody>
+                ${footHtml}
               </table>
             </div>
           `;
@@ -11133,6 +11284,16 @@ function doGet(e) {
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
+                <tfoot>
+                  <tr>
+                    <td>전체 합계</td>
+                    <td class="num">${filteredRecs.length}건</td>
+                    <td>100%</td>
+                    <td class="num">${filteredRecs.filter((r) => r.guarantee === '유').length}건 (${filteredRecs.length > 0 ? Math.round((filteredRecs.filter((r) => r.guarantee === '유').length / filteredRecs.length) * 100) : 0}%)</td>
+                    <td class="num">${formatKrwExact(totalCost)}</td>
+                    <td class="num">${filteredRecs.length > 0 ? formatKrwCompact(avgCost) : '-'}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           `;
@@ -11195,6 +11356,30 @@ function doGet(e) {
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
+                ${(() => {
+                  if (costSorted.length === 0) return '';
+                  const sumPaidCost = filteredRecs.reduce((s, r) => s + (r.guarantee === '유' ? (r.totalCost || 0) : 0), 0);
+                  const sumFreeCost = filteredRecs.reduce((s, r) => s + (r.guarantee !== '유' ? (r.totalCost || 0) : 0), 0);
+                  const cSum = { hairMakeup: 0, session: 0, sound: 0, styling: 0, other: 0 };
+                  for (const r of filteredRecs) {
+                    for (const k of ['hairMakeup', 'session', 'sound', 'styling', 'other']) cSum[k] += r.costs?.[k] || 0;
+                  }
+                  const gTot = Math.max(1, totalCost);
+                  const pHm = Math.round((cSum.hairMakeup / gTot) * 100);
+                  const pSe = Math.round((cSum.session / gTot) * 100);
+                  const pSn = Math.round((cSum.sound / gTot) * 100);
+                  const pSt = Math.round((cSum.styling / gTot) * 100);
+                  const pOt = Math.max(0, 100 - pHm - pSe - pSn - pSt);
+                  return `<tfoot><tr>
+                    <td>전체 합계</td>
+                    <td class="num">${filteredRecs.length}건</td>
+                    <td class="num">${formatKrwExact(totalCost)}</td>
+                    <td class="num">${formatKrwCompact(avgCost)}</td>
+                    <td class="num">${formatKrwCompact(sumPaidCost)}</td>
+                    <td class="num">${formatKrwCompact(sumFreeCost)}</td>
+                    <td><div class="cost-stack-bar">${pHm > 0 ? `<div class="cost-seg-hm" style="width:${pHm}%;"></div>` : ''}${pSe > 0 ? `<div class="cost-seg-sess" style="width:${pSe}%;"></div>` : ''}${pSn > 0 ? `<div class="cost-seg-snd" style="width:${pSn}%;"></div>` : ''}${pSt > 0 ? `<div class="cost-seg-sty" style="width:${pSt}%;"></div>` : ''}${pOt > 0 ? `<div class="cost-seg-oth" style="width:${pOt}%;"></div>` : ''}</div></td>
+                  </tr></tfoot>`;
+                })()}
               </table>
             </div>
           `;
@@ -11225,7 +11410,7 @@ function doGet(e) {
             <div class="annual-empty-card">
               <h4>3개년 전체 통계 시트가 아직 연동되지 않았습니다</h4>
               <p>${isSuperAdmin
-                ? '<strong>MPMG MUSIC Artist 스케줄 정리</strong> 시트의 <strong>전체 통계</strong> 탭을 연동하면 24년·25년·26년 3개년 아티스트별·활동구분별·월별 비교 대시보드가 즉시 생성됩니다.'
+                ? '<strong>MPMG MUSIC Artist 스케줄 정리</strong> 시트의 <strong>전체 통계</strong> 탭을 연동하면 최근 3개년 아티스트별·활동구분별·월별 비교 대시보드가 즉시 생성됩니다.'
                 : '총괄 관리자가 3개년 전체 통계 시트를 연동하면 연도별·활동구분별 비교 대시보드가 자동으로 표시됩니다.'}</p>
               <div class="annual-empty-actions">
                 ${isSuperAdmin ? '<button type="button" class="btn btn-primary btn-sm" data-open-annual-import="multiyear">3개년 전체 통계 불러오기</button><button type="button" class="btn btn-sm" data-open-annual-import="autosync">자동 동기화 설정</button>' : '<button type="button" class="btn btn-sm" data-annual-source="schedule">배정표 참고 보기</button>'}
@@ -11360,6 +11545,7 @@ function doGet(e) {
               <table class="annual-cat-table" style="min-width:480px;">
                 <thead><tr><th>대표 아티스트 (멤버 통합)</th><th class="num">${y0}년</th><th class="num">${y1}년</th><th class="num">${y2}년</th><th class="num">${y0} vs ${y1}</th></tr></thead>
                 <tbody>${rowsHtml}</tbody>
+                <tfoot><tr><td>전체 합계</td><td class="num">${sumYears[0]}건</td><td class="num">${sumYears[1]}건</td><td class="num">${sumYears[2]}건</td><td class="num">${yoyBadgeHtml(sumYears[0], sumYears[1])}</td></tr></tfoot>
               </table>
             </div>
           `;
@@ -11383,6 +11569,7 @@ function doGet(e) {
               <table class="annual-cat-table" style="min-width:500px;">
                 <thead><tr><th>활동 구분</th><th>${y0}년</th><th class="num">${y1}년</th><th class="num">${y2}년</th><th class="num">전년 대비</th></tr></thead>
                 <tbody>${rowsHtml}</tbody>
+                <tfoot><tr><td>전체 합계</td><td>${sumYears[0]}건</td><td class="num">${sumYears[1]}건</td><td class="num">${sumYears[2]}건</td><td class="num">${yoyBadgeHtml(sumYears[0], sumYears[1])}</td></tr></tfoot>
               </table>
             </div>
           `;
@@ -11422,8 +11609,13 @@ function doGet(e) {
       controlsEl.classList.add('hidden');
       controlsEl.innerHTML = '';
 
-      const yPrefix = `${y}-`;
-      const yearVisible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(yPrefix));
+      if (state.vbLoadingYears.has(y) && !isRangeCoveredBySubscribedRange(`${y}-01-01`, `${y}-12-31`)) {
+        detailEl.classList.add('hidden');
+        detailEl.innerHTML = '';
+        bodyEl.innerHTML = '<div class="grouped-empty-state">연간 배정표 데이터를 불러오는 중...</div>';
+        return;
+      }
+      const yearVisible = getVisibleSchedulesForYear(y).filter((s) => !isCancelledSchedule(s));
       const artistItemsMap = new Map();
       const artistMonthCounts = new Map();
       const totalByMonth = Array(12).fill(0);
@@ -11548,12 +11740,14 @@ function doGet(e) {
         `;
       }).join('');
 
+      const schedMonthTotalCells = totalByMonth.map((cnt) => `<td>${cnt > 0 ? cnt : '·'}</td>`).join('');
       bodyEl.innerHTML = `
         ${kpiHtml}
         <div class="annual-matrix-wrap">
           <table class="annual-matrix-table">
             <thead><tr><th>아티스트</th>${monthHeaders}<th>합계</th></tr></thead>
             <tbody>${matrixRows}</tbody>
+            <tfoot><tr><td>월별 합계</td>${schedMonthTotalCells}<td>${artistOnlyItems.length}</td></tr></tfoot>
           </table>
         </div>
       `;
@@ -11730,15 +11924,36 @@ function doGet(e) {
         let syncedCount = 0;
 
         if (Array.isArray(data.expenseSheets) && data.expenseSheets.length > 0) {
-          const allNew = [];
+          const mergedMap = new Map();
           const allMonths = new Set();
+          const yPrefix = `${state.annualYear}-`;
           for (const sh of data.expenseSheets) {
             const p = parseExpenseSheetRows(sh.rows || [], state.annualYear, sh.name || '');
-            allNew.push(...p.records);
-            for (const m of p.months) allMonths.add(m);
+            for (const rec of p.records) {
+              if (!rec.date || !rec.date.startsWith(yPrefix)) continue;
+              if (rec.month >= 1 && rec.month <= 12) allMonths.add(rec.month);
+              const existing = mergedMap.get(rec.id);
+              if (!existing) {
+                mergedMap.set(rec.id, {
+                  ...rec,
+                  costs: { ...(rec.costs || { hairMakeup: 0, session: 0, sound: 0, styling: 0, other: 0 }) },
+                });
+              } else {
+                if (existing.guarantee !== '유' && rec.guarantee === '유') existing.guarantee = '유';
+                else if (existing.guarantee === '미기재' && rec.guarantee !== '미기재') existing.guarantee = rec.guarantee;
+                existing.totalCost = (existing.totalCost || 0) + (rec.totalCost || 0);
+                existing.rowCount = (existing.rowCount || 0) + (rec.rowCount || 0);
+                for (const k of ['hairMakeup', 'session', 'sound', 'styling', 'other']) {
+                  existing.costs[k] = (existing.costs[k] || 0) + (rec.costs?.[k] || 0);
+                }
+              }
+            }
           }
+          const allNew = Array.from(mergedMap.values()).sort(
+            (a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist, 'ko')
+          );
           if (allNew.length > 0) {
-            await saveExpenseRecordsToFirestore(state.annualYear, allNew, Array.from(allMonths), true);
+            await saveExpenseRecordsToFirestore(state.annualYear, allNew, Array.from(allMonths).sort((a, b) => a - b), true);
             syncedCount += allNew.length;
           }
         }
@@ -14228,10 +14443,8 @@ function doGet(e) {
       state.year = nextY;
       state.month = nextM;
       pushNavHistory();
-      const weekEnd = shiftDateStr(nextStr, 6);
-      if (!isRangeCoveredBySubscribedRange(shiftDateStr(nextStr, -6), weekEnd)) {
-        ensureSchedulesCoverMonth(nextY, nextM);
-      } else {
+      const wkDates = getWeekDates(nextStr);
+      if (!ensureSchedulesCoverRange(wkDates[0], wkDates[6])) {
         renderSchedulesTab();
       }
     }
@@ -15963,7 +16176,7 @@ function doGet(e) {
           state.annualSelectedArtist = '';
           state.annualSelectedMonth = 0;
           subscribeAnnualRecordsForYear(state.annualYear);
-          if (state.annualSource === 'schedule') subscribeSchedulesForYear(state.annualYear);
+          if (state.annualSource === 'schedule') ensureVbYearLoaded(state.annualYear);
           renderAnnualTab();
         }
         return;
@@ -15974,7 +16187,7 @@ function doGet(e) {
         state.annualSelectedArtist = '';
         state.annualSelectedMonth = 0;
         subscribeAnnualRecordsForYear(state.annualYear);
-        if (state.annualSource === 'schedule') subscribeSchedulesForYear(state.annualYear);
+        if (state.annualSource === 'schedule') ensureVbYearLoaded(state.annualYear);
         renderAnnualTab();
         return;
       }
@@ -16696,12 +16909,6 @@ function doGet(e) {
         if (st.tab) state.activeTab = st.tab;
 
         renderAppShell();
-        const targetYear =
-          state.viewMode === 'list'
-            ? Number(state.listBaseDate.slice(0, 4))
-            : state.viewMode === 'week'
-              ? Number(state.weekBaseDate.slice(0, 4))
-              : state.year;
         const targetDate =
           state.viewMode === 'list'
             ? state.listBaseDate
@@ -16810,7 +17017,7 @@ function doGet(e) {
           state.annualSelectedArtist = '';
           state.annualSelectedMonth = 0;
           subscribeAnnualRecordsForYear(curY);
-          if (state.annualSource === 'schedule') subscribeSchedulesForYear(curY);
+          if (state.annualSource === 'schedule') ensureVbYearLoaded(curY);
           renderAnnualTab();
         } else {
           const todayStr = getTodayKstStr();
