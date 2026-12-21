@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="53">
+<html lang="ko" data-app-version="54">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -9178,7 +9178,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '53';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '54';
     const THEME_MODE_STORAGE_KEY = 'mpmg_theme_mode_v1';
     const THEME_SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
     const THEME_MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -10038,9 +10038,8 @@
       }, ms);
     }
 
-    function memoIndicatorHtml(s) {
-      if (!s || !String(s.memo || '').trim()) return '';
-      return '<span class="memo-indicator">메모</span>';
+    function memoIndicatorHtml() {
+      return '';
     }
 
     function getDdayDiff(dateStr) {
@@ -18249,7 +18248,18 @@ function doGet(e) {
       const jumpArtist = e.target.closest('[data-jump-artist]');
       if (jumpArtist) {
         const code = jumpArtist.dataset.jumpArtist;
+        const wasOpen = Boolean(state.selectedArtistSummary);
         state.selectedArtistSummary = state.selectedArtistSummary === code ? '' : code;
+        if (state.selectedArtistSummary) {
+          if (!wasOpen) {
+            history.pushState({ detailPanel: 'artist', artist: code, tab: 'artists' }, '');
+          } else if (history.state?.detailPanel === 'artist') {
+            history.replaceState({ detailPanel: 'artist', artist: code, tab: 'artists' }, '');
+          }
+        } else if (history.state?.detailPanel === 'artist') {
+          ignoringPopstateCount++;
+          history.back();
+        }
         renderArtistsTab();
         requestAnimationFrame(updateStickyOffsets);
         if (state.selectedArtistSummary) {
@@ -18260,14 +18270,30 @@ function doGet(e) {
 
       if (e.target.closest('[data-close-artist-detail]')) {
         state.selectedArtistSummary = '';
+        if (history.state?.detailPanel === 'artist') {
+          ignoringPopstateCount++;
+          history.back();
+        }
         renderArtistsTab();
+        requestAnimationFrame(updateStickyOffsets);
         return;
       }
 
       const selMgr = e.target.closest('[data-select-manager]');
       if (selMgr) {
         const name = selMgr.dataset.selectManager;
+        const wasOpen = Boolean(state.selectedManagerDetail);
         state.selectedManagerDetail = state.selectedManagerDetail === name ? '' : name;
+        if (state.selectedManagerDetail) {
+          if (!wasOpen) {
+            history.pushState({ detailPanel: 'manager', manager: name, tab: 'managers' }, '');
+          } else if (history.state?.detailPanel === 'manager') {
+            history.replaceState({ detailPanel: 'manager', manager: name, tab: 'managers' }, '');
+          }
+        } else if (history.state?.detailPanel === 'manager') {
+          ignoringPopstateCount++;
+          history.back();
+        }
         renderManagersTab();
         requestAnimationFrame(updateStickyOffsets);
         if (state.selectedManagerDetail) {
@@ -18278,7 +18304,12 @@ function doGet(e) {
 
       if (e.target.closest('[data-close-manager-detail]')) {
         state.selectedManagerDetail = '';
+        if (history.state?.detailPanel === 'manager') {
+          ignoringPopstateCount++;
+          history.back();
+        }
         renderManagersTab();
+        requestAnimationFrame(updateStickyOffsets);
         return;
       }
 
@@ -19353,6 +19384,18 @@ function doGet(e) {
         closeModal(topModal.id, true);
         return;
       }
+      if (state.activeTab === 'artists' && state.selectedArtistSummary) {
+        state.selectedArtistSummary = '';
+        renderArtistsTab();
+        requestAnimationFrame(updateStickyOffsets);
+        return;
+      }
+      if (state.activeTab === 'managers' && state.selectedManagerDetail) {
+        state.selectedManagerDetail = '';
+        renderManagersTab();
+        requestAnimationFrame(updateStickyOffsets);
+        return;
+      }
       const st = e.state;
       if (st) {
         if (st.year) state.year = st.year;
@@ -19406,11 +19449,19 @@ function doGet(e) {
         }
         if (state.activeTab === 'artists' && state.selectedArtistSummary) {
           state.selectedArtistSummary = '';
+          if (history.state?.detailPanel === 'artist') {
+            ignoringPopstateCount++;
+            history.back();
+          }
           renderArtistsTab();
           return;
         }
         if (state.activeTab === 'managers' && state.selectedManagerDetail) {
           state.selectedManagerDetail = '';
+          if (history.state?.detailPanel === 'manager') {
+            ignoringPopstateCount++;
+            history.back();
+          }
           renderManagersTab();
           return;
         }
