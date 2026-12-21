@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="51">
+<html lang="ko" data-app-version="52">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6671,6 +6671,14 @@
       background: #0f172a;
       color: #94a3b8;
     }
+    [data-theme="dark"] input:-webkit-autofill,
+    [data-theme="dark"] input:-webkit-autofill:hover,
+    [data-theme="dark"] input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #f1f5f9;
+      -webkit-box-shadow: 0 0 0 1000px #172033 inset;
+      caret-color: #f1f5f9;
+      transition: background-color 5000s ease-in-out 0s;
+    }
     [data-theme="dark"] .btn {
       background: var(--surface-2);
       border-color: var(--border);
@@ -7903,7 +7911,7 @@
           <span class="sync-dot"></span>
           <span class="auth-brand-eyebrow">MPMG MUSIC</span>
         </div>
-        <button type="button" id="btnAuthThemeToggle" class="auth-theme-btn" aria-label="테마 전환" title="다크모드 전환"></button>
+        <button type="button" id="btnAuthThemeToggle" class="auth-theme-btn" aria-label="테마 전환" title="다크모드 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
       </div>
       <h1>스케줄 업무 분배표</h1>
       <p>실시간 스케줄 동기화 · 부서별 담당자 배정</p>
@@ -7940,7 +7948,7 @@
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip"></button>
         <div class="top-icon-group">
-          <button type="button" id="btnThemeToggle" class="top-icon-btn" aria-label="테마 전환" title="다크모드 전환"></button>
+          <button type="button" id="btnThemeToggle" class="top-icon-btn" aria-label="테마 전환" title="다크모드 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
           <button type="button" id="btnNotifications" class="top-icon-btn hidden" aria-label="개인 알림함">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span id="notifBadge" class="top-icon-badge hidden">0</span>
@@ -9113,7 +9121,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '51';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '52';
     const THEME_MODE_STORAGE_KEY = 'mpmg_theme_mode_v1';
     const THEME_SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
     const THEME_MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -9356,21 +9364,21 @@
     }
 
     function escapeRegExpArtist(s) {
-      return String(s || '').replace(/[.*+?^${}()|[\]\]/g, '\$&');
+      return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function tryStripArtistAliasPrefix(text, alias, strict = false) {
       const escA = escapeRegExpArtist(alias);
-      const reBracket = new RegExp(`^(?:\(${escA}\)|\[${escA}\])\s*(?:[-–—:·/|]\s*)?`, 'i');
+      const reBracket = new RegExp(`^(?:\\(${escA}\\)|\\[${escA}\\])\\s*(?:[-–—:·/|]\\s*)?`, 'i');
       const mBr = text.match(reBracket);
       if (mBr) return text.slice(mBr[0].length).trim();
 
-      const reSep = new RegExp(`^${escA}\s*[-–—:·/|]\s*`, 'i');
+      const reSep = new RegExp(`^${escA}\\s*[-–—:·/|]\\s*`, 'i');
       const mSep = text.match(reSep);
       if (mSep) return text.slice(mSep[0].length).trim();
 
       if (!strict) {
-        const reSpace = new RegExp(`^${escA}\s+(?=[\(\[가-힣A-Za-z0-9])`, 'i');
+        const reSpace = new RegExp(`^${escA}\\s+(?=[\\(\\[가-힣A-Za-z0-9])`, 'i');
         const mSp = text.match(reSpace);
         if (mSp) return text.slice(mSp[0].length).trim();
       }
