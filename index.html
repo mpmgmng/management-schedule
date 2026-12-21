@@ -1,15 +1,29 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="50">
+<html lang="ko" data-app-version="51">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="color-scheme" content="light" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#29298c" />
+  <meta name="theme-color" id="metaThemeColor" content="#29298c" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('mpmg_theme_mode_v1') || 'system';
+        if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+        var prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var resolved = mode === 'dark' || (mode === 'system' && prefersDark) ? 'dark' : 'light';
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeMode = mode;
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b1120' : '#29298c');
+      } catch (_) {}
+    })();
+  </script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -6464,15 +6478,1432 @@
         justify-content: center;
       }
     }
+
+    /* =========================================================
+       [v51] 다크모드 · 테마 전환 컨트롤 · 전면 컬러 오버라이드
+       ========================================================= */
+    .auth-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .auth-card-top .auth-brand-row {
+      margin-bottom: 0;
+    }
+    .auth-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .auth-theme-btn svg { width: 16px; height: 16px; display: block; }
+    @media (hover: hover) and (pointer: fine) {
+      .auth-theme-btn:hover {
+        background: var(--brand-mpmg-soft);
+        border-color: var(--brand-mpmg-border);
+        color: var(--brand-mpmg);
+      }
+    }
+    .theme-seg-box {
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .theme-seg-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .theme-seg-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .theme-seg-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .theme-seg-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: #e2e8f0;
+      flex-shrink: 0;
+    }
+    .theme-seg-btn {
+      min-height: 28px;
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+    }
+    .theme-seg-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+    .mng-drive-error-text {
+      color: #b45309;
+    }
+    .mng-local-transit-title {
+      font-weight: 700;
+      color: #334155;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #172033;
+      --surface-3: #1e293b;
+      --border: #263248;
+      --border-subtle: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --ok: #4ade80;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
+
+      /* MPMG 브랜드 컬러 (다크 가독성 보정) */
+      --brand-mpmg: #a5b4fc;
+      --brand-mpmg-soft: rgba(99, 102, 241, 0.18);
+      --brand-mpmg-border: rgba(129, 140, 248, 0.42);
+
+      /* 전 페이지 통일 팀별 컬러 토큰 (다크모드) */
+      --team-mpmgmusic-bg: rgba(99, 102, 241, 0.2);
+      --team-mpmgmusic-text: #a5b4fc;
+      --team-mpmgmusic-accent: #6366f1;
+      --team-mpmgmusic-border: rgba(129, 140, 248, 0.38);
+
+      --team-management-bg: rgba(14, 165, 233, 0.18);
+      --team-management-text: #7dd3fc;
+      --team-management-accent: #0ea5e9;
+      --team-management-border: rgba(56, 189, 248, 0.35);
+
+      --team-creative-bg: rgba(236, 72, 153, 0.18);
+      --team-creative-text: #f9a8d4;
+      --team-creative-accent: #ec4899;
+      --team-creative-border: rgba(244, 114, 182, 0.35);
+
+      --team-marketing-bg: rgba(16, 185, 129, 0.18);
+      --team-marketing-text: #6ee7b7;
+      --team-marketing-accent: #10b981;
+      --team-marketing-border: rgba(52, 211, 153, 0.35);
+
+      --team-anr-bg: rgba(245, 158, 11, 0.18);
+      --team-anr-text: #fcd34d;
+      --team-anr-accent: #f59e0b;
+      --team-anr-border: rgba(251, 191, 36, 0.35);
+
+      --team-mintpaper-bg: rgba(20, 184, 166, 0.18);
+      --team-mintpaper-text: #5eead4;
+      --team-mintpaper-accent: #14b8a6;
+      --team-mintpaper-border: rgba(45, 212, 191, 0.35);
+
+      --team-thevault-bg: rgba(161, 161, 170, 0.18);
+      --team-thevault-text: #e4e4e7;
+      --team-thevault-accent: #71717a;
+      --team-thevault-border: rgba(161, 161, 170, 0.35);
+    }
+
+    /* 로그인 · 공통 폼 · 버튼 */
+    [data-theme="dark"] .auth-card {
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    }
+    [data-theme="dark"] .config-alert {
+      border-color: rgba(251, 191, 36, 0.42);
+      color: #fde68a;
+    }
+    [data-theme="dark"] .auth-theme-btn {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .input,
+    [data-theme="dark"] .select,
+    [data-theme="dark"] .textarea {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    [data-theme="dark"] .input:focus,
+    [data-theme="dark"] .select:focus,
+    [data-theme="dark"] .textarea:focus {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+    }
+    [data-theme="dark"] .input:disabled,
+    [data-theme="dark"] .select:disabled,
+    [data-theme="dark"] .textarea:disabled {
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .btn {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    [data-theme="dark"] .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .btn-ghost-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    [data-theme="dark"] .btn-qa-none {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .btn-qa-detail {
+      background: var(--surface-2);
+      color: var(--brand-mpmg);
+      border-color: var(--brand-mpmg-border);
+    }
+    [data-theme="dark"] .btn-briefing-copy.is-header-icon {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .btn-briefing-copy.is-header-icon:active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.5);
+      color: #93c5fd;
+    }
+
+    /* 상단바 · 시점전환 · 탭 · 스티키 헤더 */
+    [data-theme="dark"] .topbar {
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .user-chip {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    [data-theme="dark"] .uc-name { color: var(--text); }
+    [data-theme="dark"] .uc-role-badge.role-admin {
+      background: linear-gradient(135deg, #334155 0%, #475569 100%);
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .top-icon-group {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .top-icon-btn {
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .top-icon-badge {
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+    [data-theme="dark"] .impersonate-bar {
+      background: #090e1a;
+      border-bottom: 1px solid var(--border);
+    }
+    [data-theme="dark"] .imp-chip {
+      background: var(--surface-2);
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .desktop-tabs-bar {
+      background: rgba(11, 17, 32, 0.92);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .desktop-tabs-bar.is-stuck {
+      background: rgba(17, 24, 39, 0.96);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="dark"] .sched-sticky-bar,
+    [data-theme="dark"] .tab-sticky-head {
+      background: rgba(17, 24, 39, 0.96);
+      border-bottom-color: var(--border);
+      box-shadow: 0 -1px 0 var(--surface);
+    }
+    [data-theme="dark"] .sched-sticky-bar.is-stuck,
+    [data-theme="dark"] .tab-sticky-head.is-stuck {
+      box-shadow: 0 -1px 0 var(--surface), 0 6px 18px rgba(0, 0, 0, 0.36);
+    }
+    [data-theme="dark"] .mobile-nav {
+      background: rgba(17, 24, 39, 0.97);
+      border-top-color: var(--border);
+    }
+    [data-theme="dark"] .m-tab.active {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.18);
+    }
+    [data-theme="dark"] .month-nav {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+    [data-theme="dark"] .month-nav .nav-arrow {
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .month-nav .nav-today {
+      background: var(--surface-3);
+      color: #93c5fd;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 칩 · 토글 · 필터 · 펄스 바 */
+    [data-theme="dark"] .chip {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    [data-theme="dark"] .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .chip.warn.active {
+      background: #d97706;
+      border-color: #d97706;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .chip.danger.active {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .toggle-chip {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    [data-theme="dark"] .toggle-chip .tc-track {
+      background: #334155;
+    }
+    [data-theme="dark"] .toggle-chip.is-on {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .toggle-chip.is-on.is-danger-on {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+    [data-theme="dark"] .toggle-chip.is-locked,
+    [data-theme="dark"] .toggle-chip[aria-disabled="true"],
+    [data-theme="dark"] .toggle-chip:disabled {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #64748b;
+    }
+    [data-theme="dark"] .filters-grid {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .admin-pulse-bar {
+      background: linear-gradient(135deg, #131c2e 0%, #172033 100%);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .pulse-item {
+      background: var(--surface-3);
+      color: #e2e8f0;
+      border-color: var(--border);
+      box-shadow: none;
+    }
+    [data-theme="dark"] .pulse-item.is-warn {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .pulse-item.is-danger {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    [data-theme="dark"] .pulse-item.is-ok {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    /* 배지 · 날짜 배지 · 상태 필 */
+    [data-theme="dark"] .date-badge {
+      background: var(--surface-3);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .date-badge.is-sun {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.38);
+      color: #fca5a5;
+    }
+    [data-theme="dark"] .date-badge.is-sat {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.38);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .badge-artist {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .badge-assigned {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+    [data-theme="dark"] .badge-unassigned {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .badge-info {
+      background: var(--surface-3);
+      color: #cbd5e1;
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .badge-conflict {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.38);
+    }
+    [data-theme="dark"] .badge-private {
+      background: rgba(139, 92, 246, 0.2);
+      color: #ddd6fe;
+      border-color: rgba(167, 139, 250, 0.38);
+    }
+    [data-theme="dark"] .badge-loan {
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+      border-color: rgba(45, 212, 191, 0.35);
+    }
+    [data-theme="dark"] .badge-allday-lock {
+      background: var(--surface-3);
+      color: #cbd5e1;
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .memo-indicator {
+      background: rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .dday-pill {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .dday-pill.is-soon {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+    [data-theme="dark"] .change-pill.is-new {
+      background: rgba(59, 130, 246, 0.28);
+      color: #bfdbfe;
+    }
+    [data-theme="dark"] .change-pill.is-changed {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+    }
+    [data-theme="dark"] .cond-pill {
+      background: var(--surface-3);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .cond-pill.is-weekend {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .cond-pill.is-high {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    [data-theme="dark"] .cond-pill.is-ok {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+    [data-theme="dark"] .artist-metric-pill {
+      background: rgba(15, 23, 42, 0.55);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .artist-metric-pill.is-warn {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .artist-metric-pill.is-ok {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+    [data-theme="dark"] .mgr-role-tag {
+      background: var(--surface-3);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .mgr-role-tag.is-lead {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .staff-perm-tag {
+      background: var(--surface-3);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .staff-perm-tag.is-on {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .staff-locked-pill {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #64748b;
+    }
+
+    /* 목록 테이블 · 모바일 카드 · 지난 일정 */
+    [data-theme="dark"] th,
+    [data-theme="dark"] .table-wrap thead th {
+      background: var(--surface-2);
+      color: var(--muted);
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+    [data-theme="dark"] tr.date-divider-row td {
+      background: #141d2e;
+      color: #e2e8f0;
+      box-shadow: inset 0 1px 0 var(--border), inset 0 -1px 0 var(--border);
+    }
+    [data-theme="dark"] tbody.date-group-tbody:first-of-type tr.date-divider-row td {
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+    [data-theme="dark"] tr.schedule-row {
+      background: var(--row-bg, var(--surface));
+    }
+    [data-theme="dark"] tr.schedule-row td {
+      border-bottom-color: rgba(255, 255, 255, 0.06);
+    }
+    [data-theme="dark"] tr.is-cancelled {
+      background: #2b1417 !important;
+    }
+    [data-theme="dark"] .date-group-header {
+      background: rgba(17, 24, 39, 0.96);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .schedule-card {
+      background: var(--row-bg, var(--surface-2));
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .schedule-card.is-cancelled {
+      background: #2b1417;
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    [data-theme="dark"] .past-schedule-row {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .past-title { color: #e2e8f0; }
+    [data-theme="dark"] .past-mgr { color: var(--muted); }
+
+    /* 주간 보드 · 캘린더 */
+    [data-theme="dark"] .week-day-col {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .week-day-col.is-today {
+      border-color: rgba(96, 165, 250, 0.55);
+      background: #132036;
+    }
+    [data-theme="dark"] .week-day-head {
+      background: var(--surface);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .week-icon-btn {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .week-card {
+      background: var(--row-bg, var(--surface));
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .week-card.is-cancelled {
+      background: #2b1417;
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    [data-theme="dark"] .week-card-foot {
+      border-top-color: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .week-empty-col { color: #64748b; }
+    [data-theme="dark"] .week-strip-btn {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    [data-theme="dark"] .week-strip-btn.is-today {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--primary);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .cal-dow {
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    [data-theme="dark"] .cal-cell {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .cal-cell.other {
+      background: #0d1424;
+      border-color: #161f31;
+    }
+    [data-theme="dark"] .cal-cell.selected {
+      background: #132138;
+      border-color: var(--primary);
+    }
+    [data-theme="dark"] .cal-item-mini {
+      background: var(--row-bg, var(--surface-3));
+      color: #f1f5f9;
+    }
+    [data-theme="dark"] .cal-item-mini.is-info {
+      background: var(--surface-2);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .cal-item-mini.cancelled {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+    [data-theme="dark"] .cal-day-sheet-body {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    /* 그룹 상세 리스트 · 내 일정 · 통계 카드 */
+    [data-theme="dark"] .grouped-date-block {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .grouped-date-head {
+      background: var(--surface-2);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .grouped-item-row {
+      border-bottom-color: rgba(255, 255, 255, 0.06);
+      background: var(--row-bg, var(--surface));
+    }
+    [data-theme="dark"] .stat-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .stat-card.is-me {
+      border-color: rgba(96, 165, 250, 0.5);
+      background: linear-gradient(135deg, #162238 0%, #172742 100%);
+    }
+    [data-theme="dark"] .bar-track {
+      background: #263248;
+    }
+    [data-theme="dark"] .team-section-head {
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .my-summary-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .my-summary-card.is-highlight {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(23, 32, 51, 0.9) 100%);
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+    [data-theme="dark"] .my-summary-card.is-comp {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(23, 32, 51, 0.9) 100%);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .my-changes-banner {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(23, 32, 51, 0.95) 100%);
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+    [data-theme="dark"] .my-changes-text {
+      color: #bfdbfe;
+    }
+
+    /* 빠른 배정 */
+    [data-theme="dark"] .qa-selector-bar,
+    [data-theme="dark"] .qa-top-bar {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .qa-card {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .qa-card.is-done {
+      border-color: rgba(74, 222, 128, 0.35);
+      background: #0f1d19;
+    }
+    [data-theme="dark"] .qa-card-head {
+      background: var(--row-bg, var(--surface-2));
+      border-bottom-color: rgba(255, 255, 255, 0.07);
+    }
+    [data-theme="dark"] .qa-status-tag.is-pending {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+    [data-theme="dark"] .qa-status-tag.is-partial {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .qa-status-tag.is-done {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
+    [data-theme="dark"] .qa-task-row {
+      border-bottom-color: var(--border-subtle);
+    }
+    [data-theme="dark"] .qa-pill {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .qa-pill.is-none {
+      background: var(--surface);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .qa-pill.is-none.active {
+      background: #475569;
+      border-color: #64748b;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .qa-pill.is-busy,
+    [data-theme="dark"] .mgr-pill.is-busy {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(245, 158, 11, 0.14);
+    }
+    [data-theme="dark"] .qa-busy-dot {
+      background: rgba(245, 158, 11, 0.28);
+      color: #fde68a;
+    }
+    [data-theme="dark"] .qa-vehicle-select {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.4);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .qa-vehicle-select.is-empty {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #94a3b8;
+    }
+
+    /* 모달 · 바텀시트 · 다이얼로그 · 일정 상세 컨트롤 */
+    [data-theme="dark"] .modal-backdrop {
+      background: rgba(2, 6, 23, 0.72);
+    }
+    [data-theme="dark"] .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    [data-theme="dark"] .modal.modal-schedule-wide .modal-head,
+    [data-theme="dark"] .modal.modal-schedule-wide .modal-foot,
+    [data-theme="dark"] .modal.modal-vehicle-board .modal-head,
+    [data-theme="dark"] .modal.modal-vehicle-loan .modal-head,
+    [data-theme="dark"] .modal.modal-vehicle-loan .modal-foot,
+    [data-theme="dark"] .modal.modal-select-sheet .modal-head,
+    [data-theme="dark"] .modal.modal-annual-import .modal-head {
+      background: rgba(17, 24, 39, 0.96);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .modal-close-icon {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .sheet-handle {
+      background: #475569;
+    }
+    [data-theme="dark"] .dialog-message {
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .sch-dt-readonly-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .sch-dt-time-pill.is-allday {
+      background: var(--surface-3);
+      color: #cbd5e1;
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .allday-toggle-pill {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .allday-toggle-pill .ad-track {
+      background: #334155;
+    }
+    [data-theme="dark"] .allday-toggle-pill:has(input:checked) {
+      border-color: rgba(96, 165, 250, 0.48);
+    }
+    [data-theme="dark"] .vis-seg-group {
+      background: var(--surface-2);
+    }
+    [data-theme="dark"] .vis-seg-btn:has(input:checked) {
+      background: var(--surface-3);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .vis-seg-btn.is-private-opt:has(input:checked) {
+      color: #c4b5fd;
+    }
+    [data-theme="dark"] .readonly-assign-list {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .readonly-assign-dept {
+      border-bottom-color: var(--border);
+    }
+    [data-theme="dark"] .readonly-dept-title {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .readonly-dept-title.dept-default {
+      background: var(--surface-3);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .readonly-vehicle-tag {
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+    }
+    [data-theme="dark"] .dept-tabs {
+      background: var(--surface-2);
+    }
+    [data-theme="dark"] .dept-tab-btn.active {
+      background: var(--surface-3);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    [data-theme="dark"] .dept-panel {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .task-card {
+      border-bottom-color: var(--border-subtle);
+    }
+    [data-theme="dark"] .mgr-pill,
+    [data-theme="dark"] .task-card .mgr-pill {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .mgr-pill.toggle-pill .toggle-dot {
+      background: #475569;
+    }
+    [data-theme="dark"] .vehicle-trigger {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    [data-theme="dark"] .vehicle-menu {
+      background: var(--surface-2);
+      border-color: var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    [data-theme="dark"] .vehicle-option.selected {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .vehicle-option .v-usage-tag {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+    [data-theme="dark"] .vehicle-option .v-free-tag {
+      color: #4ade80;
+    }
+    [data-theme="dark"] .vehicle-option.is-in-use {
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .memo-editor-name { color: #e2e8f0; }
+    [data-theme="dark"] .memo-history-toggle {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .memo-history-box {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .loc-map-chip.is-naver {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    [data-theme="dark"] .loc-map-chip.is-kakao {
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    /* 매니지먼트 이동 · 교통 카드 & 커스텀 시각 피커 */
+    [data-theme="dark"] .mng-transit-box {
+      background: var(--surface-2);
+      border-color: var(--border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+    [data-theme="dark"] .mng-transit-title,
+    [data-theme="dark"] .mng-drive-main,
+    [data-theme="dark"] .mng-mode-title,
+    [data-theme="dark"] .mng-guide-time {
+      color: var(--text);
+    }
+    [data-theme="dark"] .mng-time-pill,
+    [data-theme="dark"] .mng-icon-btn,
+    [data-theme="dark"] .mng-swap-btn,
+    [data-theme="dark"] .mng-add-wp-btn {
+      background: var(--surface-3);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .mng-route-stepper {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .mng-route-stepper:focus-within {
+      background: #0f172a;
+      border-color: var(--brand-mpmg-border);
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+    }
+    [data-theme="dark"] .mng-stepper-row + .mng-stepper-row .mng-row-body {
+      border-top-color: var(--border-subtle);
+    }
+    [data-theme="dark"] .mng-row-rail::before,
+    [data-theme="dark"] .mng-row-rail::after {
+      background-image: linear-gradient(to bottom, #475569 55%, transparent 55%);
+    }
+    [data-theme="dark"] .mng-rail-dot.is-origin {
+      background: var(--surface);
+    }
+    [data-theme="dark"] .mng-rail-dot.is-waypoint {
+      background: #2b210e;
+      border-color: #fbbf24;
+    }
+    [data-theme="dark"] .mng-row-lbl.is-wp { color: #fcd34d; }
+    [data-theme="dark"] .mng-row-mini-btn { color: #94a3b8; }
+    [data-theme="dark"] .mng-legs-strip {
+      border-top-color: #334155;
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .mng-leg-item {
+      background: var(--surface-3);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .mng-drive-card {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .mng-drive-card.is-live {
+      border-color: var(--brand-mpmg-border);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(17, 24, 39, 0.95) 100%);
+    }
+    [data-theme="dark"] .mng-drive-card.is-error {
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    [data-theme="dark"] .mng-drive-card.is-idle {
+      border-color: #334155;
+      background: var(--surface);
+    }
+    [data-theme="dark"] .mng-drive-error-text { color: #fcd34d; }
+    [data-theme="dark"] .mng-local-transit-title { color: #e2e8f0; }
+    [data-theme="dark"] .mng-drive-sub,
+    [data-theme="dark"] .mng-depart-sub,
+    [data-theme="dark"] .mng-mode-sub { color: var(--muted); }
+    [data-theme="dark"] .mng-depart-pill {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .mng-mode-card {
+      background: var(--surface);
+      border-color: var(--border);
+      border-left-color: #475569;
+    }
+    [data-theme="dark"] .mng-mode-card.is-rail { border-left-color: #14b8a6; }
+    [data-theme="dark"] .mng-mode-card.is-air { border-left-color: #818cf8; }
+    [data-theme="dark"] .mng-mode-card.is-transit { border-left-color: #10b981; }
+    [data-theme="dark"] .mng-mode-badge {
+      background: var(--surface-3);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .mng-mode-card.is-rail .mng-mode-badge {
+      background: rgba(20, 184, 166, 0.2);
+      color: #5eead4;
+    }
+    [data-theme="dark"] .mng-mode-card.is-transit .mng-mode-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+    [data-theme="dark"] .mng-transit-arrow { color: #6ee7b7; }
+    [data-theme="dark"] .mng-guide-board {
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+      border-color: rgba(45, 212, 191, 0.35);
+    }
+    [data-theme="dark"] a.mng-tt-pill {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] a.mng-tt-pill.is-air.is-rec {
+      background: #4f46e5;
+      border-color: #4f46e5;
+    }
+    [data-theme="dark"] .tp-display-bar {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .tp-ampm-seg { background: var(--surface-3); }
+    [data-theme="dark"] .tp-ampm-btn { color: #94a3b8; }
+    [data-theme="dark"] .tp-ampm-btn.active {
+      background: var(--surface);
+      color: var(--brand-mpmg);
+    }
+    [data-theme="dark"] .tp-preset-btn,
+    [data-theme="dark"] .tp-cell {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .tp-cell.active {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .tp-foot { border-top-color: var(--border); }
+
+    /* 차량 배차표 & 타팀 배차 모달 */
+    [data-theme="dark"] .vb-car-row {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .vb-car-row.is-free {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(74, 222, 128, 0.28);
+    }
+    [data-theme="dark"] .vb-car-row.is-conflict {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+    [data-theme="dark"] .vb-car-row.is-external-fleet {
+      background: #141c2c;
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .vb-owner-head { border-bottom-color: var(--border); }
+    [data-theme="dark"] .vb-assign-btn {
+      background: var(--row-bg, var(--surface-3));
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .vb-week-table th,
+    [data-theme="dark"] .vb-week-table td {
+      border-bottom-color: var(--border-subtle);
+      border-right-color: var(--border-subtle);
+    }
+    [data-theme="dark"] .vb-week-table th { background: var(--surface-2); }
+    [data-theme="dark"] .vb-week-table td:first-child,
+    [data-theme="dark"] .vb-week-table th:first-child { background: var(--surface); }
+    [data-theme="dark"] .vb-week-pill {
+      background: var(--row-bg, var(--surface-3));
+      color: #f1f5f9;
+    }
+    [data-theme="dark"] .vb-week-free { color: #475569; }
+    [data-theme="dark"] .loan-team-grid .loan-team-chip {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .vl-vehicle-hint {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+    [data-theme="dark"] .vl-vehicle-hint.is-error {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+
+    /* 직원 관리 · 일괄 등록 · 계정 테마 박스 */
+    [data-theme="dark"] .staff-row-list {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .staff-row-item { border-bottom-color: var(--border-subtle); }
+    [data-theme="dark"] .staff-mode-badge.is-new {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .staff-mode-badge.is-edit {
+      background: var(--surface-3);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .staff-edit-hero {
+      background: linear-gradient(135deg, #172033 0%, #1e293b 100%);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .staff-hero-avatar {
+      background: #334155;
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .pw-setup-box,
+    [data-theme="dark"] .role-hint-banner,
+    [data-theme="dark"] .theme-seg-box {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .pw-input-row .input { background: var(--surface); }
+    [data-theme="dark"] .theme-seg-group { background: var(--surface); }
+    [data-theme="dark"] .theme-seg-btn { color: #94a3b8; }
+    [data-theme="dark"] .theme-seg-btn.active {
+      background: var(--surface-3);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .perm-switch-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .perm-switch-label { color: #cbd5e1; }
+    [data-theme="dark"] .perm-switch-track { background: #334155; }
+    [data-theme="dark"] .perm-switch-card:has(input:checked) {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    [data-theme="dark"] .perm-switch-card:has(input:checked) .perm-switch-label {
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .bulk-format-box,
+    [data-theme="dark"] .bulk-progress-wrap {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .bulk-format-box code {
+      background: var(--surface-3);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .bulk-preview-wrap {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .bulk-preview-head {
+      background: var(--surface-2);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .bulk-preview-row { border-bottom-color: var(--border-subtle); }
+    [data-theme="dark"] .bulk-preview-row.is-error {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+    [data-theme="dark"] .bulk-progress-text { color: #e2e8f0; }
+    [data-theme="dark"] .bulk-result-log { color: #cbd5e1; }
+    [data-theme="dark"] .danger-zone-divider {
+      border-top-color: rgba(248, 113, 113, 0.35);
+    }
+
+    /* 연간 활동 요약 대시보드 */
+    [data-theme="dark"] .mode-seg-toggle,
+    [data-theme="dark"] .annual-subtabs,
+    [data-theme="dark"] .ai-mode-tabs {
+      background: var(--surface-2);
+    }
+    [data-theme="dark"] .mode-seg-btn.active,
+    [data-theme="dark"] .annual-subtab-btn.active,
+    [data-theme="dark"] .ai-mode-tab.active {
+      background: var(--surface-3);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .annual-controls-row { border-top-color: var(--border); }
+    [data-theme="dark"] .annual-kpi-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .annual-kpi-card.is-revenue {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(23, 32, 51, 0.95) 100%);
+      border-color: rgba(96, 165, 250, 0.38);
+    }
+    [data-theme="dark"] .annual-kpi-card.is-cost {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(23, 32, 51, 0.95) 100%);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    [data-theme="dark"] .yoy-pill.is-up {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
+    [data-theme="dark"] .yoy-pill.is-down {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+    [data-theme="dark"] .yoy-pill.is-flat {
+      background: var(--surface-3);
+      color: #94a3b8;
+    }
+    [data-theme="dark"] .guarantee-badge.is-paid {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+    [data-theme="dark"] .guarantee-badge.is-free {
+      background: var(--surface-3);
+      color: #cbd5e1;
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .annual-matrix-wrap,
+    [data-theme="dark"] .annual-cat-table-wrap,
+    [data-theme="dark"] .season-bar-grid {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .annual-matrix-table th,
+    [data-theme="dark"] .annual-matrix-table td {
+      border-bottom-color: var(--border-subtle);
+      border-right-color: var(--border-subtle);
+    }
+    [data-theme="dark"] .annual-matrix-table thead th,
+    [data-theme="dark"] .annual-matrix-table thead th:first-child,
+    [data-theme="dark"] .annual-matrix-table th:last-child,
+    [data-theme="dark"] .annual-matrix-table td:last-child,
+    [data-theme="dark"] .annual-matrix-table th.am-cost-col,
+    [data-theme="dark"] .annual-matrix-table td.am-cost-col,
+    [data-theme="dark"] .annual-cat-table thead th {
+      background: var(--surface-2);
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .annual-matrix-table th:first-child,
+    [data-theme="dark"] .annual-matrix-table td:first-child {
+      background: var(--surface);
+    }
+    [data-theme="dark"] .annual-matrix-table tfoot td,
+    [data-theme="dark"] .annual-matrix-table tfoot td:first-child,
+    [data-theme="dark"] .annual-cat-table tfoot td {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+    [data-theme="dark"] .annual-matrix-table tfoot td:last-child,
+    [data-theme="dark"] .annual-matrix-table tfoot td.am-cost-col {
+      background: rgba(99, 102, 241, 0.22);
+      color: #c7d2fe;
+    }
+    [data-theme="dark"] .annual-matrix-table tr.is-selected td:first-child {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .am-cell-btn { color: #475569; }
+    [data-theme="dark"] .am-cell-btn.has-val {
+      color: #f1f5f9;
+      background: var(--cell-bg, rgba(59, 130, 246, 0.2));
+    }
+    [data-theme="dark"] .annual-bar-chart {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .annual-bar-col.active { background: rgba(59, 130, 246, 0.2); }
+    [data-theme="dark"] .annual-bar-num { color: #e2e8f0; }
+    [data-theme="dark"] .annual-bar-track,
+    [data-theme="dark"] .annual-cat-bar,
+    [data-theme="dark"] .cost-stack-bar { background: #263248; }
+    [data-theme="dark"] .annual-cat-table th,
+    [data-theme="dark"] .annual-cat-table td { border-bottom-color: var(--border-subtle); }
+    [data-theme="dark"] .annual-empty-card {
+      background: var(--surface-2);
+      border-color: #334155;
+    }
+    [data-theme="dark"] .annual-rec-row {
+      border-color: var(--border);
+      background: var(--row-bg, var(--surface-2));
+    }
+    [data-theme="dark"] .annual-rec-right { color: #e2e8f0; }
+    [data-theme="dark"] .season-top-val { color: #93c5fd; }
+
+    /* 알림함 · 업데이트 소식 · 활동 로그 · 단축키 · 선택 시트 */
+    [data-theme="dark"] .notif-push-bar,
+    [data-theme="dark"] .rn-editor-box {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .notif-item,
+    [data-theme="dark"] .rn-card {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .notif-item.is-unread {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: var(--brand-mpmg-border);
+    }
+    [data-theme="dark"] .notif-item-body,
+    [data-theme="dark"] .rn-content { color: #cbd5e1; }
+    [data-theme="dark"] .rn-ver-badge {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .log-item { border-bottom-color: var(--border-subtle); }
+    [data-theme="dark"] .log-item-action {
+      background: var(--surface-3);
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .shortcut-row {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .kbd-key {
+      background: var(--surface-3);
+      border-color: #475569;
+      box-shadow: 0 1px 0 #475569;
+      color: #f1f5f9;
+    }
+    [data-theme="dark"] .select-sheet-opt:active { background: var(--surface-3); }
+    [data-theme="dark"] .select-sheet-opt.selected {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .toast-banner {
+      background: rgba(30, 41, 59, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    /* 다크모드 데스크톱 Hover 오버라이드 */
+    @media (hover: hover) and (pointer: fine) {
+      [data-theme="dark"] .btn:hover { background: var(--surface-3); border-color: #3b4b68; }
+      [data-theme="dark"] .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+      [data-theme="dark"] .btn-ghost-danger:hover { background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.55); }
+      [data-theme="dark"] .user-chip:hover { background: var(--surface-3); border-color: #3b4b68; }
+      [data-theme="dark"] .month-nav .nav-arrow:hover { background: var(--surface-3); color: var(--text); }
+      [data-theme="dark"] .month-nav .nav-today:hover { background: rgba(59, 130, 246, 0.25); }
+      [data-theme="dark"] .chip:hover,
+      [data-theme="dark"] .toggle-chip:hover { border-color: #475569; color: var(--text); }
+      [data-theme="dark"] .pulse-item:hover { border-color: #475569; }
+      [data-theme="dark"] tr.schedule-row:hover { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.04); }
+      [data-theme="dark"] .grouped-item-row:hover,
+      [data-theme="dark"] .week-card:hover,
+      [data-theme="dark"] .vb-assign-btn:hover,
+      [data-theme="dark"] button.stat-card:hover { filter: brightness(1.1); }
+      [data-theme="dark"] .cal-cell:hover { border-color: #475569; background: var(--surface-2); }
+      [data-theme="dark"] .staff-row-item:hover { background: var(--surface-2); }
+      [data-theme="dark"] .past-schedule-row:hover { background: var(--surface-3); }
+      [data-theme="dark"] .modal-close-icon:hover { background: var(--surface-3); color: var(--text); }
+      [data-theme="dark"] .qa-pill:hover,
+      [data-theme="dark"] .task-card .mgr-pill:hover,
+      [data-theme="dark"] .vehicle-trigger:hover,
+      [data-theme="dark"] .vehicle-option:hover,
+      [data-theme="dark"] .perm-switch-card:hover,
+      [data-theme="dark"] .select-sheet-opt:not(:disabled):hover,
+      [data-theme="dark"] .annual-bar-col:hover,
+      [data-theme="dark"] .mng-mode-card.is-clickable:hover {
+        background: var(--surface-3);
+        border-color: #3b4b68;
+      }
+      [data-theme="dark"] .btn-briefing-copy:hover,
+      [data-theme="dark"] .memo-history-toggle:hover,
+      [data-theme="dark"] .week-icon-btn:hover {
+        background: rgba(59, 130, 246, 0.22);
+        border-color: rgba(96, 165, 250, 0.45);
+        color: #93c5fd;
+      }
+      [data-theme="dark"] .vb-car-row.is-bookable:hover {
+        border-color: rgba(96, 165, 250, 0.55);
+        background: #16233a;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+      }
+      [data-theme="dark"] .mng-row-mini-btn:hover {
+        background: var(--surface-3);
+        color: var(--text);
+      }
+      [data-theme="dark"] .loc-map-chip.is-naver:hover {
+        background: rgba(16, 185, 129, 0.26);
+        border-color: rgba(52, 211, 153, 0.55);
+      }
+      [data-theme="dark"] .loc-map-chip.is-kakao:hover {
+        background: rgba(234, 179, 8, 0.26);
+        border-color: rgba(250, 204, 21, 0.55);
+      }
+      [data-theme="dark"] .am-cell-btn.has-val:hover { filter: brightness(1.18); }
+    }
+
+    /* 다크모드 모바일 오버라이드 */
+    @media (max-width: 960px) {
+      [data-theme="dark"] .modal-head {
+        background: var(--surface);
+        border-bottom-color: var(--border);
+      }
+      [data-theme="dark"] .modal-foot,
+      [data-theme="dark"] .modal.modal-schedule-wide .modal-foot {
+        background: rgba(17, 24, 39, 0.98);
+        border-top-color: var(--border);
+      }
+      [data-theme="dark"] .cal-cell:not(.other):active {
+        background: rgba(59, 130, 246, 0.22);
+        border-color: rgba(96, 165, 250, 0.5);
+      }
+      [data-theme="dark"] .mobile-select-trigger.is-form-sel {
+        background: var(--surface-2);
+        border-color: var(--border);
+        color: var(--text);
+      }
+      [data-theme="dark"] .mobile-select-trigger.is-form-sel:disabled {
+        background: #0f172a;
+        color: #94a3b8;
+      }
+      [data-theme="dark"] .mobile-select-trigger.is-qa-veh {
+        background: rgba(59, 130, 246, 0.18);
+        border-color: rgba(96, 165, 250, 0.4);
+        color: #93c5fd;
+      }
+      [data-theme="dark"] .mobile-select-trigger.is-qa-veh.is-empty {
+        background: var(--surface-2);
+        border-color: var(--border);
+        color: #94a3b8;
+      }
+    }
   </style>
 </head>
 <body>
   <!-- 로그인 화면 -->
   <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
-      <div class="auth-brand-row">
-        <span class="sync-dot"></span>
-        <span class="auth-brand-eyebrow">MPMG MUSIC</span>
+      <div class="auth-card-top">
+        <div class="auth-brand-row">
+          <span class="sync-dot"></span>
+          <span class="auth-brand-eyebrow">MPMG MUSIC</span>
+        </div>
+        <button type="button" id="btnAuthThemeToggle" class="auth-theme-btn" aria-label="테마 전환" title="다크모드 전환"></button>
       </div>
       <h1>스케줄 업무 분배표</h1>
       <p>실시간 스케줄 동기화 · 부서별 담당자 배정</p>
@@ -6509,6 +7940,7 @@
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip"></button>
         <div class="top-icon-group">
+          <button type="button" id="btnThemeToggle" class="top-icon-btn" aria-label="테마 전환" title="다크모드 전환"></button>
           <button type="button" id="btnNotifications" class="top-icon-btn hidden" aria-label="개인 알림함">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span id="notifBadge" class="top-icon-badge hidden">0</span>
@@ -7331,6 +8763,18 @@
         </div>
       </div>
 
+      <div class="theme-seg-box">
+        <div class="theme-seg-meta">
+          <span class="theme-seg-title">화면 테마</span>
+          <span class="theme-seg-desc">기기 설정에 맞추거나 라이트·다크를 직접 선택합니다.</span>
+        </div>
+        <div class="theme-seg-group" role="group" aria-label="화면 테마 선택">
+          <button type="button" class="theme-seg-btn" data-theme-mode-opt="system">시스템</button>
+          <button type="button" class="theme-seg-btn" data-theme-mode-opt="light">라이트</button>
+          <button type="button" class="theme-seg-btn" data-theme-mode-opt="dark">다크</button>
+        </div>
+      </div>
+
       <form id="passwordChangeForm">
         <div style="font-size:13px;font-weight:800;margin-bottom:10px;color:var(--text);">비밀번호 변경</div>
         <div class="field">
@@ -7669,7 +9113,72 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '50';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '51';
+    const THEME_MODE_STORAGE_KEY = 'mpmg_theme_mode_v1';
+    const THEME_SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+    const THEME_MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+    function getStoredThemeMode() {
+      try {
+        const saved = localStorage.getItem(THEME_MODE_STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      } catch (_) {}
+      return 'system';
+    }
+
+    function resolveEffectiveTheme(mode) {
+      if (mode === 'dark') return 'dark';
+      if (mode === 'light') return 'light';
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function isDarkThemeActive() {
+      return document.documentElement.dataset.theme === 'dark';
+    }
+
+    function syncThemeButtonsUI(mode, resolved) {
+      const isDark = resolved === 'dark';
+      const iconSvg = isDark ? THEME_SUN_SVG : THEME_MOON_SVG;
+      const tipText = isDark ? '라이트 모드로 전환' : '다크 모드로 전환';
+      for (const id of ['btnThemeToggle', 'btnAuthThemeToggle']) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        btn.innerHTML = iconSvg;
+        btn.title = tipText;
+        btn.setAttribute('aria-label', tipText);
+      }
+      document.querySelectorAll('[data-theme-mode-opt]').forEach((el) => {
+        el.classList.toggle('active', el.dataset.themeModeOpt === mode);
+      });
+    }
+
+    function applyThemeMode(mode, opts = {}) {
+      const { persist = true, rerender = true } = opts;
+      const safeMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'system';
+      const resolved = resolveEffectiveTheme(safeMode);
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themeMode = safeMode;
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b1120' : '#29298c');
+      if (persist) {
+        try { localStorage.setItem(THEME_MODE_STORAGE_KEY, safeMode); } catch (_) {}
+      }
+      syncThemeButtonsUI(safeMode, resolved);
+      if (rerender && typeof state !== 'undefined' && state.staffLoaded) {
+        try {
+          if (typeof renderActiveTab === 'function') renderActiveTab();
+          const vbEl = document.getElementById('vehicleBoardModal');
+          if (vbEl && !vbEl.classList.contains('hidden') && typeof renderVehicleBoardModal === 'function') {
+            renderVehicleBoardModal();
+          }
+          const cdEl = document.getElementById('calDayModal');
+          if (cdEl && !cdEl.classList.contains('hidden') && state.calDayModalDate && typeof renderCalDayModal === 'function') {
+            renderCalDayModal(state.calDayModalDate);
+          }
+        } catch (_) {}
+      }
+      return resolved;
+    }
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7742,44 +9251,44 @@
 
     const ARTIST_THEMES = {
       // 소란 (파스텔 스카이 블루)
-      SRN: { accent: '#38bdf8', bg: '#f0f9ff' },
-      소란: { accent: '#38bdf8', bg: '#f0f9ff' },
+      SRN: { accent: '#38bdf8', bg: '#f0f9ff', darkBg: '#0e2234' },
+      소란: { accent: '#38bdf8', bg: '#f0f9ff', darkBg: '#0e2234' },
       // 라쿠나 (파스텔 인디고 블루)
-      LCN: { accent: '#818cf8', bg: '#eef2ff' },
-      라쿠나: { accent: '#818cf8', bg: '#eef2ff' },
+      LCN: { accent: '#818cf8', bg: '#eef2ff', darkBg: '#181c38' },
+      라쿠나: { accent: '#818cf8', bg: '#eef2ff', darkBg: '#181c38' },
       // 이준형 (기존 유지 - 콘플라워 블루)
-      LJH: { accent: '#60a5fa', bg: '#f3f8ff' },
-      이준형: { accent: '#60a5fa', bg: '#f3f8ff' },
+      LJH: { accent: '#60a5fa', bg: '#f3f8ff', darkBg: '#102138' },
+      이준형: { accent: '#60a5fa', bg: '#f3f8ff', darkBg: '#102138' },
       // 쏜애플 (파스텔 코랄 레드)
-      THAP: { accent: '#f87171', bg: '#fef2f2' },
-      쏜애플: { accent: '#f87171', bg: '#fef2f2' },
+      THAP: { accent: '#f87171', bg: '#fef2f2', darkBg: '#2b1519' },
+      쏜애플: { accent: '#f87171', bg: '#fef2f2', darkBg: '#2b1519' },
       // 터치드 (파스텔 로즈 레드)
-      TCD: { accent: '#fb7185', bg: '#fff1f2' },
-      터치드: { accent: '#fb7185', bg: '#fff1f2' },
+      TCD: { accent: '#fb7185', bg: '#fff1f2', darkBg: '#2d1520' },
+      터치드: { accent: '#fb7185', bg: '#fff1f2', darkBg: '#2d1520' },
       // SURL (파스텔 민트 그린)
-      SURL: { accent: '#34d399', bg: '#ecfdf5' },
-      설: { accent: '#34d399', bg: '#ecfdf5' },
+      SURL: { accent: '#34d399', bg: '#ecfdf5', darkBg: '#0d261f' },
+      설: { accent: '#34d399', bg: '#ecfdf5', darkBg: '#0d261f' },
       // 유다빈밴드 (기존 유지)
-      YDB: { accent: '#fb923c', bg: '#fff7f0' },
-      유다빈밴드: { accent: '#fb923c', bg: '#fff7f0' },
+      YDB: { accent: '#fb923c', bg: '#fff7f0', darkBg: '#2b1b11' },
+      유다빈밴드: { accent: '#fb923c', bg: '#fff7f0', darkBg: '#2b1b11' },
       // 솔루션스 (기존 유지)
-      SLTN: { accent: '#fbbf24', bg: '#fffbeb' },
-      솔루션스: { accent: '#fbbf24', bg: '#fffbeb' },
+      SLTN: { accent: '#fbbf24', bg: '#fffbeb', darkBg: '#29210f' },
+      솔루션스: { accent: '#fbbf24', bg: '#fffbeb', darkBg: '#29210f' },
       // 컨파인드 화이트 (기존 유지)
-      CFW: { accent: '#94a3b8', bg: '#f6f8fb' },
-      '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb' },
+      CFW: { accent: '#94a3b8', bg: '#f6f8fb', darkBg: '#182130' },
+      '컨파인드 화이트': { accent: '#94a3b8', bg: '#f6f8fb', darkBg: '#182130' },
       // imzoo (기존 유지)
-      imzoo: { accent: '#c084fc', bg: '#faf5ff' },
-      IMZ: { accent: '#c084fc', bg: '#faf5ff' },
-      임지우: { accent: '#c084fc', bg: '#faf5ff' },
+      imzoo: { accent: '#c084fc', bg: '#faf5ff', darkBg: '#221633' },
+      IMZ: { accent: '#c084fc', bg: '#faf5ff', darkBg: '#221633' },
+      임지우: { accent: '#c084fc', bg: '#faf5ff', darkBg: '#221633' },
       // KIK + OurR + 참고용 카테고리 (뉴트럴 그레이 통일)
-      KIK: { accent: '#cbd5e1', bg: '#f8fafc' },
-      OurR: { accent: '#cbd5e1', bg: '#f8fafc' },
-      ORR: { accent: '#cbd5e1', bg: '#f8fafc' },
-      아월: { accent: '#cbd5e1', bg: '#f8fafc' },
-      합주: { accent: '#cbd5e1', bg: '#f8fafc' },
-      섭외: { accent: '#cbd5e1', bg: '#f8fafc' },
-      근태: { accent: '#cbd5e1', bg: '#f8fafc' },
+      KIK: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      OurR: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      ORR: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      아월: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      합주: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      섭외: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
+      근태: { accent: '#cbd5e1', darkAccent: '#64748b', bg: '#f8fafc', darkBg: '#161f2e' },
     };
 
     const ARTIST_KR_NAMES = {
@@ -7801,6 +9310,21 @@
       합주: '합주',
       근태: '근태',
     };
+
+    const ARTIST_ALIAS_DEFS = [
+      { code: 'SRN', display: '소란', aliases: ['SRN', '소란'] },
+      { code: 'THAP', display: '쏜애플', aliases: ['THAP', '쏜애플'] },
+      { code: 'TCD', display: '터치드', aliases: ['TCD', '터치드'] },
+      { code: 'LCN', display: '라쿠나', aliases: ['LCN', '라쿠나'] },
+      { code: 'SURL', display: 'SURL', aliases: ['SURL', '설'], strictAliases: ['설'] },
+      { code: 'YDB', display: '유다빈밴드', aliases: ['YDB', '유다빈밴드'] },
+      { code: 'SLTN', display: '솔루션스', aliases: ['SLTN', '솔루션스'] },
+      { code: 'CFW', display: '컨파인드 화이트', aliases: ['CFW', '컨파인드 화이트', '컨파인드화이트'] },
+      { code: 'imzoo', display: 'imzoo', aliases: ['imzoo', 'IMZ', '임지우'] },
+      { code: 'KIK', display: 'KIK', aliases: ['KIK'] },
+      { code: 'OurR', display: 'OurR', aliases: ['OurR', 'ORR', '아월'] },
+      { code: 'LJH', display: '이준형', aliases: ['LJH', '이준형'] },
+    ];
 
     const ARTIST_SUMMARY_ORDER = [
       'SRN',
@@ -7831,15 +9355,134 @@
       return ARTIST_KR_NAMES[code] || code;
     }
 
+    function escapeRegExpArtist(s) {
+      return String(s || '').replace(/[.*+?^${}()|[\]\]/g, '\$&');
+    }
+
+    function tryStripArtistAliasPrefix(text, alias, strict = false) {
+      const escA = escapeRegExpArtist(alias);
+      const reBracket = new RegExp(`^(?:\(${escA}\)|\[${escA}\])\s*(?:[-–—:·/|]\s*)?`, 'i');
+      const mBr = text.match(reBracket);
+      if (mBr) return text.slice(mBr[0].length).trim();
+
+      const reSep = new RegExp(`^${escA}\s*[-–—:·/|]\s*`, 'i');
+      const mSep = text.match(reSep);
+      if (mSep) return text.slice(mSep[0].length).trim();
+
+      if (!strict) {
+        const reSpace = new RegExp(`^${escA}\s+(?=[\(\[가-힣A-Za-z0-9])`, 'i');
+        const mSp = text.match(reSpace);
+        if (mSp) return text.slice(mSp[0].length).trim();
+      }
+      return null;
+    }
+
+    function formatScheduleDisplayTitle(artistCode, rawTitle) {
+      const rawCode = String(artistCode || '').trim();
+      const normCode = rawCode === 'ORR' ? 'OurR' : rawCode === 'IMZ' ? 'imzoo' : rawCode;
+      const ignoreCodes = new Set(['', '기타', '미분류', '합주', '섭외', '근태']);
+
+      let matchedDef = ARTIST_ALIAS_DEFS.find(
+        (d) =>
+          d.code.toLowerCase() === normCode.toLowerCase() ||
+          d.display.toLowerCase() === normCode.toLowerCase() ||
+          d.aliases.some((a) => a.toLowerCase() === normCode.toLowerCase())
+      );
+
+      let cleanTitle = String(rawTitle || '').trim();
+      if (!cleanTitle) cleanTitle = '(제목 없음)';
+
+      let leadingTag = '';
+      const mTag = cleanTitle.match(/^((?:\[[^\]]+\]|\([^)]+\))\s*)/);
+      if (mTag) {
+        const candTag = mTag[1];
+        const inner = candTag.trim().replace(/^[\[\(]|[\]\)]$/g, '').trim().toLowerCase();
+        const isArtistTag = ARTIST_ALIAS_DEFS.some(
+          (d) =>
+            d.code.toLowerCase() === inner ||
+            d.display.toLowerCase() === inner ||
+            d.aliases.some((a) => a.toLowerCase() === inner)
+        );
+        if (!isArtistTag) {
+          const rest = cleanTitle.slice(candTag.length).trim();
+          if (rest) {
+            leadingTag = candTag.trim();
+            cleanTitle = rest;
+          }
+        }
+      }
+
+      if (!matchedDef) {
+        for (const def of ARTIST_ALIAS_DEFS) {
+          const strictSet = new Set(def.strictAliases || []);
+          const sortedAliases = def.aliases.slice().sort((a, b) => b.length - a.length);
+          for (const alias of sortedAliases) {
+            const stripped = tryStripArtistAliasPrefix(cleanTitle, alias, strictSet.has(alias));
+            if (stripped !== null) {
+              matchedDef = def;
+              break;
+            }
+          }
+          if (matchedDef) break;
+        }
+      }
+
+      const artistDisplay = matchedDef
+        ? matchedDef.display
+        : (!ignoreCodes.has(normCode) ? (ARTIST_KR_NAMES[normCode] || normCode) : '');
+
+      const aliasesToStrip = new Set();
+      if (matchedDef) {
+        aliasesToStrip.add(matchedDef.code);
+        aliasesToStrip.add(matchedDef.display);
+        for (const a of matchedDef.aliases) aliasesToStrip.add(a);
+      } else if (artistDisplay) {
+        aliasesToStrip.add(artistDisplay);
+        if (normCode) aliasesToStrip.add(normCode);
+      }
+      const stripList = Array.from(aliasesToStrip).filter(Boolean).sort((a, b) => b.length - a.length);
+      const strictSet = new Set(matchedDef?.strictAliases || []);
+
+      for (let pass = 0; pass < 3; pass++) {
+        let changed = false;
+        for (const alias of stripList) {
+          const isStrict = strictSet.has(alias) && normCode !== 'SURL';
+          const next = tryStripArtistAliasPrefix(cleanTitle, alias, isStrict);
+          if (next !== null && next.length > 0) {
+            cleanTitle = next;
+            changed = true;
+            break;
+          }
+        }
+        if (!changed) break;
+      }
+
+      const finalBody = leadingTag ? `${leadingTag} ${cleanTitle}`.trim() : cleanTitle;
+      if (artistDisplay && stripList.some((a) => a.toLowerCase() === finalBody.toLowerCase())) {
+        return artistDisplay;
+      }
+      return artistDisplay ? `${artistDisplay} · ${finalBody}` : finalBody;
+    }
+
+    function formatDisplayTitle(s) {
+      if (!s) return '(제목 없음)';
+      return formatScheduleDisplayTitle(s.artist, getDisplayTitle(s));
+    }
+
     function getArtistTheme(s) {
-      if (!s) return { accent: '#cbd5e1', bg: '#ffffff' };
-      if (isCancelledSchedule(s)) return { accent: '#f87171', bg: '#fff5f5' };
-      if (ARTIST_THEMES[s.artist]) return ARTIST_THEMES[s.artist];
+      const dark = isDarkThemeActive();
+      const resolveTheme = (t) => ({
+        accent: dark && t.darkAccent ? t.darkAccent : t.accent,
+        bg: dark ? (t.darkBg || '#161f2e') : t.bg,
+      });
+      if (!s) return dark ? { accent: '#64748b', bg: '#111827' } : { accent: '#cbd5e1', bg: '#ffffff' };
+      if (isCancelledSchedule(s)) return dark ? { accent: '#f87171', bg: '#2b1417' } : { accent: '#f87171', bg: '#fff5f5' };
+      if (ARTIST_THEMES[s.artist]) return resolveTheme(ARTIST_THEMES[s.artist]);
       const prefix = getDisplayTitle(s).replace(/^\([^)]+\)\s*/, '').split(/[\s-(]/)[0].trim();
-      if (ARTIST_THEMES[prefix]) return ARTIST_THEMES[prefix];
+      if (ARTIST_THEMES[prefix]) return resolveTheme(ARTIST_THEMES[prefix]);
       return isInfoOnly(s)
-        ? { accent: '#cbd5e1', bg: '#f8fafc' }
-        : { accent: '#60a5fa', bg: '#f3f8ff' };
+        ? (dark ? { accent: '#64748b', bg: '#161f2e' } : { accent: '#cbd5e1', bg: '#f8fafc' })
+        : (dark ? { accent: '#60a5fa', bg: '#102138' } : { accent: '#60a5fa', bg: '#f3f8ff' });
     }
 
     const TEAM_META = {
@@ -8114,12 +9757,12 @@
     ];
     const ALLOWED_LOAN_TEAMS = ['매니지먼트', '크리에이티브', '마케팅', 'A&R', 'the vault', 'MPMG MUSIC'];
     const LOAN_TEAM_THEME = {
-      '매니지먼트': { key: 'management', cls: 'team-management', badgeCls: 'badge-team-management', accent: '#0284c7', bg: '#f0f9ff', text: '#0369a1' },
-      '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: '#db2777', bg: '#fdf2f8', text: '#be185d' },
-      '마케팅': { key: 'marketing', cls: 'team-marketing', badgeCls: 'badge-team-marketing', accent: '#059669', bg: '#ecfdf5', text: '#047857' },
-      'A&R': { key: 'anr', cls: 'team-anr', badgeCls: 'badge-team-anr', accent: '#d97706', bg: '#fffbeb', text: '#b45309' },
-      'the vault': { key: 'thevault', cls: 'team-thevault', badgeCls: 'badge-team-thevault', accent: '#3f3f46', bg: '#f4f4f5', text: '#27272a' },
-      'MPMG MUSIC': { key: 'mpmgmusic', cls: 'team-mpmgmusic', badgeCls: 'badge-team-mpmgmusic', accent: '#29298c', bg: '#ededf9', text: '#29298c' },
+      '매니지먼트': { key: 'management', cls: 'team-management', badgeCls: 'badge-team-management', accent: 'var(--team-management-accent)', bg: 'var(--team-management-bg)', text: 'var(--team-management-text)' },
+      '크리에이티브': { key: 'creative', cls: 'team-creative', badgeCls: 'badge-team-creative', accent: 'var(--team-creative-accent)', bg: 'var(--team-creative-bg)', text: 'var(--team-creative-text)' },
+      '마케팅': { key: 'marketing', cls: 'team-marketing', badgeCls: 'badge-team-marketing', accent: 'var(--team-marketing-accent)', bg: 'var(--team-marketing-bg)', text: 'var(--team-marketing-text)' },
+      'A&R': { key: 'anr', cls: 'team-anr', badgeCls: 'badge-team-anr', accent: 'var(--team-anr-accent)', bg: 'var(--team-anr-bg)', text: 'var(--team-anr-text)' },
+      'the vault': { key: 'thevault', cls: 'team-thevault', badgeCls: 'badge-team-thevault', accent: 'var(--team-thevault-accent)', bg: 'var(--team-thevault-bg)', text: 'var(--team-thevault-text)' },
+      'MPMG MUSIC': { key: 'mpmgmusic', cls: 'team-mpmgmusic', badgeCls: 'badge-team-mpmgmusic', accent: 'var(--team-mpmgmusic-accent)', bg: 'var(--team-mpmgmusic-bg)', text: 'var(--team-mpmgmusic-text)' },
     };
 
     function getLoanTeamTheme(teamName) {
@@ -8127,9 +9770,9 @@
         key: 'default',
         cls: '',
         badgeCls: 'badge-loan',
-        accent: '#0f766e',
-        bg: '#f0fdfa',
-        text: '#0f766e',
+        accent: 'var(--team-mintpaper-accent)',
+        bg: 'var(--team-mintpaper-bg)',
+        text: 'var(--team-mintpaper-text)',
       };
     }
 
@@ -8389,7 +10032,7 @@
             <div class="inline-detail-left">
               <span class="inline-detail-date">${esc(timeLabel(s))}</span>
               <div class="inline-detail-title-wrap">
-                <span class="inline-detail-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+                <span class="inline-detail-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
                 ${locHtml}
               </div>
             </div>
@@ -8517,7 +10160,7 @@
                 schedule: s,
                 artist: s.artist,
                 artistLabel: getArtistDisplayName(s.artist),
-                title: getDisplayTitle(s),
+                title: formatDisplayTitle(s),
                 time: timeLabel(s),
                 deptKey: dept.key,
                 deptLabel: dept.label,
@@ -8577,7 +10220,7 @@
             scheduleId: s.id,
             artist: s.artist,
             artistLabel: getArtistDisplayName(s.artist),
-            title: getDisplayTitle(s),
+            title: formatDisplayTitle(s),
             time: timeLabel(s),
           });
         }
@@ -8608,25 +10251,39 @@
     }
 
     function stripArtistPrefixFromTitle(title, artistCode) {
-      const raw = String(title || '').trim();
+      let raw = String(title || '').trim();
       if (!raw) return '(제목 없음)';
+      const normCode = normalizeArtistCode(artistCode);
+      const def = ARTIST_ALIAS_DEFS.find(
+        (d) =>
+          d.code.toLowerCase() === normCode.toLowerCase() ||
+          d.display.toLowerCase() === normCode.toLowerCase() ||
+          d.aliases.some((a) => a.toLowerCase() === normCode.toLowerCase())
+      );
       const aliases = new Set();
-      if (artistCode) {
+      if (def) {
+        aliases.add(def.code);
+        aliases.add(def.display);
+        for (const a of def.aliases) aliases.add(a);
+      } else if (artistCode && artistCode !== '기타' && artistCode !== '미분류') {
         aliases.add(artistCode);
         const kr = getArtistDisplayName(artistCode);
         if (kr) aliases.add(kr);
-        if (artistCode === 'OurR') { aliases.add('ORR'); aliases.add('아월'); }
-        if (artistCode === 'imzoo') { aliases.add('IMZ'); aliases.add('임지우'); }
-        if (artistCode === 'SURL') { aliases.add('설'); }
       }
-      for (const alias of aliases) {
-        if (!alias || alias === '기타' || alias === '미분류') continue;
-        const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = new RegExp(`^(?:\\(${escaped}\\)|\\[${escaped}\\]|${escaped})\\s*[-–—:]\\s*`, 'i');
-        if (re.test(raw)) {
-          const stripped = raw.replace(re, '').trim();
-          if (stripped) return stripped;
+      const list = Array.from(aliases).filter(Boolean).sort((a, b) => b.length - a.length);
+      const strictSet = new Set(def?.strictAliases || []);
+      for (let pass = 0; pass < 3; pass++) {
+        let changed = false;
+        for (const alias of list) {
+          const isStrict = strictSet.has(alias) && normCode !== 'SURL';
+          const next = tryStripArtistAliasPrefix(raw, alias, isStrict);
+          if (next !== null && next.length > 0) {
+            raw = next;
+            changed = true;
+            break;
+          }
         }
+        if (!changed) break;
       }
       return raw;
     }
@@ -9199,8 +10856,8 @@
               if (commonMgrs.length > 0) reasons.push(commonMgrs.join(', '));
               if (commonVehs.length > 0) reasons.push(`차량 ${commonVehs.join(', ')}`);
               const reasonText = reasons.join(' / ');
-              map.get(a.id).push(`${reasonText}: ${getDisplayTitle(b)} (${bAllDay ? '종일' : b.startTime})`);
-              map.get(b.id).push(`${reasonText}: ${getDisplayTitle(a)} (${aAllDay ? '종일' : a.startTime})`);
+              map.get(a.id).push(`${reasonText}: ${formatDisplayTitle(b)} (${bAllDay ? '종일' : b.startTime})`);
+              map.get(b.id).push(`${reasonText}: ${formatDisplayTitle(a)} (${aAllDay ? '종일' : a.startTime})`);
             }
           }
         }
@@ -9944,7 +11601,7 @@
             }
           }
           if (searchLower) {
-            const hay = `${s.title} ${s.location} ${s.memo} ${s.artist} ${getArtistDisplayName(s.artist)} ${(s.managers || []).join(' ')}`.toLowerCase();
+            const hay = `${s.title} ${formatDisplayTitle(s)} ${s.location} ${s.memo} ${s.artist} ${getArtistDisplayName(s.artist)} ${(s.managers || []).join(' ')}`.toLowerCase();
             if (!hay.includes(searchLower)) return false;
           }
           return true;
@@ -10147,7 +11804,7 @@
           `];
 
           for (const s of group) {
-            const displayTitle = getDisplayTitle(s);
+            const displayTitle = formatDisplayTitle(s);
             const theme = getArtistTheme(s);
             const isCancelled = isCancelledSchedule(s);
             const conf = conflicts.get(s.id);
@@ -10180,7 +11837,7 @@
         const isToday = dateStr === todayStr;
         const cardsHtml = [];
         for (const s of group) {
-          const displayTitle = getDisplayTitle(s);
+          const displayTitle = formatDisplayTitle(s);
           const theme = getArtistTheme(s);
           const isCancelled = isCancelledSchedule(s);
           const conf = conflicts.get(s.id);
@@ -10245,7 +11902,7 @@
         return `
           <button type="button" class="past-schedule-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
             ${dateBadgeHtml(s.date, true)}
-            <span class="past-title">${esc(getDisplayTitle(s))}</span>
+            <span class="past-title">${esc(formatDisplayTitle(s))}</span>
             <span class="past-mgr">${esc(mgrText)}</span>
           </button>
         `;
@@ -10309,7 +11966,7 @@
                     <span>${esc(timeLabel(s))}</span>
                     <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
                   </div>
-                  <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
+                  <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
                   ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
                   <div class="week-card-foot">${managerCellHtml(s)}</div>
                 </button>
@@ -10394,7 +12051,7 @@
         const visibleBars = prioritized.slice(0, 2);
         const minis = visibleBars
           .map((s) => {
-            const displayTitle = getDisplayTitle(s);
+            const displayTitle = formatDisplayTitle(s);
             const infoOnly = isInfoOnly(s);
             const theme = getArtistTheme(s);
             const isUnassigned = !infoOnly && !isCancelledSchedule(s) && !hasAnyAssignment(s);
@@ -10536,7 +12193,7 @@
           <div class="my-summary-card is-highlight">
             <span class="my-sum-label">다가오는 내 일정</span>
             <span class="my-sum-value">${esc(nextDdayLabel)}</span>
-            <span class="my-sum-sub">${upcoming ? esc(getDisplayTitle(upcoming)) : '이번 달 남은 배정 없음'}</span>
+            <span class="my-sum-sub">${upcoming ? esc(formatDisplayTitle(upcoming)) : '이번 달 남은 배정 없음'}</span>
           </div>
           <div class="my-summary-card">
             <span class="my-sum-label">${state.month}월 총 배정</span>
@@ -10874,7 +12531,7 @@
               <div class="qa-card-head-left">
                 ${dateBadgeHtml(s.date, true)}
                 <span class="qa-card-time">${esc(timeLabel(s))}</span>
-                <span class="qa-card-title">${esc(getDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+                <span class="qa-card-title">${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
               </div>
               <div class="qa-card-head-right">
                 <span class="qa-status-tag ${statusCls}">${statusText}</span>
@@ -13827,7 +15484,7 @@ function doGet(e) {
       }
       if (obj.isError) {
         card.className = 'mng-drive-card is-error';
-        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13px;color:#b45309;">${esc(obj.text)}</span><span class="mng-drive-sub">시·구 또는 도로명 주소를 입력해 주세요</span></div>`;
+        card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main mng-drive-error-text" style="font-size:13px;">${esc(obj.text)}</span><span class="mng-drive-sub">시·구 또는 도로명 주소를 입력해 주세요</span></div>`;
         return;
       }
       if (obj.isSame) {
@@ -13912,7 +15569,7 @@ function doGet(e) {
         <a class="mng-guide-row" href="${naverUrl}" target="_blank" rel="noopener noreferrer">
           <span class="mng-mode-title">
             <span class="mng-mode-badge">대중교통</span>
-            <span style="font-weight:700;color:#334155;">지하철 · 버스 경로</span>
+            <span class="mng-local-transit-title">지하철 · 버스 경로</span>
           </span>
           <span class="mng-transit-arrow"><span>길찾기</span>${MNG_ICONS.ext}</span>
         </a>
@@ -14338,7 +15995,7 @@ function doGet(e) {
       }
 
       $('schId').value = item?.id || '';
-      $('schTitle').value = item ? getDisplayTitle(item) : '';
+      $('schTitle').value = item ? formatDisplayTitle(item) : '';
       const dateVal = item?.date || presetDate || getTodayKstStr();
       const startVal = item?.startTime || '00:00';
       const endVal = item?.endTime || '00:00';
@@ -14950,6 +16607,7 @@ function doGet(e) {
       $('pwNew').value = '';
       $('pwConfirm').value = '';
       $('pwChangeMsg').textContent = '';
+      syncThemeButtonsUI(getStoredThemeMode(), isDarkThemeActive() ? 'dark' : 'light');
       openModal('myAccountModal');
     }
 
@@ -16066,7 +17724,7 @@ function doGet(e) {
 
       const payload = {
         artist: artistVal,
-        title: $('schTitle').value.trim(),
+        title: (id && existingItem) ? (existingItem.title || $('schTitle').value.trim()) : $('schTitle').value.trim(),
         date: isDaouItem ? (existingItem?.date || $('schDate').value) : $('schDate').value,
         startTime: isDaouItem
           ? (existingItem?.startTime || '00:00')
@@ -16099,7 +17757,7 @@ function doGet(e) {
         });
         savedScheduleId = addedRef.id;
         savedNextItem = { id: savedScheduleId, ...payload, source: 'manual', daouDeleted: false };
-        await writeLog('일정 등록', `${payload.date} ${payload.title}`);
+        await writeLog('일정 등록', `${payload.date} ${formatScheduleDisplayTitle(payload.artist, payload.title)}`);
         if (typeof notifyScheduleChange === 'function') {
           notifyScheduleChange({ mode: 'create', prev: null, next: savedNextItem, actor: getRealStaffProfile() || user });
         }
@@ -16147,7 +17805,7 @@ function doGet(e) {
         if (typeof cancelCoalescedQaWrite === 'function') cancelCoalescedQaWrite(id);
         await updateDoc(doc(db, 'schedules', id), updateData);
         savedNextItem = { ...(existingItem || {}), ...updateData, id };
-        await writeLog('일정 수정/배정', `${payload.title} (담당자: ${managers.join(', ') || '미배정'})`);
+        await writeLog('일정 수정/배정', `${formatScheduleDisplayTitle(payload.artist, payload.title)} (담당자: ${managers.join(', ') || '미배정'})`);
         if (typeof notifyScheduleChange === 'function') {
           notifyScheduleChange({ mode: 'update', prev: existingItem, next: savedNextItem, actor: getRealStaffProfile() || user });
         }
@@ -16305,7 +17963,7 @@ function doGet(e) {
       const lines = [header.join(',')].concat(
         rows.map((s) => {
           const mgrText = (s.managers || []).length > 0 ? s.managers.join('/') : isInfoOnly(s) ? '배정불필요' : '';
-          return [s.date, s.startTime, s.endTime, getArtistDisplayName(s.artist), getDisplayTitle(s), s.location, mgrText, s.source, s.memo]
+          return [s.date, s.startTime, s.endTime, getArtistDisplayName(s.artist), formatDisplayTitle(s), s.location, mgrText, s.source, s.memo]
             .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
             .join(',');
         })
@@ -17401,7 +19059,7 @@ function doGet(e) {
               <span class="cal-tip-time">${esc(timeLabel(s))}</span>
               ${tags.join('')}
             </div>
-            <div class="cal-tip-title">${esc(getDisplayTitle(s))}</div>
+            <div class="cal-tip-title">${esc(formatDisplayTitle(s))}</div>
             <div class="cal-tip-meta ${assign.cls}">${esc(assign.text)}</div>
           </div>
         `;
@@ -17849,7 +19507,7 @@ function doGet(e) {
           updatedAt: serverTimestamp(),
         });
         const mergedDetail = Array.from(entry.logParts.values()).join(' / ');
-        const titleForLog = `${entry.firstPrev.date} ${getDisplayTitle(entry.firstPrev)}${mergedDetail ? ` (${mergedDetail})` : ''}`;
+        const titleForLog = `${entry.firstPrev.date} ${formatDisplayTitle(entry.firstPrev)}${mergedDetail ? ` (${mergedDetail})` : ''}`;
         writeLog('빠른 배정', titleForLog);
         const nextSnap = {
           ...entry.firstPrev,
@@ -17984,94 +19642,10 @@ function doGet(e) {
       return a.every((x) => bSet.has(x));
     }
 
-    const NOTIF_ARTIST_ALIAS_DEFS = [
-      { code: 'SRN', display: '소란', aliases: ['SRN', '소란'] },
-      { code: 'THAP', display: '쏜애플', aliases: ['THAP', '쏜애플'] },
-      { code: 'TCD', display: '터치드', aliases: ['TCD', '터치드'] },
-      { code: 'LCN', display: '라쿠나', aliases: ['LCN', '라쿠나'] },
-      { code: 'SURL', display: 'SURL', aliases: ['SURL', '설'] },
-      { code: 'YDB', display: '유다빈밴드', aliases: ['YDB', '유다빈밴드'] },
-      { code: 'SLTN', display: '솔루션스', aliases: ['SLTN', '솔루션스'] },
-      { code: 'CFW', display: '컨파인드 화이트', aliases: ['CFW', '컨파인드 화이트', '컨파인드화이트'] },
-      { code: 'imzoo', display: 'imzoo', aliases: ['imzoo', 'IMZ', '임지우'] },
-      { code: 'KIK', display: 'KIK', aliases: ['KIK'] },
-      { code: 'OurR', display: 'OurR', aliases: ['OurR', 'ORR', '아월'] },
-      { code: 'LJH', display: '이준형', aliases: ['LJH', '이준형'] },
-    ];
-
-    function escapeRegExpNotif(s) {
-      return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
+    const NOTIF_ARTIST_ALIAS_DEFS = ARTIST_ALIAS_DEFS;
 
     function formatNotificationScheduleLabel(artistCode, rawTitle) {
-      const rawCode = String(artistCode || '').trim();
-      const normCode = rawCode === 'ORR' ? 'OurR' : rawCode === 'IMZ' ? 'imzoo' : rawCode;
-      const ignoreCodes = new Set(['', '기타', '미분류', '합주', '섭외', '근태']);
-
-      let matchedDef = NOTIF_ARTIST_ALIAS_DEFS.find(
-        (d) =>
-          d.code.toLowerCase() === normCode.toLowerCase() ||
-          d.display.toLowerCase() === normCode.toLowerCase() ||
-          d.aliases.some((a) => a.toLowerCase() === normCode.toLowerCase())
-      );
-
-      let cleanTitle = String(rawTitle || '').trim();
-      if (!cleanTitle) cleanTitle = '(제목 없음)';
-
-      const tryStripAlias = (text, alias) => {
-        const escA = escapeRegExpNotif(alias);
-        const reSep = new RegExp(`^(?:\\(${escA}\\)|\\[${escA}\\]|${escA})(?:\\s*[-–—:·/|]\\s*|\\s+(?=[\\(\\[가-힣A-Za-z0-9]))`, 'i');
-        const m = text.match(reSep);
-        if (!m) return null;
-        return text.slice(m[0].length).trim();
-      };
-
-      if (!matchedDef) {
-        for (const def of NOTIF_ARTIST_ALIAS_DEFS) {
-          const sortedAliases = def.aliases.slice().sort((a, b) => b.length - a.length);
-          for (const alias of sortedAliases) {
-            const stripped = tryStripAlias(cleanTitle, alias);
-            if (stripped !== null) {
-              matchedDef = def;
-              break;
-            }
-          }
-          if (matchedDef) break;
-        }
-      }
-
-      const artistDisplay = matchedDef
-        ? matchedDef.display
-        : (!ignoreCodes.has(normCode) ? (ARTIST_KR_NAMES[normCode] || normCode) : '');
-
-      const aliasesToStrip = new Set();
-      if (matchedDef) {
-        aliasesToStrip.add(matchedDef.code);
-        aliasesToStrip.add(matchedDef.display);
-        for (const a of matchedDef.aliases) aliasesToStrip.add(a);
-      } else if (artistDisplay) {
-        aliasesToStrip.add(artistDisplay);
-        if (normCode) aliasesToStrip.add(normCode);
-      }
-      const stripList = Array.from(aliasesToStrip).filter(Boolean).sort((a, b) => b.length - a.length);
-
-      for (let pass = 0; pass < 3; pass++) {
-        let changed = false;
-        for (const alias of stripList) {
-          const next = tryStripAlias(cleanTitle, alias);
-          if (next !== null && next.length > 0) {
-            cleanTitle = next;
-            changed = true;
-            break;
-          }
-        }
-        if (!changed) break;
-      }
-
-      if (artistDisplay && stripList.some((a) => a.toLowerCase() === cleanTitle.toLowerCase())) {
-        return artistDisplay;
-      }
-      return artistDisplay ? `${artistDisplay} · ${cleanTitle}` : cleanTitle;
+      return formatScheduleDisplayTitle(artistCode, rawTitle);
     }
 
     function isSamsungInternetStandalone() {
@@ -19622,6 +21196,41 @@ function doGet(e) {
         showToast('업데이트 소식이 삭제되었습니다.', 'danger');
       }
     });
+
+    // =========================================================
+    // [v51] 다크모드 테마 초기화 및 이벤트 바인딩
+    // =========================================================
+    applyThemeMode(getStoredThemeMode(), { persist: false, rerender: false });
+
+    const handleQuickThemeToggle = () => {
+      const nextMode = isDarkThemeActive() ? 'light' : 'dark';
+      applyThemeMode(nextMode, { persist: true, rerender: true });
+      if (typeof showToast === 'function' && !$('appScreen')?.classList.contains('hidden')) {
+        showToast(nextMode === 'dark' ? '다크 모드로 전환했습니다.' : '라이트 모드로 전환했습니다.');
+      }
+    };
+    $('btnThemeToggle')?.addEventListener('click', handleQuickThemeToggle);
+    $('btnAuthThemeToggle')?.addEventListener('click', handleQuickThemeToggle);
+
+    document.querySelectorAll('[data-theme-mode-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.themeModeOpt || 'system';
+        applyThemeMode(mode, { persist: true, rerender: true });
+        const labelMap = { system: '시스템 자동', light: '라이트', dark: '다크' };
+        showToast(`화면 테마: ${labelMap[mode] || mode}`);
+      });
+    });
+
+    try {
+      const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSystemThemeChange = () => {
+        if (getStoredThemeMode() === 'system') {
+          applyThemeMode('system', { persist: false, rerender: true });
+        }
+      };
+      if (darkMql.addEventListener) darkMql.addEventListener('change', onSystemThemeChange);
+      else if (darkMql.addListener) darkMql.addListener(onSystemThemeChange);
+    } catch (_) {}
   </script>
 </body>
 </html>
