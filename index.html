@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="45">
+<html lang="ko" data-app-version="46">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6174,46 +6174,50 @@
       border: 1px solid var(--border);
     }
 
-    /* [v44] 모바일 스와이프 시 하단 메뉴 미세 흔들림 방지 & 일정 상세 일시 행 정렬 */
-    .mobile-nav {
-      transform: translateZ(0);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      will-change: transform;
-      contain: layout style;
+    /* [v46] 모바일 스와이프 하단 메뉴 흔들림 근본 차단 & 일정 상세 일시 행 정렬 통일 */
+    #appScreen,
+    .main {
+      overflow-x: clip;
     }
     .sch-dt-readonly-card {
+      display: flex;
       align-items: center;
       gap: 8px;
+      min-height: 42px;
       line-height: 1.2;
     }
     .sch-dt-date-text,
     .sch-dt-time-pill {
       display: inline-flex;
       align-items: center;
-      line-height: 1.2;
+      line-height: 1;
     }
-    .sch-dt-edit-row {
+    .modal .sch-dt-edit-row {
+      display: flex;
       align-items: center;
       gap: 8px;
     }
-    .sch-dt-edit-row .input {
+    .modal .sch-dt-edit-row input[type="date"].input,
+    .modal .sch-dt-edit-row .allday-toggle-pill {
       height: 42px;
       min-height: 42px;
+      box-sizing: border-box;
+      margin: 0;
     }
-    .allday-toggle-pill {
-      height: 42px;
-      min-height: 42px;
+    .modal .sch-dt-edit-row .allday-toggle-pill {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
     }
-
-    /* [v45] 모바일 스와이프 시 하단 메뉴 흔들림 완전 차단 */
     @media (max-width: 960px) {
       html, body {
         max-width: 100%;
         overflow-x: clip;
         overscroll-behavior-x: none;
+      }
+      .main > section.tab-enter-right,
+      .main > section.tab-enter-left {
+        animation: tabFadeIn 0.16s ease-out;
       }
       .mobile-nav {
         position: fixed !important;
@@ -6221,11 +6225,17 @@
         right: 0 !important;
         bottom: 0 !important;
         width: 100% !important;
-        transform: none !important;
+        contain: none !important;
+        transform: translate3d(0, 0, 0) !important;
         will-change: auto !important;
-        backface-visibility: visible !important;
-        -webkit-backface-visibility: visible !important;
+        backface-visibility: hidden !important;
+        -webkit-backface-visibility: hidden !important;
         touch-action: manipulation;
+      }
+      .modal .sch-dt-edit-row input[type="date"].input,
+      .modal .sch-dt-edit-row .allday-toggle-pill {
+        height: 40px;
+        min-height: 40px;
       }
     }
   </style>
@@ -6531,7 +6541,7 @@
 
       <!-- 탭 4: 인원·권한 및 데이터 관리 -->
       <section id="tab-settings" class="hidden">
-        <div class="panel">
+        <div id="staffManagePanel" class="panel">
           <div class="tab-sticky-head">
             <div class="toolbar">
               <strong>직원 및 세부 권한 관리</strong>
@@ -7410,7 +7420,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '45';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '46';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7419,7 +7429,7 @@
     async function checkForAppUpdate(force = false) {
       if (!/^https?:$/i.test(window.location.protocol)) return false;
       const now = Date.now();
-      const intervalMs = baselinePageSig ? 300000 : 1800000;
+      const intervalMs = baselinePageSig ? 600000 : 1800000;
       if (!force && now - lastUpdateCheckAt < intervalMs) return false;
       lastUpdateCheckAt = now;
       try {
@@ -7687,10 +7697,13 @@
       },
     };
 
+    const INITIAL_LANDING_SEARCH = window.location.search || '';
     const state = {
       authUser: null,
       impersonateEmail: '',
       staffList: [],
+      staffLoaded: false,
+      vehicleLoansUnsub: null,
       schedules: [],
       schedulesByDate: new Map(),
       logs: [],
@@ -9006,9 +9019,9 @@
     function getDefaultScheduleWindow() {
       const today = getTodayKstStr();
       const [y, m] = today.split('-').map(Number);
-      // 월 경계 고정(전월 1일 ~ 12개월 뒤 말일): 같은 달 동안 쿼리 키가 불변이라 IndexedDB 캐시 적중률 극대화
+      // [v46] 100명 무료 서버 최적화: 전월 1일 ~ 3개월 뒤 말일(5개월 창) 고정으로 초기 Firestore Read ~65% 절감
       const startObj = new Date(y, m - 2, 1);
-      const endObj = new Date(y, m + 12, 0);
+      const endObj = new Date(y, m + 3, 0);
       return {
         start: `${startObj.getFullYear()}-${pad2(startObj.getMonth() + 1)}-01`,
         end: `${endObj.getFullYear()}-${pad2(endObj.getMonth() + 1)}-${pad2(endObj.getDate())}`,
@@ -9091,11 +9104,11 @@
         }
         state.schedulesByDate = byDate;
         recomputeMyChanges();
-        renderAppShell();
-        renderActiveTab();
+        scheduleCoalescedRender();
         if (!$('vehicleBoardModal').classList.contains('hidden')) {
           renderVehicleBoardModal();
         }
+        if (typeof flushPendingLandingSchedule === 'function') flushPendingLandingSchedule();
       });
     }
 
@@ -9215,10 +9228,14 @@
             await setDoc(staffDocRef, { members: [initialAdmin], updatedAt: serverTimestamp() });
             return;
           }
+          const wasLoaded = state.staffLoaded;
           state.staffList = list;
+          state.staffLoaded = true;
           updateImpersonateOptions();
-          renderAppShell();
-          renderActiveTab();
+          scheduleCoalescedRender();
+          if (!wasLoaded && typeof syncNotificationListenerForEffectiveUser === 'function') {
+            syncNotificationListenerForEffectiveUser();
+          }
         })
       );
 
@@ -9260,21 +9277,45 @@
       }
 
       if (typeof startV42Listeners === 'function') startV42Listeners(user);
+    }
+
+    let renderBatchFrame = 0;
+    function scheduleCoalescedRender() {
+      if (!state.staffLoaded) return;
+      if (renderBatchFrame) return;
+      renderBatchFrame = requestAnimationFrame(() => {
+        renderBatchFrame = 0;
+        if (!getEffectiveUser()) return;
+        renderAppShell();
+        renderActiveTab();
+      });
+    }
+
+    // [v46] 100명 최적화: 차량 배차 데이터는 배차표/빠른배정/일정상세 진입 시에만 지연 구독
+    function ensureVehicleLoansSubscribed() {
+      if (state.vehicleLoansUnsub || !state.authUser) return;
       const loansDocRef = doc(db, 'app_settings', 'vehicle_loans');
-      state.baseUnsubs.push(
-        onSnapshot(loansDocRef, (snap) => {
-          state.vehicleLoans = snap.exists() && Array.isArray(snap.data()?.loans) ? snap.data().loans : [];
-          if (!$('vehicleBoardModal').classList.contains('hidden')) {
-            renderVehicleBoardModal();
-          }
-          if (state.activeTab === 'quickassign') {
-            renderQuickAssignTab();
-          }
-        })
-      );
+      state.vehicleLoansUnsub = onSnapshot(loansDocRef, (snap) => {
+        state.vehicleLoans = snap.exists() && Array.isArray(snap.data()?.loans) ? snap.data().loans : [];
+        if (!$('vehicleBoardModal').classList.contains('hidden')) {
+          renderVehicleBoardModal();
+        }
+        if (state.activeTab === 'quickassign') {
+          renderQuickAssignTab();
+        }
+      }, () => {});
     }
 
     function stopRealtimeListeners() {
+      if (renderBatchFrame) {
+        cancelAnimationFrame(renderBatchFrame);
+        renderBatchFrame = 0;
+      }
+      state.staffLoaded = false;
+      if (state.vehicleLoansUnsub) {
+        try { state.vehicleLoansUnsub(); } catch (_) {}
+        state.vehicleLoansUnsub = null;
+      }
       for (const unsub of state.baseUnsubs) {
         try { unsub(); } catch (_) {}
       }
@@ -10389,6 +10430,7 @@
     }
 
     function renderQuickAssignTab() {
+      ensureVehicleLoansSubscribed();
       const user = getEffectiveUser();
       const ym = ymKey(state.year, state.month);
       const visible = getVisibleSchedules()
@@ -12300,6 +12342,7 @@ function doGet(e) {
     function renderSettingsTab() {
       const user = getEffectiveUser();
       const isAdmin = isAdminRole(user?.role);
+      $('staffManagePanel')?.classList.toggle('hidden', !isAdmin);
       $('btnAddStaff').classList.toggle('hidden', !isAdmin);
       $('btnBulkAddStaff').classList.toggle('hidden', !isAdmin);
       $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
@@ -13965,8 +14008,10 @@ function doGet(e) {
     }
 
     function openScheduleModal(scheduleId = null, presetDate = '') {
+      ensureVehicleLoansSubscribed();
       const user = getEffectiveUser();
-      const item = findScheduleById(scheduleId);
+      const resolvedId = scheduleId && typeof scheduleId === 'object' ? (scheduleId.id || '') : scheduleId;
+      const item = findScheduleById(resolvedId);
       const isNew = !item;
       const infoOnly = isInfoOnly(item);
       const canModifyFields = isNew ? Boolean(user?.canCreate) : Boolean(user?.canEdit);
@@ -14249,6 +14294,7 @@ function doGet(e) {
     // [v20] 법인 차량 배차표 모달 렌더링
     // =========================================================
     function renderVehicleBoardModal() {
+      ensureVehicleLoansSubscribed();
       const user = getEffectiveUser();
       const canLoan = canManageVehicleLoans(user);
       const isWeek = state.vbMode === 'week';
@@ -15839,7 +15885,13 @@ function doGet(e) {
         return;
       }
 
+      const actorUser = getEffectiveUser();
       const existing = state.staffList.find((s) => s.email.toLowerCase() === (origEmail || email));
+      if (actorUser?.role !== 'admin' && (role === 'admin' || existing?.role === 'admin')) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = '총괄 관리자 계정은 총괄 관리자만 생성·수정할 수 있습니다.';
+        return;
+      }
       saveBtn.disabled = true;
       msgEl.style.color = 'var(--muted)';
       msgEl.textContent = isEdit ? '권한 정보를 저장하는 중...' : '로그인 계정과 권한을 생성하는 중...';
@@ -15907,6 +15959,16 @@ function doGet(e) {
     $('btnDeleteStaff').addEventListener('click', async () => {
       const email = $('stfOrigEmail').value.toLowerCase();
       if (!email) return;
+      const actorUser = getEffectiveUser();
+      const targetStaff = state.staffList.find((s) => s.email.toLowerCase() === email);
+      if (targetStaff?.role === 'admin' && actorUser?.role !== 'admin') {
+        showToast('총괄 관리자 계정은 삭제할 수 없습니다.', 'warn');
+        return;
+      }
+      if (email === (state.authUser?.email || '').toLowerCase()) {
+        showToast('현재 로그인한 본인 계정은 삭제할 수 없습니다.', 'warn');
+        return;
+      }
       const ok = await showAppConfirm(`${email} 직원을 권한 목록에서 제거할까요?`, {
         okText: '삭제',
         cancelText: '취소',
@@ -16719,6 +16781,9 @@ function doGet(e) {
         state.impersonateEmail = impChip.dataset.impersonate;
         recomputeMyChanges();
         updateImpersonateOptions();
+        if (typeof syncNotificationListenerForEffectiveUser === 'function') {
+          syncNotificationListenerForEffectiveUser();
+        }
         renderAppShell();
         renderActiveTab();
         return;
@@ -17414,31 +17479,102 @@ function doGet(e) {
     });
 
     // =========================================================
-    // [v42] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동
+    // [v46] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
     // =========================================================
     const VAPID_PUBLIC_KEY_STORAGE = 'mpmg_vapid_public_key_v1';
     const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
+    const RELEASE_CACHE_KEY = 'mpmg_release_notes_cache_v1';
+    const RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
     const QA_PUSH_DEBOUNCE_MS = 25000;
     const qaPushPendingMap = new Map();
+    let pendingLandingScheduleId = '';
+    let landingParamsConsumed = false;
+    let activeNotifDocEmail = '';
+    let lastReleaseFetchAt = 0;
 
     function safeNotifDocId(email) {
       return String(email || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
     }
 
+    function cleanVapidPublicKey(raw) {
+      return String(raw || '').trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
+    }
+
     function urlBase64ToUint8Array(base64String) {
-      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const cleaned = cleanVapidPublicKey(base64String);
+      const padding = '='.repeat((4 - (cleaned.length % 4)) % 4);
+      const base64 = (cleaned + padding).replace(/-/g, '+').replace(/_/g, '/');
       const rawData = atob(base64);
       const outputArray = new Uint8Array(rawData.length);
       for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
       return outputArray;
     }
 
-    // PWA Service Worker 등록 (로그인 유지한 채 백그라운드 업데이트)
-    if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // [v46] ES Module에서 window.load 이벤트를 놓치지 않도록 즉시 Service Worker 등록
+    const swRegPromise =
+      'serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)
+        ? navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => null)
+        : Promise.resolve(null);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        const msg = event?.data;
+        if (msg?.type === 'OPEN_SCHEDULE' && msg.scheduleId) {
+          const target = findScheduleById(msg.scheduleId);
+          if (target) {
+            openScheduleModal(target.id);
+          } else {
+            pendingLandingScheduleId = String(msg.scheduleId);
+          }
+        }
       });
+    }
+
+    async function ensureSwRegistration() {
+      if (!('serviceWorker' in navigator)) return null;
+      let reg = (await navigator.serviceWorker.getRegistration('./').catch(() => null)) || (await swRegPromise);
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      }
+      if (reg && !reg.active) {
+        const ready = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((resolve) => setTimeout(() => resolve(reg), 4000)),
+        ]);
+        return ready || reg;
+      }
+      return reg;
+    }
+
+    async function resolveVapidPublicKey(forceFresh = false) {
+      if (!forceFresh) {
+        const cached = cleanVapidPublicKey(localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE));
+        if (cached && cached.length >= 60) return cached;
+      }
+      // 1) Firestore app_settings/push_config
+      try {
+        const cfgSnap = await getDoc(doc(db, 'app_settings', 'push_config'));
+        const fsKey = cfgSnap.exists() ? cleanVapidPublicKey(cfgSnap.data()?.vapidPublicKey) : '';
+        if (fsKey && fsKey.length >= 60) {
+          localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, fsKey);
+          return fsKey;
+        }
+      } catch (_) {}
+      // 2) Cloudflare Worker GET / 자동 공개키 조회
+      if (typeof MNG_TRANSIT_PROXY_URL === 'string' && MNG_TRANSIT_PROXY_URL) {
+        try {
+          const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            const wKey = cleanVapidPublicKey(data?.vapidPublicKey);
+            if (wKey && wKey.length >= 60) {
+              localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, wKey);
+              return wKey;
+            }
+          }
+        } catch (_) {}
+      }
+      return cleanVapidPublicKey(localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE));
     }
 
     function stopV42Listeners() {
@@ -17450,58 +17586,121 @@ function doGet(e) {
         try { state.releaseUnsub(); } catch (_) {}
         state.releaseUnsub = null;
       }
+      activeNotifDocEmail = '';
       state.notifications = [];
       state.releaseNotes = [];
     }
 
-    function startV42Listeners(user) {
-      stopV42Listeners();
-      // 1) 업데이트 소식 (app_settings/release_notes)
-      state.releaseUnsub = onSnapshot(doc(db, 'app_settings', 'release_notes'), (snap) => {
+    // [v46] 100명 최적화: 업데이트 소식은 상시 onSnapshot 대신 1회 조회 + 30분 로컬 캐시
+    async function fetchReleaseNotes(force = false) {
+      const now = Date.now();
+      if (!force && lastReleaseFetchAt > 0 && now - lastReleaseFetchAt < RELEASE_CACHE_TTL_MS) {
+        return;
+      }
+      if (!force && state.releaseNotes.length === 0) {
+        try {
+          const cachedRaw = localStorage.getItem(RELEASE_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && Array.isArray(parsed.items)) {
+              state.releaseNotes = parsed.items;
+              state.releaseLatestVer = parsed.latestVersion || (parsed.items[0]?.version || '');
+              updateReleaseBadgeUI();
+              if (now - Number(parsed.cachedAt || 0) < RELEASE_CACHE_TTL_MS) {
+                lastReleaseFetchAt = Number(parsed.cachedAt || now);
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      try {
+        const snap = await getDoc(doc(db, 'app_settings', 'release_notes'));
         const d = snap.exists() ? snap.data() : {};
-        state.releaseNotes = Array.isArray(d.items) ? d.items.slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)) : [];
-        state.releaseLatestVer = d.latestVersion || (state.releaseNotes[0]?.version || '');
+        const items = Array.isArray(d.items)
+          ? d.items.slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
+          : [];
+        state.releaseNotes = items;
+        state.releaseLatestVer = d.latestVersion || (items[0]?.version || '');
+        lastReleaseFetchAt = now;
+        try {
+          localStorage.setItem(
+            RELEASE_CACHE_KEY,
+            JSON.stringify({ items, latestVersion: state.releaseLatestVer, cachedAt: now })
+          );
+        } catch (_) {}
         updateReleaseBadgeUI();
         if (!$('releaseNotesModal').classList.contains('hidden')) renderReleaseNotesModal();
-      });
+      } catch (_) {}
+    }
 
-      // 2) 개인 알림함 (총괄 관리자 제외)
-      if (user?.email) {
-        const docId = safeNotifDocId(user.email);
-        const qNotif = query(
-          collection(db, 'user_notifications', docId, 'items'),
-          orderBy('createdAtMs', 'desc'),
-          limit(30)
-        );
-        state.notifUnsub = onSnapshot(qNotif, (snap) => {
-          state.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          updateNotifBadgeUI();
-          if (!$('notifModal').classList.contains('hidden')) renderNotifModal();
-        }, () => {});
+    function syncNotificationListenerForEffectiveUser() {
+      const eff = getEffectiveUser();
+      const targetEmail = eff && eff.role !== 'admin' && eff.email ? eff.email.toLowerCase() : '';
+      if (targetEmail === activeNotifDocEmail && (state.notifUnsub || !targetEmail)) {
+        updateNotifBadgeUI();
+        return;
       }
+      if (state.notifUnsub) {
+        try { state.notifUnsub(); } catch (_) {}
+        state.notifUnsub = null;
+      }
+      activeNotifDocEmail = targetEmail;
+      state.notifications = [];
+      updateNotifBadgeUI();
 
-      // URL 파라미터로 진입한 경우 (푸시 알림 클릭)
+      if (!targetEmail) return;
+      const docId = safeNotifDocId(targetEmail);
+      const qNotif = query(
+        collection(db, 'user_notifications', docId, 'items'),
+        orderBy('createdAtMs', 'desc'),
+        limit(25)
+      );
+      state.notifUnsub = onSnapshot(qNotif, (snap) => {
+        state.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        updateNotifBadgeUI();
+        if (!$('notifModal').classList.contains('hidden')) renderNotifModal();
+      }, () => {});
+    }
+
+    function startV42Listeners(user) {
+      stopV42Listeners();
+      fetchReleaseNotes(false);
+      if (state.staffLoaded) {
+        syncNotificationListenerForEffectiveUser();
+      }
       handlePushLandingParams();
     }
 
+    function flushPendingLandingSchedule() {
+      if (!pendingLandingScheduleId) return;
+      const target = findScheduleById(pendingLandingScheduleId);
+      if (target) {
+        pendingLandingScheduleId = '';
+        openScheduleModal(target.id);
+      }
+    }
+
     function handlePushLandingParams() {
+      if (landingParamsConsumed) return;
+      landingParamsConsumed = true;
       try {
-        const sp = new URLSearchParams(window.location.search);
+        const rawSearch = INITIAL_LANDING_SEARCH || window.location.search || '';
+        if (!rawSearch) return;
+        const sp = new URLSearchParams(rawSearch);
         const tabParam = sp.get('tab');
-        const schParam = sp.get('scheduleId');
+        const schParam = sp.get('openSchedule') || sp.get('scheduleId');
         if (tabParam && ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].includes(tabParam)) {
           state.activeTab = tabParam;
-          renderAppShell();
-          renderActiveTab();
+          if (state.staffLoaded) {
+            renderAppShell();
+            renderActiveTab();
+          }
         }
         if (schParam) {
-          setTimeout(() => {
-            const target = findScheduleById(schParam);
-            if (target && typeof openScheduleModal === 'function') openScheduleModal(target);
-          }, 800);
-        }
-        if (tabParam || schParam) {
-          history.replaceState(history.state, '', window.location.pathname);
+          pendingLandingScheduleId = schParam;
+          flushPendingLandingSchedule();
+          setTimeout(flushPendingLandingSchedule, 900);
         }
       } catch (_) {}
     }
@@ -17512,11 +17711,13 @@ function doGet(e) {
       const user = getEffectiveUser();
       if (!user || user.role === 'admin') {
         badge.classList.add('hidden');
+        syncTopIconGroupVisibility();
         return;
       }
       const unread = (state.notifications || []).filter((n) => !n.read).length;
       badge.textContent = unread > 9 ? '9+' : String(unread);
       badge.classList.toggle('hidden', unread === 0);
+      syncTopIconGroupVisibility();
     }
 
     function syncTopIconGroupVisibility() {
@@ -17525,6 +17726,7 @@ function doGet(e) {
       const visibleBtns = Array.from(grp.querySelectorAll('.top-icon-btn')).filter((b) => !b.classList.contains('hidden'));
       grp.classList.toggle('hidden', visibleBtns.length === 0);
     }
+
     function updateReleaseBadgeUI() {
       const badge = $('releaseBadge');
       if (!badge) return;
@@ -17534,92 +17736,187 @@ function doGet(e) {
       syncTopIconGroupVisibility();
     }
 
+    function setPushToggleButtonState(btn, isOn, disabled = false) {
+      if (!btn) return;
+      btn.disabled = disabled;
+      btn.classList.toggle('is-on', Boolean(isOn));
+      const labelSpan = btn.querySelector('span');
+      if (labelSpan) labelSpan.textContent = isOn ? 'ON' : 'OFF';
+    }
+
     async function refreshDevicePushUI() {
       const statusEl = $('notifPushStatus');
       const btn = $('btnToggleDevicePush');
       if (!statusEl || !btn) return;
       const user = getEffectiveUser();
-      if (user?.role === 'admin') {
+      const real = getRealStaffProfile();
+      if (!user || user.role === 'admin') {
         $('notifPushBar')?.classList.add('hidden');
         return;
       }
       $('notifPushBar')?.classList.remove('hidden');
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        statusEl.textContent = '이 브라우저는 웹 푸시를 지원하지 않습니다.';
-        btn.disabled = true;
+
+      if (state.impersonateEmail) {
+        setPushToggleButtonState(btn, false, true);
+        statusEl.textContent = '시점 전환 미리보기 중에는 기기 푸시를 변경할 수 없습니다.';
+        return;
+      }
+      if (real?.role === 'admin') {
+        $('notifPushBar')?.classList.add('hidden');
+        return;
+      }
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        statusEl.textContent = isIos
+          ? '아이폰은 Safari → 홈 화면에 추가한 앱에서 실행해야 푸시를 켤 수 있습니다.'
+          : '이 브라우저는 웹 푸시를 지원하지 않습니다.';
+        setPushToggleButtonState(btn, false, true);
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        setPushToggleButtonState(btn, false, false);
+        statusEl.textContent = '사이트 알림 권한이 차단되어 있습니다. 브라우저 설정에서 허용 후 다시 켜주세요.';
         return;
       }
       try {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
+        const reg = await ensureSwRegistration();
+        const sub = reg?.pushManager ? await reg.pushManager.getSubscription() : null;
         const isOn = Boolean(sub);
-        btn.classList.toggle('is-on', isOn);
-        btn.querySelector('span').textContent = isOn ? 'ON' : 'OFF';
-        statusEl.textContent = isOn ? '이 기기에서 푸시 알림을 수신 중입니다.' : '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
-      } catch (_) {
-        statusEl.textContent = '푸시 상태를 확인할 수 없습니다.';
+        setPushToggleButtonState(btn, isOn, false);
+        statusEl.textContent = isOn
+          ? '이 기기에서 실시간 푸시 알림을 수신 중입니다.'
+          : '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+      } catch (err) {
+        setPushToggleButtonState(btn, false, false);
+        statusEl.textContent = `푸시 상태 확인 실패 (${err?.name || '오류'}) — 토글을 눌러 재시도해 주세요.`;
       }
     }
 
     async function toggleDevicePushSubscription() {
       const real = getRealStaffProfile();
-      if (!real || real.role === 'admin') return;
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        showToast('이 기기에서는 웹 푸시를 지원하지 않습니다.', 'warn');
+      const statusEl = $('notifPushStatus');
+      const btn = $('btnToggleDevicePush');
+      if (!real) return;
+      if (state.impersonateEmail) {
+        showToast('시점 전환 중에는 기기 푸시를 변경할 수 없습니다. 본인 계정으로 직접 로그인해 주세요.', 'warn');
         return;
       }
-      const reg = await navigator.serviceWorker.ready;
-      const existing = await reg.pushManager.getSubscription();
-      const docId = safeNotifDocId(real.email);
-      const subRef = doc(db, 'push_subscriptions', docId);
+      if (real.role === 'admin') {
+        showToast('총괄 관리자 계정은 푸시 수신 대상에서 제외됩니다.', 'warn');
+        return;
+      }
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        showToast(
+          isIos
+            ? '아이폰은 Safari → 공유 → 홈 화면에 추가한 앱에서 실행해 주세요.'
+            : '이 기기/브라우저에서는 웹 푸시를 지원하지 않습니다.',
+          'warn'
+        );
+        return;
+      }
 
-      if (existing) {
-        const endpoint = existing.endpoint;
-        await existing.unsubscribe().catch(() => {});
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = '푸시 설정을 반영하는 중...';
+
+      try {
+        // 1) 클릭 제스처가 살아 있는 즉시 알림 권한 확인·요청 (모바일 필수)
+        if (Notification.permission === 'denied') {
+          showToast('브라우저/OS 설정에서 이 사이트의 알림 권한을 허용으로 변경해 주세요.', 'warn');
+          await refreshDevicePushUI();
+          return;
+        }
+        if (Notification.permission === 'default') {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            showToast('브라우저 알림 권한이 허용되지 않았습니다.', 'warn');
+            await refreshDevicePushUI();
+            return;
+          }
+        }
+
+        const reg = await ensureSwRegistration();
+        if (!reg?.pushManager) {
+          throw new Error('서비스 워커(sw.js)가 활성화되지 않았습니다. 새로고침 후 다시 시도해 주세요.');
+        }
+
+        const existing = await reg.pushManager.getSubscription();
+        const docId = safeNotifDocId(real.email);
+        const subRef = doc(db, 'push_subscriptions', docId);
+
+        // 이미 구독 중이면 해제(OFF)
+        if (existing) {
+          const endpoint = existing.endpoint;
+          await existing.unsubscribe().catch(() => {});
+          const snap = await getDoc(subRef).catch(() => null);
+          const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
+          const next = list.filter((s) => s.endpoint !== endpoint);
+          await setDoc(subRef, { subscriptions: next, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+          showToast('현재 기기 푸시 알림을 껐습니다.');
+          await refreshDevicePushUI();
+          return;
+        }
+
+        // 미구독 상태면 VAPID 공개키 확보 후 구독(ON)
+        const vapidKey = await resolveVapidPublicKey(false);
+        if (!vapidKey) {
+          showToast('VAPID 공개키를 불러오지 못했습니다. Worker(v42) 또는 Firestore push_config 설정을 확인해 주세요.', 'warn');
+          await refreshDevicePushUI();
+          return;
+        }
+
+        let appServerKey;
+        try {
+          appServerKey = urlBase64ToUint8Array(vapidKey);
+        } catch (_) {
+          localStorage.removeItem(VAPID_PUBLIC_KEY_STORAGE);
+          throw new Error('VAPID 공개키 형식이 올바르지 않습니다.');
+        }
+
+        let sub;
+        try {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: appServerKey,
+          });
+        } catch (subErr) {
+          // 기존 다른 VAPID 키 구독과 충돌 시 자동 해제 후 재구독
+          if (subErr?.name === 'InvalidStateError') {
+            const stale = await reg.pushManager.getSubscription().catch(() => null);
+            if (stale) await stale.unsubscribe().catch(() => {});
+            const freshKey = await resolveVapidPublicKey(true);
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(freshKey || vapidKey),
+            });
+          } else {
+            throw subErr;
+          }
+        }
+
+        const subJson = sub.toJSON();
         const snap = await getDoc(subRef).catch(() => null);
         const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
-        const next = list.filter((s) => s.endpoint !== endpoint);
-        await setDoc(subRef, { subscriptions: next, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
-        showToast('현재 기기 푸시 알림을 껐습니다.');
+        const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
+        filtered.push({ endpoint: subJson.endpoint, keys: subJson.keys });
+        await setDoc(subRef, { subscriptions: filtered, updatedAtMs: Date.now() }, { merge: true });
+        showToast('현재 기기 푸시 알림이 켜졌습니다.');
         await refreshDevicePushUI();
-        return;
+      } catch (err) {
+        const msg = err?.message || err?.name || '알 수 없는 오류';
+        if (statusEl) statusEl.textContent = `푸시 설정 실패: ${msg}`;
+        showToast(`푸시 설정 실패: ${msg}`, 'danger');
+        setPushToggleButtonState(btn, false, false);
+      } finally {
+        if (btn && !state.impersonateEmail) btn.disabled = false;
       }
-
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        showToast('브라우저 알림 권한이 허용되지 않았습니다.', 'warn');
-        return;
-      }
-
-      let vapidKey = localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE) || '';
-      if (!vapidKey) {
-        const cfgSnap = await getDoc(doc(db, 'app_settings', 'push_config')).catch(() => null);
-        vapidKey = cfgSnap?.exists() ? String(cfgSnap.data()?.vapidPublicKey || '').trim() : '';
-        if (vapidKey) localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, vapidKey);
-      }
-      if (!vapidKey) {
-        showToast('VAPID 공개키가 설정되지 않았습니다. 관리자에게 문의해 주세요.', 'warn');
-        return;
-      }
-
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
-      });
-      const subJson = sub.toJSON();
-      const snap = await getDoc(subRef).catch(() => null);
-      const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
-      const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
-      filtered.push({ endpoint: subJson.endpoint, keys: subJson.keys });
-      await setDoc(subRef, { subscriptions: filtered, updatedAtMs: Date.now() }, { merge: true });
-      showToast('현재 기기 푸시 알림이 켜졌습니다.');
-      await refreshDevicePushUI();
     }
 
     function renderNotifModal() {
       const listEl = $('notifList');
       if (!listEl) return;
       const items = state.notifications || [];
+      $('btnMarkAllNotifRead')?.classList.toggle('hidden', Boolean(state.impersonateEmail) || items.every((n) => n.read));
       if (items.length === 0) {
         listEl.innerHTML = '<div class="grouped-empty-state">도착한 알림이 없습니다.</div>';
         return;
@@ -17703,7 +18000,7 @@ function doGet(e) {
       if (!targetItem || targetItem.visibility === 'private') return;
       const titleText = getDisplayTitle(targetItem);
       const dateShort = formatShortDateLabel(targetItem.date);
-      const schUrl = `./?scheduleId=${encodeURIComponent(targetItem.id)}`;
+      const schUrl = `./?openSchedule=${encodeURIComponent(targetItem.id)}`;
       const diffDays = getDdayDiff(targetItem.date);
       const isUrgent = diffDays !== null && diffDays >= 0 && diffDays <= 3;
 
@@ -17864,16 +18161,21 @@ function doGet(e) {
 
     // UI 이벤트 바인딩 (알림함 · 업데이트 소식)
     $('btnNotifications')?.addEventListener('click', () => {
+      syncNotificationListenerForEffectiveUser();
       renderNotifModal();
       refreshDevicePushUI();
       openModal('notifModal');
     });
 
     $('btnToggleDevicePush')?.addEventListener('click', () => {
-      toggleDevicePushSubscription().catch(() => showToast('푸시 설정 중 오류가 발생했습니다.', 'danger'));
+      toggleDevicePushSubscription();
     });
 
     $('btnMarkAllNotifRead')?.addEventListener('click', async () => {
+      if (state.impersonateEmail) {
+        showToast('시점 전환 중에는 읽음 처리를 변경할 수 없습니다.', 'warn');
+        return;
+      }
       const user = state.authUser;
       if (!user?.email) return;
       const docId = safeNotifDocId(user.email);
@@ -17893,14 +18195,14 @@ function doGet(e) {
       const notifId = btn.dataset.notifOpen;
       const schId = btn.dataset.notifSch;
       const urlStr = btn.dataset.notifUrl;
-      if (state.authUser?.email && notifId) {
+      if (!state.impersonateEmail && state.authUser?.email && notifId) {
         updateDoc(doc(db, 'user_notifications', safeNotifDocId(state.authUser.email), 'items', notifId), { read: true }).catch(() => {});
       }
       closeModal('notifModal');
       if (schId) {
         const target = findScheduleById(schId);
         if (target) {
-          openScheduleModal(target);
+          openScheduleModal(target.id);
           return;
         }
       }
@@ -17914,18 +18216,21 @@ function doGet(e) {
       }
     });
 
-    $('btnReleaseNotes')?.addEventListener('click', () => {
+    $('btnReleaseNotes')?.addEventListener('click', async () => {
+      $('releaseNoteForm')?.classList.add('hidden');
+      renderReleaseNotesModal();
+      openModal('releaseNotesModal');
+      await fetchReleaseNotes(true);
       const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
       if (latestId) {
         localStorage.setItem(RELEASE_SEEN_KEY, latestId);
         updateReleaseBadgeUI();
       }
-      $('releaseNoteForm')?.classList.add('hidden');
-      renderReleaseNotesModal();
-      openModal('releaseNotesModal');
     });
 
     $('btnNewReleaseNote')?.addEventListener('click', () => {
+      const real = getRealStaffProfile();
+      if (real?.role !== 'admin' || state.impersonateEmail) return;
       $('rnEditId').value = '';
       $('rnVersion').value = `v${APP_VERSION}`;
       $('rnTitle').value = '';
@@ -17968,11 +18273,24 @@ function doGet(e) {
         latestVersion: nextItems[0]?.version || version,
         updatedAtMs: now,
       });
+      state.releaseNotes = nextItems;
+      state.releaseLatestVer = nextItems[0]?.version || version;
+      lastReleaseFetchAt = now;
+      try {
+        localStorage.setItem(
+          RELEASE_CACHE_KEY,
+          JSON.stringify({ items: nextItems, latestVersion: state.releaseLatestVer, cachedAt: now })
+        );
+      } catch (_) {}
       $('releaseNoteForm')?.classList.add('hidden');
+      renderReleaseNotesModal();
+      updateReleaseBadgeUI();
       showToast(editId ? '업데이트 소식이 수정되었습니다.' : '새 업데이트 소식이 등록되었습니다.');
     });
 
     $('releaseNotesList')?.addEventListener('click', async (e) => {
+      const real = getRealStaffProfile();
+      if (real?.role !== 'admin' || state.impersonateEmail) return;
       const editBtn = e.target.closest('[data-rn-edit]');
       if (editBtn) {
         const item = (state.releaseNotes || []).find((x) => x.id === editBtn.dataset.rnEdit);
@@ -17986,16 +18304,26 @@ function doGet(e) {
       }
       const delBtn = e.target.closest('[data-rn-del]');
       if (delBtn) {
-        const real = getRealStaffProfile();
-        if (real?.role !== 'admin' || state.impersonateEmail) return;
         const ok = await showAppConfirm('이 업데이트 소식을 삭제할까요?', { okText: '삭제', cancelText: '취소', danger: true });
         if (!ok) return;
+        const now = Date.now();
         const nextItems = (state.releaseNotes || []).filter((x) => x.id !== delBtn.dataset.rnDel);
         await setDoc(doc(db, 'app_settings', 'release_notes'), {
           items: nextItems,
           latestVersion: nextItems[0]?.version || '',
-          updatedAtMs: Date.now(),
+          updatedAtMs: now,
         });
+        state.releaseNotes = nextItems;
+        state.releaseLatestVer = nextItems[0]?.version || '';
+        lastReleaseFetchAt = now;
+        try {
+          localStorage.setItem(
+            RELEASE_CACHE_KEY,
+            JSON.stringify({ items: nextItems, latestVersion: state.releaseLatestVer, cachedAt: now })
+          );
+        } catch (_) {}
+        renderReleaseNotesModal();
+        updateReleaseBadgeUI();
         showToast('업데이트 소식이 삭제되었습니다.', 'danger');
       }
     });
