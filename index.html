@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="46">
+<html lang="ko" data-app-version="47">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -552,6 +552,17 @@
     }
     .toggle-chip.is-on.is-danger-on .tc-track {
       background: var(--danger);
+    }
+    .toggle-chip.is-locked,
+    .toggle-chip[aria-disabled="true"],
+    .toggle-chip:disabled {
+      opacity: 0.52;
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+    }
+    .toggle-chip:disabled {
+      cursor: wait;
     }
     .chip-divider {
       width: 1px;
@@ -6569,6 +6580,17 @@
             <button id="btnExportCsv" class="btn btn-sm">현재 월 CSV 내보내기</button>
             <button id="btnExportJson" class="btn btn-sm">조회 연도 JSON 백업</button>
           </div>
+          <div id="pushConfigZone" class="danger-zone-divider hidden" style="border-top-color:var(--border);">
+            <div style="font-size:12.5px;font-weight:800;color:var(--brand-mpmg);margin-bottom:6px;">웹 푸시 (VAPID 공개키) 설정</div>
+            <p class="danger-zone-desc">
+              Cloudflare Worker(<code>mpmg-transit</code>)에서 공개키를 자동 조회하며, Firestore(<code>app_settings/push_config</code>)에 백업 저장할 수 있습니다.
+            </p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input id="pushVapidPublicInput" class="input" type="text" placeholder="VAPID Public Key (Base64URL)" style="flex:1 1 260px;min-height:36px;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;" />
+              <button type="button" id="btnFetchWorkerVapid" class="btn btn-sm">Worker 동기화</button>
+              <button type="button" id="btnSavePushConfig" class="btn btn-primary btn-sm">저장</button>
+            </div>
+          </div>
           <div id="resetAssignZone" class="danger-zone-divider hidden">
             <div class="danger-zone-head">테스트 배정 내역 초기화</div>
             <p class="danger-zone-desc">
@@ -7420,7 +7442,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '46';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '47';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -9232,6 +9254,9 @@
           state.staffList = list;
           state.staffLoaded = true;
           updateImpersonateOptions();
+          if (!wasLoaded && typeof flushPendingLandingNavigation === 'function') {
+            flushPendingLandingNavigation();
+          }
           scheduleCoalescedRender();
           if (!wasLoaded && typeof syncNotificationListenerForEffectiveUser === 'function') {
             syncNotificationListenerForEffectiveUser();
@@ -12349,6 +12374,15 @@ function doGet(e) {
       $('btnExportJson').classList.toggle('hidden', !user?.canExport);
       const resetZone = $('resetAssignZone');
       if (resetZone) resetZone.classList.toggle('hidden', !isAdmin);
+      const pushZone = $('pushConfigZone');
+      if (pushZone) {
+        const realForPush = getRealStaffProfile();
+        const showPushZone = realForPush?.role === 'admin' && !state.impersonateEmail;
+        pushZone.classList.toggle('hidden', !showPushZone);
+        if (showPushZone && typeof hydratePushConfigZone === 'function') {
+          hydratePushConfigZone();
+        }
+      }
 
       const teamOrder = [
         { key: 'all', label: '전체' },
@@ -17479,18 +17513,24 @@ function doGet(e) {
     });
 
     // =========================================================
-    // [v46] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
+    // [v47] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
     // =========================================================
     const VAPID_PUBLIC_KEY_STORAGE = 'mpmg_vapid_public_key_v1';
     const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
     const RELEASE_CACHE_KEY = 'mpmg_release_notes_cache_v1';
     const RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
+    const MAX_DEVICE_PUSH_SUBS = 6;
     const QA_PUSH_DEBOUNCE_MS = 25000;
     const qaPushPendingMap = new Map();
     let pendingLandingScheduleId = '';
+    let pendingLandingTab = '';
     let landingParamsConsumed = false;
     let activeNotifDocEmail = '';
     let lastReleaseFetchAt = 0;
+    let verifiedVapidKey = '';
+    let pushToggleBusy = false;
+    let pushUiSeq = 0;
+    let pushConfigHydrated = false;
 
     function safeNotifDocId(email) {
       return String(email || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
@@ -17510,7 +17550,56 @@ function doGet(e) {
       return outputArray;
     }
 
-    // [v46] ES Module에서 window.load 이벤트를 놓치지 않도록 즉시 Service Worker 등록
+    function isValidVapidPublicKey(raw) {
+      const cleaned = cleanVapidPublicKey(raw);
+      if (!cleaned || cleaned.length < 60) return false;
+      try {
+        const bytes = urlBase64ToUint8Array(cleaned);
+        return bytes.length === 65 && bytes[0] === 0x04;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function uint8ArraysEqual(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+
+    function normalizeScheduleDoc(id, data = {}) {
+      return {
+        id,
+        source: data.source || 'manual',
+        calendarName: data.calendarName || '',
+        artist: normalizeArtistCode(data.artist),
+        title: data.title || '(제목 없음)',
+        date: data.date || '',
+        startTime: data.startTime || '00:00',
+        endTime: data.endTime || '00:00',
+        location: data.location || '',
+        memo: data.memo || '',
+        managers: Array.isArray(data.managers) ? data.managers : [],
+        assignments: data.assignments || null,
+        status: data.status || 'confirmed',
+        daouDeleted: Boolean(data.daouDeleted),
+        visibility: data.visibility || 'public',
+        createdByEmail: data.createdByEmail || '',
+        createdByName: data.createdByName || '',
+        createdByTeam: data.createdByTeam || 'none',
+        createdByRole: data.createdByRole || '',
+        createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : 0,
+        updatedAtMs: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : 0,
+        memoUpdatedBy: data.memoUpdatedBy || '',
+        memoUpdatedByTeam: data.memoUpdatedByTeam || 'none',
+        memoUpdatedAtMs: data.memoUpdatedAt?.toMillis ? data.memoUpdatedAt.toMillis() : (Number(data.memoUpdatedAtMs) || 0),
+        memoHistory: Array.isArray(data.memoHistory) ? data.memoHistory : [],
+      };
+    }
+
+    // [v47] ES Module에서 window.load 이벤트를 놓치지 않도록 즉시 Service Worker 등록
     const swRegPromise =
       'serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)
         ? navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => null)
@@ -17520,14 +17609,33 @@ function doGet(e) {
       navigator.serviceWorker.addEventListener('message', (event) => {
         const msg = event?.data;
         if (msg?.type === 'OPEN_SCHEDULE' && msg.scheduleId) {
-          const target = findScheduleById(msg.scheduleId);
-          if (target) {
-            openScheduleModal(target.id);
-          } else {
-            pendingLandingScheduleId = String(msg.scheduleId);
-          }
+          openScheduleByIdSafe(String(msg.scheduleId));
         }
       });
+    }
+
+    async function waitSwActivated(reg, timeoutMs = 6000) {
+      if (!reg) return null;
+      if (reg.active) return reg;
+      const pendingWorker = reg.installing || reg.waiting;
+      const statePromise = pendingWorker
+        ? new Promise((resolve) => {
+            const onChange = () => {
+              if (pendingWorker.state === 'activated' || pendingWorker.state === 'redundant') {
+                pendingWorker.removeEventListener('statechange', onChange);
+                resolve(reg);
+              }
+            };
+            pendingWorker.addEventListener('statechange', onChange);
+          })
+        : Promise.resolve(reg);
+      await Promise.race([
+        navigator.serviceWorker.ready.catch(() => reg),
+        statePromise,
+        new Promise((resolve) => setTimeout(() => resolve(reg), timeoutMs)),
+      ]);
+      const fresh = await navigator.serviceWorker.getRegistration('./').catch(() => null);
+      return (fresh && fresh.active) ? fresh : (reg.active ? reg : (fresh || reg));
     }
 
     async function ensureSwRegistration() {
@@ -17536,45 +17644,72 @@ function doGet(e) {
       if (!reg) {
         reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
       }
-      if (reg && !reg.active) {
-        const ready = await Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise((resolve) => setTimeout(() => resolve(reg), 4000)),
-        ]);
-        return ready || reg;
+      if (!reg) return null;
+      return await waitSwActivated(reg, 6000);
+    }
+
+    async function fetchVapidFromWorker(timeoutMs = 4500) {
+      if (typeof MNG_TRANSIT_PROXY_URL !== 'string' || !MNG_TRANSIT_PROXY_URL) return '';
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
+      try {
+        const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/`, {
+          cache: 'no-store',
+          ...(ctrl ? { signal: ctrl.signal } : {}),
+        });
+        if (!res.ok) return '';
+        const data = await res.json();
+        const wKey = cleanVapidPublicKey(data?.vapidPublicKey);
+        return isValidVapidPublicKey(wKey) ? wKey : '';
+      } catch (_) {
+        return '';
+      } finally {
+        if (tid) clearTimeout(tid);
       }
-      return reg;
     }
 
     async function resolveVapidPublicKey(forceFresh = false) {
-      if (!forceFresh) {
-        const cached = cleanVapidPublicKey(localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE));
-        if (cached && cached.length >= 60) return cached;
+      if (!forceFresh && verifiedVapidKey && isValidVapidPublicKey(verifiedVapidKey)) {
+        return verifiedVapidKey;
       }
-      // 1) Firestore app_settings/push_config
+      // 1순위: Cloudflare Worker GET / (실제 서명에 쓰이는 최신 공개키)
+      const workerKey = await fetchVapidFromWorker(4500);
+      if (workerKey) {
+        verifiedVapidKey = workerKey;
+        try { localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, workerKey); } catch (_) {}
+        return workerKey;
+      }
+      // 2순위: Firestore app_settings/push_config
       try {
         const cfgSnap = await getDoc(doc(db, 'app_settings', 'push_config'));
         const fsKey = cfgSnap.exists() ? cleanVapidPublicKey(cfgSnap.data()?.vapidPublicKey) : '';
-        if (fsKey && fsKey.length >= 60) {
-          localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, fsKey);
+        if (isValidVapidPublicKey(fsKey)) {
+          verifiedVapidKey = fsKey;
+          try { localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, fsKey); } catch (_) {}
           return fsKey;
         }
       } catch (_) {}
-      // 2) Cloudflare Worker GET / 자동 공개키 조회
-      if (typeof MNG_TRANSIT_PROXY_URL === 'string' && MNG_TRANSIT_PROXY_URL) {
-        try {
-          const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            const wKey = cleanVapidPublicKey(data?.vapidPublicKey);
-            if (wKey && wKey.length >= 60) {
-              localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, wKey);
-              return wKey;
-            }
-          }
-        } catch (_) {}
+      // 3순위: 검증된 localStorage 캐시
+      try {
+        const cached = cleanVapidPublicKey(localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE));
+        if (isValidVapidPublicKey(cached)) {
+          verifiedVapidKey = cached;
+          return cached;
+        }
+        if (cached) localStorage.removeItem(VAPID_PUBLIC_KEY_STORAGE);
+      } catch (_) {}
+      return '';
+    }
+
+    async function hydratePushConfigZone(force = false) {
+      if (pushConfigHydrated && !force) return;
+      const input = $('pushVapidPublicInput');
+      if (!input) return;
+      pushConfigHydrated = true;
+      const key = await resolveVapidPublicKey(force);
+      if (key && !input.value.trim()) {
+        input.value = key;
       }
-      return cleanVapidPublicKey(localStorage.getItem(VAPID_PUBLIC_KEY_STORAGE));
     }
 
     function stopV42Listeners() {
@@ -17591,7 +17726,7 @@ function doGet(e) {
       state.releaseNotes = [];
     }
 
-    // [v46] 100명 최적화: 업데이트 소식은 상시 onSnapshot 대신 1회 조회 + 30분 로컬 캐시
+    // [v47] 100명 최적화: 업데이트 소식은 상시 onSnapshot 대신 1회 조회 + 30분 로컬 캐시
     async function fetchReleaseNotes(force = false) {
       const now = Date.now();
       if (!force && lastReleaseFetchAt > 0 && now - lastReleaseFetchAt < RELEASE_CACHE_TTL_MS) {
@@ -17654,7 +17789,7 @@ function doGet(e) {
       const qNotif = query(
         collection(db, 'user_notifications', docId, 'items'),
         orderBy('createdAtMs', 'desc'),
-        limit(25)
+        limit(20)
       );
       state.notifUnsub = onSnapshot(qNotif, (snap) => {
         state.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -17672,13 +17807,112 @@ function doGet(e) {
       handlePushLandingParams();
     }
 
-    function flushPendingLandingSchedule() {
-      if (!pendingLandingScheduleId) return;
-      const target = findScheduleById(pendingLandingScheduleId);
-      if (target) {
-        pendingLandingScheduleId = '';
-        openScheduleModal(target.id);
+    function applyLandingTab(tabParam) {
+      if (!tabParam) return;
+      const user = getEffectiveUser();
+      if (!user) {
+        pendingLandingTab = tabParam;
+        return;
       }
+      if (tabParam === 'myschedules') {
+        const todayStr = getTodayKstStr();
+        const [y, m] = todayStr.split('-').map(Number);
+        state.year = y;
+        state.month = m;
+        if (user.role === 'member') {
+          state.activeTab = 'myschedules';
+        } else if (user.role === 'viewer') {
+          // 열람자는 viewScope === 'own'으로 schedules 탭 자체가 내 일정 전용 뷰
+          state.activeTab = 'schedules';
+          state.viewMode = 'list';
+          state.listBaseDate = todayStr;
+          state.filters.unassignedOnly = false;
+          state.filters.conflictOnly = false;
+          ensureSchedulesCoverDate(todayStr);
+        } else if (user.role === 'admin') {
+          state.activeTab = 'schedules';
+        } else {
+          // 팀장·부관리자는 스케줄 탭 + 내 일정 필터 자동 적용
+          state.activeTab = 'schedules';
+          state.viewMode = 'list';
+          state.listBaseDate = todayStr;
+          state.filters.myOnly = true;
+          state.filters.unassignedOnly = false;
+          state.filters.conflictOnly = false;
+          ensureSchedulesCoverDate(todayStr);
+        }
+        return;
+      }
+      if (['schedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].includes(tabParam)) {
+        state.activeTab = tabParam;
+      }
+    }
+
+    async function openScheduleByIdSafe(scheduleId) {
+      const id = String(scheduleId || '').trim();
+      if (!id) return false;
+      if (!state.staffLoaded) {
+        pendingLandingScheduleId = id;
+        return false;
+      }
+      const user = getEffectiveUser();
+      if (!user) {
+        pendingLandingScheduleId = id;
+        return false;
+      }
+      const existing = findScheduleById(id);
+      if (existing) {
+        if (!canUserSeeSchedule(existing, user)) {
+          showToast('열람 권한이 없는 일정입니다.', 'warn');
+          return false;
+        }
+        openScheduleModal(existing.id);
+        return true;
+      }
+      // 기본 5개월 구독 창 밖 일정은 Firestore 단건 getDoc으로 조회
+      try {
+        const snap = await getDoc(doc(db, 'schedules', id));
+        if (!snap.exists()) {
+          showToast('삭제되었거나 존재하지 않는 일정입니다.', 'warn');
+          return false;
+        }
+        const item = normalizeScheduleDoc(snap.id, snap.data());
+        if (!canUserSeeSchedule(item, user)) {
+          showToast('열람 권한이 없는 일정입니다.', 'warn');
+          return false;
+        }
+        const y = Number((item.date || '').slice(0, 4)) || state.year;
+        if (!(state.vbExtraSchedulesByYear[y] instanceof Map)) {
+          state.vbExtraSchedulesByYear[y] = new Map();
+        }
+        const byDate = state.vbExtraSchedulesByYear[y];
+        const ds = item.date || getTodayKstStr();
+        const arr = (byDate.get(ds) || []).filter((s) => s.id !== item.id);
+        arr.push(item);
+        byDate.set(ds, arr);
+        openScheduleModal(item.id);
+        return true;
+      } catch (_) {
+        showToast('일정 정보를 불러오지 못했습니다.', 'warn');
+        return false;
+      }
+    }
+
+    function flushPendingLandingNavigation() {
+      if (!state.staffLoaded) return;
+      if (pendingLandingTab) {
+        const t = pendingLandingTab;
+        pendingLandingTab = '';
+        applyLandingTab(t);
+      }
+      flushPendingLandingSchedule();
+    }
+
+    function flushPendingLandingSchedule() {
+      if (!pendingLandingScheduleId || !state.staffLoaded) return;
+      const targetId = pendingLandingScheduleId;
+      pendingLandingScheduleId = '';
+      openScheduleByIdSafe(targetId);
     }
 
     function handlePushLandingParams() {
@@ -17691,16 +17925,19 @@ function doGet(e) {
         const tabParam = sp.get('tab');
         const schParam = sp.get('openSchedule') || sp.get('scheduleId');
         if (tabParam && ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].includes(tabParam)) {
-          state.activeTab = tabParam;
           if (state.staffLoaded) {
+            applyLandingTab(tabParam);
             renderAppShell();
             renderActiveTab();
+          } else {
+            pendingLandingTab = tabParam;
           }
         }
         if (schParam) {
           pendingLandingScheduleId = schParam;
-          flushPendingLandingSchedule();
-          setTimeout(flushPendingLandingSchedule, 900);
+          if (state.staffLoaded) {
+            flushPendingLandingSchedule();
+          }
         }
       } catch (_) {}
     }
@@ -17736,18 +17973,27 @@ function doGet(e) {
       syncTopIconGroupVisibility();
     }
 
-    function setPushToggleButtonState(btn, isOn, disabled = false) {
+    function setPushToggleButtonState(btn, isOn, opts = {}) {
       if (!btn) return;
-      btn.disabled = disabled;
+      const busy = Boolean(opts.busy);
+      const locked = Boolean(opts.locked);
+      btn.disabled = busy;
       btn.classList.toggle('is-on', Boolean(isOn));
+      btn.classList.toggle('is-locked', locked);
+      if (locked) {
+        btn.setAttribute('aria-disabled', 'true');
+      } else {
+        btn.removeAttribute('aria-disabled');
+      }
       const labelSpan = btn.querySelector('span');
-      if (labelSpan) labelSpan.textContent = isOn ? 'ON' : 'OFF';
+      if (labelSpan) labelSpan.textContent = busy ? '...' : (isOn ? 'ON' : 'OFF');
     }
 
     async function refreshDevicePushUI() {
       const statusEl = $('notifPushStatus');
       const btn = $('btnToggleDevicePush');
       if (!statusEl || !btn) return;
+      const seq = ++pushUiSeq;
       const user = getEffectiveUser();
       const real = getRealStaffProfile();
       if (!user || user.role === 'admin') {
@@ -17757,7 +18003,7 @@ function doGet(e) {
       $('notifPushBar')?.classList.remove('hidden');
 
       if (state.impersonateEmail) {
-        setPushToggleButtonState(btn, false, true);
+        setPushToggleButtonState(btn, false, { locked: true });
         statusEl.textContent = '시점 전환 미리보기 중에는 기기 푸시를 변경할 수 없습니다.';
         return;
       }
@@ -17768,35 +18014,54 @@ function doGet(e) {
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         statusEl.textContent = isIos
-          ? '아이폰은 Safari → 홈 화면에 추가한 앱에서 실행해야 푸시를 켤 수 있습니다.'
+          ? '아이폰은 Safari → 공유 → 홈 화면에 추가한 앱에서 실행해야 푸시를 켤 수 있습니다.'
           : '이 브라우저는 웹 푸시를 지원하지 않습니다.';
-        setPushToggleButtonState(btn, false, true);
+        setPushToggleButtonState(btn, false, { locked: true });
         return;
       }
       if (Notification.permission === 'denied') {
-        setPushToggleButtonState(btn, false, false);
+        setPushToggleButtonState(btn, false, { locked: false });
         statusEl.textContent = '사이트 알림 권한이 차단되어 있습니다. 브라우저 설정에서 허용 후 다시 켜주세요.';
         return;
       }
+      if (pushToggleBusy) return;
       try {
         const reg = await ensureSwRegistration();
+        if (pushToggleBusy || seq !== pushUiSeq) return;
         const sub = reg?.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (pushToggleBusy || seq !== pushUiSeq) return;
         const isOn = Boolean(sub);
-        setPushToggleButtonState(btn, isOn, false);
-        statusEl.textContent = isOn
-          ? '이 기기에서 실시간 푸시 알림을 수신 중입니다.'
-          : '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+        setPushToggleButtonState(btn, isOn, { locked: false });
+        if (isOn) {
+          let keyMismatch = false;
+          try {
+            const subKeyBuf = sub.options?.applicationServerKey;
+            const latestKey = await resolveVapidPublicKey(false);
+            if (pushToggleBusy || seq !== pushUiSeq) return;
+            if (subKeyBuf && latestKey) {
+              keyMismatch = !uint8ArraysEqual(new Uint8Array(subKeyBuf), urlBase64ToUint8Array(latestKey));
+            }
+          } catch (_) {}
+          statusEl.textContent = keyMismatch
+            ? '푸시 키가 갱신되었습니다. 토글을 껐다 켜서 재등록해 주세요.'
+            : '이 기기에서 실시간 푸시 알림을 수신 중입니다.';
+        } else {
+          statusEl.textContent = '꺼짐 상태입니다. 켜면 실시간 푸시를 받습니다.';
+        }
       } catch (err) {
-        setPushToggleButtonState(btn, false, false);
+        if (pushToggleBusy || seq !== pushUiSeq) return;
+        setPushToggleButtonState(btn, false, { locked: false });
         statusEl.textContent = `푸시 상태 확인 실패 (${err?.name || '오류'}) — 토글을 눌러 재시도해 주세요.`;
       }
     }
 
     async function toggleDevicePushSubscription() {
+      if (pushToggleBusy) return;
       const real = getRealStaffProfile();
       const statusEl = $('notifPushStatus');
       const btn = $('btnToggleDevicePush');
       if (!real) return;
+
       if (state.impersonateEmail) {
         showToast('시점 전환 중에는 기기 푸시를 변경할 수 없습니다. 본인 계정으로 직접 로그인해 주세요.', 'warn');
         return;
@@ -17816,35 +18081,36 @@ function doGet(e) {
         return;
       }
 
-      if (btn) btn.disabled = true;
+      pushToggleBusy = true;
+      pushUiSeq++;
+      const wasOn = Boolean(btn?.classList.contains('is-on'));
+      setPushToggleButtonState(btn, wasOn, { busy: true });
       if (statusEl) statusEl.textContent = '푸시 설정을 반영하는 중...';
 
       try {
         // 1) 클릭 제스처가 살아 있는 즉시 알림 권한 확인·요청 (모바일 필수)
         if (Notification.permission === 'denied') {
           showToast('브라우저/OS 설정에서 이 사이트의 알림 권한을 허용으로 변경해 주세요.', 'warn');
-          await refreshDevicePushUI();
           return;
         }
         if (Notification.permission === 'default') {
           const perm = await Notification.requestPermission();
           if (perm !== 'granted') {
             showToast('브라우저 알림 권한이 허용되지 않았습니다.', 'warn');
-            await refreshDevicePushUI();
             return;
           }
         }
 
         const reg = await ensureSwRegistration();
         if (!reg?.pushManager) {
-          throw new Error('서비스 워커(sw.js)가 활성화되지 않았습니다. 새로고침 후 다시 시도해 주세요.');
+          throw new Error('서비스 워커(sw.js)가 활성화되지 않았습니다. 앱을 완전히 닫고 다시 열어 주세요.');
         }
 
         const existing = await reg.pushManager.getSubscription();
         const docId = safeNotifDocId(real.email);
         const subRef = doc(db, 'push_subscriptions', docId);
 
-        // 이미 구독 중이면 해제(OFF)
+        // 2) 이미 구독 중이면 해제(OFF)
         if (existing) {
           const endpoint = existing.endpoint;
           await existing.unsubscribe().catch(() => {});
@@ -17853,23 +18119,21 @@ function doGet(e) {
           const next = list.filter((s) => s.endpoint !== endpoint);
           await setDoc(subRef, { subscriptions: next, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
           showToast('현재 기기 푸시 알림을 껐습니다.');
-          await refreshDevicePushUI();
           return;
         }
 
-        // 미구독 상태면 VAPID 공개키 확보 후 구독(ON)
+        // 3) 미구독 상태면 VAPID 공개키 확보 후 구독(ON)
         const vapidKey = await resolveVapidPublicKey(false);
         if (!vapidKey) {
-          showToast('VAPID 공개키를 불러오지 못했습니다. Worker(v42) 또는 Firestore push_config 설정을 확인해 주세요.', 'warn');
-          await refreshDevicePushUI();
-          return;
+          throw new Error('VAPID 공개키를 불러오지 못했습니다. Worker(v42) 또는 Firestore push_config 설정을 확인해 주세요.');
         }
 
         let appServerKey;
         try {
           appServerKey = urlBase64ToUint8Array(vapidKey);
         } catch (_) {
-          localStorage.removeItem(VAPID_PUBLIC_KEY_STORAGE);
+          verifiedVapidKey = '';
+          try { localStorage.removeItem(VAPID_PUBLIC_KEY_STORAGE); } catch (__) {}
           throw new Error('VAPID 공개키 형식이 올바르지 않습니다.');
         }
 
@@ -17880,14 +18144,15 @@ function doGet(e) {
             applicationServerKey: appServerKey,
           });
         } catch (subErr) {
-          // 기존 다른 VAPID 키 구독과 충돌 시 자동 해제 후 재구독
-          if (subErr?.name === 'InvalidStateError') {
+          // 기존 다른 VAPID 키 구독과 충돌 시 자동 해제 후 최신 키로 재구독
+          if (subErr?.name === 'InvalidStateError' || subErr?.name === 'AbortError') {
             const stale = await reg.pushManager.getSubscription().catch(() => null);
             if (stale) await stale.unsubscribe().catch(() => {});
             const freshKey = await resolveVapidPublicKey(true);
+            if (!freshKey) throw subErr;
             sub = await reg.pushManager.subscribe({
               userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(freshKey || vapidKey),
+              applicationServerKey: urlBase64ToUint8Array(freshKey),
             });
           } else {
             throw subErr;
@@ -17895,20 +18160,35 @@ function doGet(e) {
         }
 
         const subJson = sub.toJSON();
-        const snap = await getDoc(subRef).catch(() => null);
-        const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
-        const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
-        filtered.push({ endpoint: subJson.endpoint, keys: subJson.keys });
-        await setDoc(subRef, { subscriptions: filtered, updatedAtMs: Date.now() }, { merge: true });
+        if (!subJson?.endpoint || !subJson?.keys?.p256dh || !subJson?.keys?.auth) {
+          await sub.unsubscribe().catch(() => {});
+          throw new Error('브라우저가 유효한 푸시 구독 키를 반환하지 않았습니다.');
+        }
+
+        // Firestore 저장 실패 시 브라우저 구독 롤백 (UI·브라우저 불일치 방지)
+        try {
+          const snap = await getDoc(subRef).catch(() => null);
+          const list = snap?.exists() && Array.isArray(snap.data()?.subscriptions) ? snap.data().subscriptions : [];
+          const filtered = list.filter((s) => s.endpoint !== subJson.endpoint);
+          filtered.push({
+            endpoint: subJson.endpoint,
+            keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+          });
+          const trimmed = filtered.slice(-MAX_DEVICE_PUSH_SUBS);
+          await setDoc(subRef, { subscriptions: trimmed, updatedAtMs: Date.now() }, { merge: true });
+        } catch (fsErr) {
+          await sub.unsubscribe().catch(() => {});
+          throw new Error(`서버 구독 저장 실패 (${fsErr?.code || fsErr?.message || '권한 오류'})`);
+        }
+
         showToast('현재 기기 푸시 알림이 켜졌습니다.');
-        await refreshDevicePushUI();
       } catch (err) {
         const msg = err?.message || err?.name || '알 수 없는 오류';
         if (statusEl) statusEl.textContent = `푸시 설정 실패: ${msg}`;
         showToast(`푸시 설정 실패: ${msg}`, 'danger');
-        setPushToggleButtonState(btn, false, false);
       } finally {
-        if (btn && !state.impersonateEmail) btn.disabled = false;
+        pushToggleBusy = false;
+        await refreshDevicePushUI();
       }
     }
 
@@ -18159,7 +18439,45 @@ function doGet(e) {
       qaPushPendingMap.set(key, { firstPrev: basePrev, timer });
     }
 
-    // UI 이벤트 바인딩 (알림함 · 업데이트 소식)
+    // UI 이벤트 바인딩 (알림함 · 업데이트 소식 · VAPID 설정)
+    $('btnFetchWorkerVapid')?.addEventListener('click', async () => {
+      const real = getRealStaffProfile();
+      if (real?.role !== 'admin' || state.impersonateEmail) return;
+      const key = await fetchVapidFromWorker(5000);
+      if (!key) {
+        showToast('Worker에서 유효한 VAPID 공개키를 불러오지 못했습니다.', 'warn');
+        return;
+      }
+      const input = $('pushVapidPublicInput');
+      if (input) input.value = key;
+      verifiedVapidKey = key;
+      try { localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, key); } catch (_) {}
+      showToast('Worker의 VAPID 공개키를 불러왔습니다.');
+    });
+
+    $('btnSavePushConfig')?.addEventListener('click', async () => {
+      const real = getRealStaffProfile();
+      if (real?.role !== 'admin' || state.impersonateEmail) return;
+      const raw = $('pushVapidPublicInput')?.value || '';
+      const key = cleanVapidPublicKey(raw);
+      if (!isValidVapidPublicKey(key)) {
+        showToast('올바른 P-256 Base64URL VAPID 공개키(65바이트)가 아닙니다.', 'warn');
+        return;
+      }
+      try {
+        await setDoc(doc(db, 'app_settings', 'push_config'), {
+          vapidPublicKey: key,
+          updatedAtMs: Date.now(),
+          updatedBy: real.email || '',
+        }, { merge: true });
+        verifiedVapidKey = key;
+        try { localStorage.setItem(VAPID_PUBLIC_KEY_STORAGE, key); } catch (_) {}
+        showToast('VAPID 공개키가 Firestore에 저장되었습니다.');
+      } catch (err) {
+        showToast(`저장 실패: ${err?.message || '권한 오류'}`, 'danger');
+      }
+    });
+
     $('btnNotifications')?.addEventListener('click', () => {
       syncNotificationListenerForEffectiveUser();
       renderNotifModal();
@@ -18200,16 +18518,13 @@ function doGet(e) {
       }
       closeModal('notifModal');
       if (schId) {
-        const target = findScheduleById(schId);
-        if (target) {
-          openScheduleModal(target.id);
-          return;
-        }
+        await openScheduleByIdSafe(schId);
+        return;
       }
       if (urlStr && urlStr.includes('tab=')) {
         const m = urlStr.match(/tab=([a-z]+)/i);
         if (m) {
-          state.activeTab = m[1];
+          applyLandingTab(m[1]);
           renderAppShell();
           renderActiveTab();
         }
