@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="48">
+<html lang="ko" data-app-version="49">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6249,6 +6249,130 @@
         min-height: 40px;
       }
     }
+
+    /* [v49] Chrome PWA 크로스 플랫폼 텍스트·숫자·배지 세로 줄 정렬 통일 */
+    .pulse-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .pulse-item .pulse-lbl,
+    .pulse-item .pulse-num {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .pulse-item .pulse-lbl { font-weight: 700; }
+    .pulse-item .pulse-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .btn,
+    .chip,
+    .toggle-chip,
+    .imp-chip,
+    .qa-pill,
+    .mgr-pill,
+    .month-nav .nav-today,
+    .dept-tab-btn,
+    .mode-seg-btn,
+    .annual-subtab-btn,
+    .mng-time-pill,
+    .loan-team-grid .loan-team-chip {
+      line-height: 1.15;
+    }
+    .badge,
+    .date-badge,
+    .date-today-pill,
+    .dday-pill,
+    .cond-pill,
+    .artist-metric-pill,
+    .qa-status-tag,
+    .mgr-role-tag,
+    .staff-perm-tag,
+    .staff-locked-pill,
+    .yoy-pill,
+    .guarantee-badge,
+    .rn-ver-badge,
+    .mng-depart-pill,
+    .mng-mode-badge,
+    .me-badge,
+    .uc-team,
+    .uc-name,
+    .uc-role-badge,
+    .readonly-dept-title,
+    .readonly-vehicle-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      vertical-align: middle;
+    }
+    .memo-indicator,
+    .change-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+      padding: 0 6px;
+      line-height: 1;
+      vertical-align: middle;
+      transform: translateY(-0.5px);
+    }
+    .date-today-pill,
+    .dday-pill {
+      height: 20px;
+      padding: 0 7px;
+      line-height: 1;
+    }
+    .date-badge {
+      height: 24px;
+      padding: 0 9px;
+      line-height: 1;
+    }
+    .date-badge.date-badge-sm {
+      height: 22px;
+      padding: 0 7px;
+      line-height: 1;
+    }
+    .date-count-text {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+    .tab-btn,
+    .m-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+    .user-chip {
+      line-height: 1;
+    }
+    .user-chip .uc-team,
+    .user-chip .uc-name,
+    .user-chip .uc-role-badge {
+      line-height: 1;
+    }
+    .toggle-chip > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+    .qa-pill > span,
+    .mgr-pill > span,
+    .chip > span {
+      line-height: 1;
+    }
+    .stf-stylist-wrap {
+      margin-top: -4px;
+      margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
@@ -6946,6 +7070,13 @@
           </div>
         </div>
         <div id="stfRoleHint" class="role-hint-banner" style="margin-top:-6px;margin-bottom:14px;"></div>
+        <div id="stfStylistWrap" class="stf-stylist-wrap hidden">
+          <label class="perm-switch-card" style="width:100%;">
+            <input type="checkbox" id="stfIsStylist" />
+            <span class="perm-switch-label">스타일리스트 직군 (매니지먼트 스타일링 업무 전용 배정)</span>
+            <span class="perm-switch-track"></span>
+          </label>
+        </div>
 
         <div class="field">
           <label>세부 허용 권한</label>
@@ -7442,7 +7573,7 @@
       db = getFirestore(app);
     }
 
-    const APP_VERSION = document.documentElement.dataset.appVersion || '48';
+    const APP_VERSION = document.documentElement.dataset.appVersion || '49';
     const LOGIN_GATE_KEY = 'mpmg_explicit_login_v1';
     let isLoggingInNow = false;
     let lastUpdateCheckAt = 0;
@@ -7804,7 +7935,7 @@
           { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
           { key: 'field', label: '현장', multiple: true, vehicle: true, external: null },
           { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null },
-          { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀' },
+          { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀', extraOptions: ['외부팀', '셀프착장'], stylistOnly: true },
         ],
       },
       {
@@ -7834,7 +7965,37 @@
       },
     ];
 
-    const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀']);
+    const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀', '셀프착장']);
+
+    function isStylistStaff(s) {
+      if (!s) return false;
+      if (typeof s.isStylist === 'boolean') return s.isStylist;
+      return (s.team || 'none') === 'management' && String(s.name || '').trim() === '장재희';
+    }
+
+    function getTaskExtraOptions(task) {
+      if (!task) return [];
+      if (Array.isArray(task.extraOptions) && task.extraOptions.length > 0) return task.extraOptions;
+      return task.external ? [task.external] : [];
+    }
+
+    function getTaskMemberOptions(deptKey, task) {
+      const teamStaff = getAssignableStaff()
+        .filter((s) => (s.team || 'none') === deptKey)
+        .sort((a, b) => {
+          const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
+          const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
+          if (aLead !== bLead) return aLead - bLead;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+      if (deptKey === 'management') {
+        if (task?.stylistOnly || task?.key === 'styling') {
+          return teamStaff.filter((s) => isStylistStaff(s)).map((s) => s.name);
+        }
+        return teamStaff.filter((s) => !isStylistStaff(s)).map((s) => s.name);
+      }
+      return teamStaff.map((s) => s.name);
+    }
 
     const VEHICLE_META = [
       { plate: '246호 1384', owner: 'management' },
@@ -9731,10 +9892,10 @@
 
           pulseEl.classList.remove('hidden');
           pulseEl.innerHTML = `
-            <button type="button" class="pulse-item" data-pulse-action="today">오늘 일정 <span class="pulse-num">${todayCount}건</span></button>
-            <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned">미배정 <span class="pulse-num">${unassignedCount}건</span></button>
-            <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict">충돌 <span class="pulse-num">${conflictCount}건</span></button>
-            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}>${myPulseLabel} <span class="pulse-num">${myUpcomingCount}건</span></button>`}
+            <button type="button" class="pulse-item" data-pulse-action="today"><span class="pulse-lbl">오늘 일정</span><span class="pulse-num">${todayCount}건</span></button>
+            <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>
+            <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict"><span class="pulse-lbl">충돌</span><span class="pulse-num">${conflictCount}건</span></button>
+            ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}><span class="pulse-lbl">${myPulseLabel}</span><span class="pulse-num">${myUpcomingCount}건</span></button>`}
           `;
         } else {
           pulseEl.classList.add('hidden');
@@ -10539,17 +10700,19 @@
           const legacyMembers =
             !s.assignments && activeDept.key === 'management' && task.key === 'field' ? (s.managers || []) : [];
           const selectedSet = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : legacyMembers));
+          const taskMembers = getTaskMemberOptions(activeDept.key, task);
+          const extraOpts = getTaskExtraOptions(task);
           const extraSaved = Array.from(selectedSet).filter(
-            (m) => m !== task.external && !deptMembers.includes(m)
+            (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
           );
-          const options = [...deptMembers, ...extraSaved, ...(task.external ? [task.external] : [])];
+          const options = [...taskMembers, ...extraSaved, ...extraOpts];
           const hasInternalSelected = !isNone && Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m));
           const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
           const deptVehicles = getVehiclesForDept(activeDept.key);
           const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
 
           const pillsHtml = options.map((opt) => {
-            const isExt = opt === task.external;
+            const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
             const isActive = selectedSet.has(opt);
             const busyItems = (!isExt && task.key !== 'comm')
               ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
@@ -12438,6 +12601,7 @@ function doGet(e) {
             <div class="staff-row-main">
               <strong style="font-size:14px;">${esc(s.name)}</strong>
               <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
+              ${isStylistStaff(s) ? '<span class="mgr-role-tag">스타일리스트</span>' : ''}
               <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
             </div>
             <div class="staff-row-perms">${permHtml}</div>
@@ -12905,11 +13069,13 @@ function doGet(e) {
                   : []
             );
             const vehicleVal = td.vehicle || '';
-            // 해당 부서 소속 직원만 표시 (기존에 이미 배정된 인원이 타 부서인 경우만 보존)
+            // 해당 부서·업무 대상 직원만 표시 (매니지먼트 스타일링은 스타일리스트 전용, 기존 저장값은 해제 가능하도록 보존)
+            const taskMembers = getTaskMemberOptions(dept.key, task);
+            const extraOpts = getTaskExtraOptions(task);
             const extraSaved = Array.from(selected).filter(
-              (m) => m !== task.external && !deptManagers.includes(m)
+              (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
             );
-            const options = [...deptManagers, ...extraSaved, ...(task.external ? [task.external] : [])];
+            const options = [...taskMembers, ...extraSaved, ...extraOpts];
             const inputType = task.multiple ? 'checkbox' : 'radio';
             const inputName = `assign_${dept.key}_${task.key}`;
 
@@ -12926,7 +13092,7 @@ function doGet(e) {
             const pillsHtml =
               options
                 .map((opt) => {
-                  const isExt = opt === task.external;
+                  const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
                   const busyList = (!isExt && task.key !== 'comm')
                     ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
                     : [];
@@ -14242,7 +14408,14 @@ function doGet(e) {
 
       $('stfEditPwWrap').classList.toggle('hidden', !isEdit);
 
-      $('stfTeam').value = existing?.team || 'none';
+      const resolvedTeam = existing?.team || 'none';
+      $('stfTeam').value = resolvedTeam;
+      if ($('stfStylistWrap')) {
+        $('stfStylistWrap').classList.toggle('hidden', resolvedTeam !== 'management');
+      }
+      if ($('stfIsStylist')) {
+        $('stfIsStylist').checked = resolvedTeam === 'management' && isStylistStaff(existing);
+      }
       $('stfRole').value = normalizedRole;
       const adminOpt = $('stfRole').querySelector('option[value="admin"]');
       if (adminOpt) adminOpt.disabled = user?.role !== 'admin';
@@ -15669,6 +15842,12 @@ function doGet(e) {
       }
     });
 
+    $('stfTeam')?.addEventListener('change', (e) => {
+      const isMng = e.target.value === 'management';
+      $('stfStylistWrap')?.classList.toggle('hidden', !isMng);
+      if (!isMng && $('stfIsStylist')) $('stfIsStylist').checked = false;
+    });
+
     $('stfRole').addEventListener('change', (e) => {
       const role = e.target.value;
       updateRoleHintBanner(role);
@@ -15960,10 +16139,12 @@ function doGet(e) {
           }
         }
 
+        const teamVal = $('stfTeam').value;
         const entry = {
           name,
           email,
-          team: $('stfTeam').value,
+          team: teamVal,
+          isStylist: teamVal === 'management' ? Boolean($('stfIsStylist')?.checked) : false,
           role,
           viewScope: role === 'viewer' ? 'own' : 'all',
           artists: Array.isArray(existing?.artists) ? existing.artists : [],
@@ -17514,7 +17695,7 @@ function doGet(e) {
     });
 
     // =========================================================
-    // [v48] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
+    // [v49] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push 연동 (100명 최적화)
     // =========================================================
     const VAPID_PUBLIC_KEY_STORAGE = 'mpmg_vapid_public_key_v1';
     const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
@@ -17598,6 +17779,105 @@ function doGet(e) {
       if (a.length !== b.length) return false;
       const bSet = new Set(b);
       return a.every((x) => bSet.has(x));
+    }
+
+    const NOTIF_ARTIST_ALIAS_DEFS = [
+      { code: 'SRN', display: '소란', aliases: ['SRN', '소란'] },
+      { code: 'THAP', display: '쏜애플', aliases: ['THAP', '쏜애플'] },
+      { code: 'TCD', display: '터치드', aliases: ['TCD', '터치드'] },
+      { code: 'LCN', display: '라쿠나', aliases: ['LCN', '라쿠나'] },
+      { code: 'SURL', display: 'SURL', aliases: ['SURL', '설'] },
+      { code: 'YDB', display: '유다빈밴드', aliases: ['YDB', '유다빈밴드'] },
+      { code: 'SLTN', display: '솔루션스', aliases: ['SLTN', '솔루션스'] },
+      { code: 'CFW', display: '컨파인드 화이트', aliases: ['CFW', '컨파인드 화이트', '컨파인드화이트'] },
+      { code: 'imzoo', display: 'imzoo', aliases: ['imzoo', 'IMZ', '임지우'] },
+      { code: 'KIK', display: 'KIK', aliases: ['KIK'] },
+      { code: 'OurR', display: 'OurR', aliases: ['OurR', 'ORR', '아월'] },
+      { code: 'LJH', display: '이준형', aliases: ['LJH', '이준형'] },
+    ];
+
+    function escapeRegExpNotif(s) {
+      return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function formatNotificationScheduleLabel(artistCode, rawTitle) {
+      const rawCode = String(artistCode || '').trim();
+      const normCode = rawCode === 'ORR' ? 'OurR' : rawCode === 'IMZ' ? 'imzoo' : rawCode;
+      const ignoreCodes = new Set(['', '기타', '미분류', '합주', '섭외', '근태']);
+
+      let matchedDef = NOTIF_ARTIST_ALIAS_DEFS.find(
+        (d) =>
+          d.code.toLowerCase() === normCode.toLowerCase() ||
+          d.display.toLowerCase() === normCode.toLowerCase() ||
+          d.aliases.some((a) => a.toLowerCase() === normCode.toLowerCase())
+      );
+
+      let cleanTitle = String(rawTitle || '').trim();
+      if (!cleanTitle) cleanTitle = '(제목 없음)';
+
+      const tryStripAlias = (text, alias) => {
+        const escA = escapeRegExpNotif(alias);
+        const reSep = new RegExp(`^(?:\\(${escA}\\)|\\[${escA}\\]|${escA})(?:\\s*[-–—:·/|]\\s*|\\s+(?=[\\(\\[가-힣A-Za-z0-9]))`, 'i');
+        const m = text.match(reSep);
+        if (!m) return null;
+        return text.slice(m[0].length).trim();
+      };
+
+      if (!matchedDef) {
+        for (const def of NOTIF_ARTIST_ALIAS_DEFS) {
+          const sortedAliases = def.aliases.slice().sort((a, b) => b.length - a.length);
+          for (const alias of sortedAliases) {
+            const stripped = tryStripAlias(cleanTitle, alias);
+            if (stripped !== null) {
+              matchedDef = def;
+              break;
+            }
+          }
+          if (matchedDef) break;
+        }
+      }
+
+      const artistDisplay = matchedDef
+        ? matchedDef.display
+        : (!ignoreCodes.has(normCode) ? (ARTIST_KR_NAMES[normCode] || normCode) : '');
+
+      const aliasesToStrip = new Set();
+      if (matchedDef) {
+        aliasesToStrip.add(matchedDef.code);
+        aliasesToStrip.add(matchedDef.display);
+        for (const a of matchedDef.aliases) aliasesToStrip.add(a);
+      } else if (artistDisplay) {
+        aliasesToStrip.add(artistDisplay);
+        if (normCode) aliasesToStrip.add(normCode);
+      }
+      const stripList = Array.from(aliasesToStrip).filter(Boolean).sort((a, b) => b.length - a.length);
+
+      for (let pass = 0; pass < 3; pass++) {
+        let changed = false;
+        for (const alias of stripList) {
+          const next = tryStripAlias(cleanTitle, alias);
+          if (next !== null && next.length > 0) {
+            cleanTitle = next;
+            changed = true;
+            break;
+          }
+        }
+        if (!changed) break;
+      }
+
+      if (artistDisplay && stripList.some((a) => a.toLowerCase() === cleanTitle.toLowerCase())) {
+        return artistDisplay;
+      }
+      return artistDisplay ? `${artistDisplay} · ${cleanTitle}` : cleanTitle;
+    }
+
+    function isSamsungInternetStandalone() {
+      const ua = navigator.userAgent || '';
+      const isSamsung = /SamsungBrowser/i.test(ua);
+      const isStandalone = Boolean(
+        window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone
+      );
+      return isSamsung && isStandalone;
     }
 
     function normalizeScheduleDoc(id, data = {}) {
@@ -18281,7 +18561,9 @@ function doGet(e) {
           const perm = await withTimeout(
             Notification.requestPermission(),
             15000,
-            '알림 권한 응답 시간이 초과되었습니다.'
+            isSamsungInternetStandalone()
+              ? '삼성 인터넷 앱에서는 권한 팝업이 제한됩니다. Chrome으로 홈 화면 설치 후 이용해 주세요.'
+              : '알림 권한 응답 시간이 초과되었습니다.'
           );
           if (perm !== 'granted') {
             failed = true;
@@ -18662,7 +18944,7 @@ function doGet(e) {
         if (!coreChanged && !assignChanged) return;
       }
 
-      const titleText = getDisplayTitle(targetItem);
+      const titleText = formatNotificationScheduleLabel(targetItem.artist, getDisplayTitle(targetItem));
       const dateShort = formatShortDateLabel(targetItem.date);
       const schUrl = `./?openSchedule=${encodeURIComponent(targetItem.id)}`;
       const diffDays = getDdayDiff(targetItem.date);
@@ -18775,7 +19057,7 @@ function doGet(e) {
           const changeText = formatAssigneeChangePhrase(prevTeamMgrs, nextTeamMgrs);
           sendWorkerPush({
             emails: teamLeaders,
-            title: prevTeamMgrs.length === 0 ? '긴급 신규 배정 (D-2 이내)' : '긴급 배정 변경 (D-2 이내)',
+            title: prevTeamMgrs.length === 0 ? '긴급 신규 배정' : '긴급 배정 변경',
             body: `${dateShort} ${titleText} 담당자가 ${changeText}`,
             url: schUrl,
             tag: `lead-d2-${targetItem.id}-${dept.key}`,
