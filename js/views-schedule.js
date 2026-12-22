@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=59';
+} from './firebase-state.js?v=60';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=59';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=59';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=59';
-import { renderAnnualTab } from './views-annual.js?v=59';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=59';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=59';
+} from './utils.js?v=60';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=60';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=60';
+import { renderAnnualTab } from './views-annual.js?v=60';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=60';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=60';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -665,21 +665,15 @@ function renderScheduleTableAndCards(items, conflicts) {
       cardsHtml.push(`
         <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
           <div class="card-top">
-            <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <span class="card-time-text">${esc(timeLabel(s))}</span>
+            <div class="card-top-badges">
               ${cancelledBadgeHtml(s)}
-              ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
+              ${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}
             </div>
           </div>
           <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
-          <div class="card-bottom">
-            <div class="card-meta">
-              ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
-            </div>
-            <div class="card-status-right">
-              ${managerCellHtml(s)}
-            </div>
-          </div>
+          ${s.location ? `<div class="card-loc">${esc(s.location)}</div>` : ''}
+          <div class="card-status-right">${managerCellHtml(s)}</div>
         </button>
       `);
     }
@@ -811,7 +805,25 @@ function renderWeekView(weekDates, items, conflicts) {
     `;
   }).join('');
 
-  $('weekBoardGrid').innerHTML = colsHtml;
+  const gridEl = $('weekBoardGrid');
+  gridEl.innerHTML = colsHtml;
+
+  // [v60] 모바일 주간 뷰: 주간 목록 독립 스크롤 영역에서 오늘 날짜로 자동 이동
+  const targetDs = weekDates.includes(todayStr) ? todayStr : weekDates[0];
+  if (stripEl) {
+    stripEl.querySelectorAll('.week-strip-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.weekJump === targetDs);
+    });
+  }
+  if (window.innerWidth <= 960) {
+    requestAnimationFrame(() => {
+      const col = $(`weekCol-${targetDs}`);
+      if (col && gridEl) {
+        const targetTop = Math.max(0, col.offsetTop - gridEl.offsetTop);
+        gridEl.scrollTop = targetTop;
+      }
+    });
+  }
 }
 
 function renderCalendarView(items, conflicts) {

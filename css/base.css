@@ -2856,3 +2856,332 @@ a.app-sw-item:hover {
     font-size: 11.5px;
   }
 }
+
+/* =========================================================
+   [v60] 모바일 상단바 정렬 · 브리핑 *건 정렬 · 목록/주간 카드 통일 ·
+         주간 별도 스크롤 · 캘린더 잘림 수정 · 필터 폰트 통일 · PC 상세 팝업 안정화
+   ========================================================= */
+
+/* 1. 상단바 우측 클러스터 (PC/모바일 공용) */
+.top-right-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* 2. 알림창 업무 브리핑 (*건 텍스트 수직·수평 정밀 정렬) */
+.briefing-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 31px;
+  padding: 4px 6px;
+  line-height: 1;
+}
+.briefing-seg-btn > span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.briefing-seg-btn > strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.briefing-seg-btn.active > strong {
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+}
+
+/* 3. 필터 박스 텍스트 크기 · 높이 완전 통일 (PC + 모바일) */
+#filtersBox .filter-item label {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+#filtersBox .filter-item .select,
+#filtersBox .filter-item .input,
+#filtersBox .filter-item .mobile-select-trigger.is-form-sel,
+#filtersBox #btnResetFilters {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 9px;
+}
+#filtersBox .filter-item .input::placeholder {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 4. 캘린더 뷰 2건 이상 날짜 셀 잘림 근본 해결 */
+.cal-cell {
+  min-height: 112px;
+  height: auto;
+  padding: 6px;
+  gap: 4px;
+  overflow: visible;
+}
+.cal-day-head {
+  gap: 2px;
+}
+.cal-count-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.cal-items-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.cal-item-mini {
+  flex-shrink: 0;
+  min-height: 22px;
+  height: auto;
+  padding: 2px 5px;
+  line-height: 1.3;
+  font-size: 11px;
+}
+@media (min-width: 1120px) and (max-width: 1460px) {
+  .app-workspace.has-notif-dock .cal-split-layout {
+    grid-template-columns: minmax(0, 1fr) 268px;
+    gap: 12px;
+  }
+}
+@media (min-width: 1120px) and (max-width: 1280px) {
+  .app-workspace.has-notif-dock .cal-split-layout {
+    grid-template-columns: 1fr;
+  }
+  .app-workspace.has-notif-dock .cal-side-col {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* 5. PC 스케줄 상세 팝업 확대 + 스크롤바 유무에 따른 장소 입력창 폭 변동 원천 차단 */
+@media (min-width: 961px) {
+  .modal.modal-schedule-wide {
+    width: min(1060px, 94vw);
+    max-width: 1060px;
+    height: min(800px, 89vh);
+    height: min(800px, 89dvh);
+    max-height: 90dvh;
+    padding: 0 24px;
+  }
+  .modal.modal-schedule-wide .modal-body-grid {
+    grid-template-columns: 1.04fr 1fr;
+    gap: 22px;
+  }
+  .modal.modal-schedule-wide .modal-col-left,
+  .modal.modal-schedule-wide .modal-col-right {
+    scrollbar-gutter: stable;
+    padding-right: 6px;
+  }
+  .modal.modal-schedule-wide .loc-input-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .modal.modal-schedule-wide .loc-input-row .input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+  .modal.modal-schedule-wide .loc-map-chips {
+    flex-shrink: 0;
+  }
+  .modal.modal-schedule-wide.has-mng-transit .modal-memo-field .textarea {
+    height: 210px;
+    min-height: 210px;
+    max-height: 210px;
+  }
+}
+
+/* 6. 모바일 상단바 우측 개인정보 + 카드 높이 압축/통일 + 주간 뷰 별도 스크롤 + 필터 통일 */
+@media (max-width: 960px) {
+  /* 상단바 2행: 좌측 시점 버튼(관리자 전용) / 우측 개인정보 + 아이콘 그룹 밀착 */
+  #appScreen > .topbar > .top-actions {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  #appScreen > .topbar .mobile-imp-btn:not(.hidden) {
+    margin-right: auto;
+  }
+  #appScreen > .topbar .top-right-cluster {
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  /* 모바일 필터 텍스트 크기 통일 */
+  #filtersBox {
+    gap: 8px;
+    padding: 10px;
+  }
+  #filtersBox .filter-item .select,
+  #filtersBox .filter-item .input,
+  #filtersBox .filter-item .mobile-select-trigger.is-form-sel,
+  #filtersBox #btnResetFilters {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  #filtersBox .filter-item .input::placeholder {
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+
+  /* 모바일 목록 뷰 & 주간 뷰 스케줄 카드 디자인·높이 완전 통일 (슬림 컴팩트) */
+  .mobile-date-group {
+    margin-bottom: 9px;
+  }
+  .date-group-header {
+    padding: 6px 12px;
+    margin: 0 -12px 6px;
+  }
+  .schedule-card,
+  .week-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border-left-width: 4px;
+    margin-bottom: 6px;
+  }
+  .week-card {
+    margin-bottom: 0;
+  }
+  .schedule-card .card-top,
+  .week-card .week-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+  .card-time-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-top-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .schedule-card .card-title,
+  .week-card .week-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.32;
+    margin: 0;
+    color: var(--text);
+    word-break: keep-all;
+  }
+  .schedule-card .card-loc,
+  .week-card .week-card-loc {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .schedule-card .card-status-right,
+  .week-card .week-card-foot {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+  }
+  .schedule-card .card-status-right:empty,
+  .week-card .week-card-foot:empty {
+    display: none;
+  }
+
+  /* 모바일 주간 뷰: 상단 7일 스트립 고정 + 하단 주간 목록 별도 스크롤 */
+  #weekViewContainer:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--nav-h, 88px) - var(--sched-sticky-h, 118px) - 84px);
+    min-height: 360px;
+    overflow: hidden;
+  }
+  #weekMobileStrip {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+  }
+  .week-strip-btn.is-active {
+    background: var(--brand-mpmg);
+    border-color: var(--brand-mpmg);
+    color: #ffffff;
+  }
+  .week-strip-btn.is-active .week-strip-cnt {
+    color: rgba(255, 255, 255, 0.88);
+  }
+  #weekBoardGrid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  #weekBoardGrid .week-day-col {
+    flex-shrink: 0;
+    min-height: auto;
+  }
+  #weekBoardGrid .week-day-body {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  /* 모바일 캘린더 셀 & 바텀시트 여백 확보 */
+  .cal-cell {
+    min-height: 62px;
+    height: auto;
+    padding: 5px 4px;
+    overflow: hidden;
+  }
+  .modal.modal-cal-day .cal-day-sheet-body {
+    padding-bottom: 14px;
+  }
+}

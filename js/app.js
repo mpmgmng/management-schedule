@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=59';
+} from './firebase-state.js?v=60';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=59';
+} from './utils.js?v=60';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=59';
+} from './data-sync.js?v=60';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -111,8 +111,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=59';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=59';
+} from './views-schedule.js?v=60';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=60';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -124,7 +124,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=59';
+} from './views-annual.js?v=60';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -138,7 +138,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=59';
+} from './transit.js?v=60';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -163,8 +163,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=59';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=59';
+} from './modals.js?v=60';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=60';
 
 let isLoggingInNow = false;
 
@@ -406,7 +406,12 @@ $('btnViewList').addEventListener('click', () => {
 });
 
 $('btnViewWeek').addEventListener('click', () => {
+  const fromList = state.viewMode === 'list';
   state.viewMode = 'week';
+  if (fromList && state.filters.myOnly) {
+    state.filters.myOnly = false;
+    saveUserChipFilters();
+  }
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
   if (!state.weekBaseDate || !state.weekBaseDate.startsWith(activeYm)) {
@@ -2059,8 +2064,18 @@ document.addEventListener('click', (e) => {
 
   const weekJumpBtn = e.target.closest('[data-week-jump]');
   if (weekJumpBtn) {
-    const col = $(`weekCol-${weekJumpBtn.dataset.weekJump}`);
-    if (col) col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const targetDs = weekJumpBtn.dataset.weekJump;
+    const gridEl = $('weekBoardGrid');
+    const col = $(`weekCol-${targetDs}`);
+    $('weekMobileStrip')?.querySelectorAll('.week-strip-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.weekJump === targetDs);
+    });
+    if (col && gridEl && window.innerWidth <= 960) {
+      const top = Math.max(0, col.offsetTop - gridEl.offsetTop);
+      gridEl.scrollTo({ top, behavior: 'smooth' });
+    } else if (col) {
+      col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     return;
   }
 
@@ -2691,3 +2706,27 @@ $('btnMobileImpersonate')?.addEventListener('click', () => {
 $('impModalSearch')?.addEventListener('input', (e) => {
   renderImpersonateModalBody(e.target.value);
 });
+
+// [v60] 모바일 주간 목록 독립 스크롤 시 상단 7일 스트립 현재 날짜 자동 하이라이트
+let weekScrollRaf = 0;
+$('weekBoardGrid')?.addEventListener('scroll', () => {
+  if (window.innerWidth > 960 || weekScrollRaf) return;
+  weekScrollRaf = requestAnimationFrame(() => {
+    weekScrollRaf = 0;
+    const gridEl = $('weekBoardGrid');
+    const stripEl = $('weekMobileStrip');
+    if (!gridEl || !stripEl) return;
+    const cols = Array.from(gridEl.querySelectorAll('.week-day-col[id^="weekCol-"]'));
+    if (cols.length === 0) return;
+    const curTop = gridEl.scrollTop + 28;
+    let activeId = cols[0].id;
+    for (const c of cols) {
+      if (c.offsetTop - gridEl.offsetTop <= curTop) activeId = c.id;
+      else break;
+    }
+    const activeDs = activeId.replace('weekCol-', '');
+    stripEl.querySelectorAll('.week-strip-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.weekJump === activeDs);
+    });
+  });
+}, { passive: true });

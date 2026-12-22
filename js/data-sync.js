@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=59';
+} from './firebase-state.js?v=60';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -38,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=59';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=59';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=59';
-import { renderAnnualTab } from './views-annual.js?v=59';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=59';
+} from './utils.js?v=60';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=60';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=60';
+import { renderAnnualTab } from './views-annual.js?v=60';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=60';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=59';
+} from './notifications.js?v=60';
 
 let lastUpdateCheckAt = 0;
 
