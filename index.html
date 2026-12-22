@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="55">
+<html lang="ko" data-app-version="56">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -29,10 +29,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
-    <link rel="stylesheet" href="./css/base.css?v=55" />
-  <link rel="stylesheet" href="./css/views.css?v=55" />
-  <link rel="stylesheet" href="./css/modals.css?v=55" />
-  <link rel="stylesheet" href="./css/dark.css?v=55" />
+    <link rel="stylesheet" href="./css/base.css?v=56" />
+  <link rel="stylesheet" href="./css/views.css?v=56" />
+  <link rel="stylesheet" href="./css/modals.css?v=56" />
+  <link rel="stylesheet" href="./css/dark.css?v=56" />
 
 </head>
 <body>
@@ -134,6 +134,7 @@
       </nav>
     </div>
 
+    <div id="appWorkspace" class="app-workspace">
     <main class="main">
       <!-- 탭 1: 스케줄 분배표 -->
       <section id="tab-schedules">
@@ -400,6 +401,33 @@
         </div>
       </section>
     </main>
+
+    <!-- [v56] 데스크톱 우측 고정 알림 사이드바 -->
+    <aside id="notifDock" class="notif-dock hidden" aria-label="알림함">
+      <div class="notif-dock-head">
+        <div class="notif-dock-title-row">
+          <h3 class="notif-dock-title">알림함</h3>
+          <span id="dockNotifUnreadCount" class="notif-dock-unread-pill hidden">0</span>
+        </div>
+        <div class="notif-dock-head-actions">
+          <button type="button" id="btnDockMarkAllNotifRead" class="btn btn-sm notif-dock-mini-btn hidden" data-notif-mark-all="1">모두 읽음</button>
+          <button type="button" id="btnCollapseNotifDock" class="notif-dock-collapse-btn" aria-label="알림창 접기" title="알림창 접기">×</button>
+        </div>
+      </div>
+      <div id="dockNotifSummaryCard" class="notif-summary-card hidden"></div>
+      <div id="dockNotifFilterBar" class="notif-filter-bar" role="tablist" aria-label="알림 필터">
+        <button type="button" class="notif-filter-btn active" data-notif-filter="all">전체</button>
+        <button type="button" class="notif-filter-btn" data-notif-filter="unread">미확인</button>
+        <button type="button" class="notif-filter-btn" data-notif-filter="assign">배정·변경</button>
+        <button type="button" class="notif-filter-btn" data-notif-filter="conflict">충돌·취소</button>
+      </div>
+      <div id="dockNotifMetaBar" class="notif-meta-bar">
+        <span class="notif-meta-note">최근 30건 · 30일 자동 정리</span>
+        <button type="button" id="btnDockClearReadNotifs" class="btn btn-ghost-danger btn-sm notif-clear-read-btn hidden" data-notif-clear-read="1">읽은 알림 삭제</button>
+      </div>
+      <div id="dockNotifList" class="notif-list notif-dock-list"></div>
+    </aside>
+    </div>
 
     <button id="fabAdd" class="fab" aria-label="일정 등록">+</button>
 
@@ -1128,9 +1156,9 @@
     </div>
   </div>
 
-  <!-- 개인 알림함 모달 -->
+  <!-- 개인 알림함 모달 (모바일 · 좁은 화면 전용: 목록 상단 · 한손 조작 버튼 하단) -->
   <div id="notifModal" class="modal-backdrop hidden">
-    <div class="modal modal-notif" style="max-width:480px;">
+    <div class="modal modal-notif">
       <div class="sheet-handle"></div>
       <div class="modal-head">
         <div>
@@ -1138,22 +1166,24 @@
           <p class="staff-modal-sub">최근 배정 · 변경 · 충돌 알림을 확인합니다.</p>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" id="btnMarkAllNotifRead" class="btn btn-sm">모두 읽음</button>
+          <button type="button" id="btnMarkAllNotifRead" class="btn btn-sm" data-notif-mark-all="1">모두 읽음</button>
           <button type="button" class="modal-close-icon" data-close="notifModal" aria-label="닫기">×</button>
         </div>
       </div>
-      <div id="notifSummaryCard" class="notif-summary-card hidden"></div>
-      <div id="notifFilterBar" class="notif-filter-bar" role="tablist" aria-label="알림 필터">
-        <button type="button" class="notif-filter-btn active" data-notif-filter="all">전체</button>
-        <button type="button" class="notif-filter-btn" data-notif-filter="unread">미확인</button>
-        <button type="button" class="notif-filter-btn" data-notif-filter="assign">배정·변경</button>
-        <button type="button" class="notif-filter-btn" data-notif-filter="conflict">충돌·취소</button>
-      </div>
       <div id="notifMetaBar" class="notif-meta-bar">
         <span class="notif-meta-note">최근 30건 표시 · 30일 자동 정리</span>
-        <button type="button" id="btnClearReadNotifs" class="btn btn-ghost-danger btn-sm hidden">읽은 알림 삭제</button>
+        <button type="button" id="btnClearReadNotifs" class="btn btn-ghost-danger btn-sm notif-clear-read-btn hidden" data-notif-clear-read="1">읽은 알림 삭제</button>
       </div>
       <div id="notifList" class="notif-list"></div>
+      <div id="notifMobileDock" class="notif-mobile-dock">
+        <div id="notifFilterBar" class="notif-filter-bar" role="tablist" aria-label="알림 필터">
+          <button type="button" class="notif-filter-btn active" data-notif-filter="all">전체</button>
+          <button type="button" class="notif-filter-btn" data-notif-filter="unread">미확인</button>
+          <button type="button" class="notif-filter-btn" data-notif-filter="assign">배정·변경</button>
+          <button type="button" class="notif-filter-btn" data-notif-filter="conflict">충돌·취소</button>
+        </div>
+        <div id="notifSummaryCard" class="notif-summary-card hidden"></div>
+      </div>
     </div>
   </div>
 
@@ -1199,6 +1229,6 @@
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=55"></script>
+  <script type="module" src="./js/app.js?v=56"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=55';
+} from './firebase-state.js?v=56';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -46,12 +46,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=55';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=55';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=55';
-import { renderAnnualTab } from './views-annual.js?v=55';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=55';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=55';
+} from './utils.js?v=56';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=56';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=56';
+import { renderAnnualTab } from './views-annual.js?v=56';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=56';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=56';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();

@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=55';
+} from './firebase-state.js?v=56';
 import {
   dateBadgeHtml,
   esc,
@@ -37,10 +37,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=55';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=55';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=55';
-import { syncMobileSelectTriggers } from './modals.js?v=55';
+} from './utils.js?v=56';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=56';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=56';
+import { syncMobileSelectTriggers } from './modals.js?v=56';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
