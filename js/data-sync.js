@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=58.4';
+} from './firebase-state.js?v=59';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -38,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=58.4';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=58.4';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=58.4';
-import { renderAnnualTab } from './views-annual.js?v=58.4';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=58.4';
+} from './utils.js?v=59';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=59';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=59';
+import { renderAnnualTab } from './views-annual.js?v=59';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=59';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=58.4';
+} from './notifications.js?v=59';
 
 let lastUpdateCheckAt = 0;
 
@@ -478,6 +478,16 @@ export function startRealtimeListeners(user) {
       }
     })
   );
+
+  // [v59] 크리에이티브 앱 디자이너 파트 설정 1회 조회 (디자이너 스케줄 배정 자동 제외 연동)
+  getDoc(doc(db, 'app_settings', 'creative_config'))
+    .then((cSnap) => {
+      if (cSnap.exists() && cSnap.data()?.members && typeof cSnap.data().members === 'object') {
+        state.creativeConfigMembers = cSnap.data().members;
+        scheduleCoalescedRender();
+      }
+    })
+    .catch(() => {});
 
   // [v41] 개인 필터 설정은 로컬 캐시 즉시 반영 + 로그인 시 1회 조회(getDoc)로 리스너/쓰기 절감
   if (user?.email) {

@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=58.4';
+} from './firebase-state.js?v=59';
 import {
   dateBadgeHtml,
   esc,
@@ -31,16 +31,17 @@ import {
   isAdminRole,
   isCancelledSchedule,
   isInfoOnly,
+  isDesignerStaff,
   isStylistStaff,
   memoIndicatorHtml,
   monthNavHtml,
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=58.4';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=58.4';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=58.4';
-import { syncMobileSelectTriggers } from './modals.js?v=58.4';
+} from './utils.js?v=59';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=59';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=59';
+import { syncMobileSelectTriggers } from './modals.js?v=59';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -48,7 +49,7 @@ export function renderManagersTab() {
   syncAllMonthLabels();
   const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
 
-  const staffEntries = getAssignableStaff();
+  const staffEntries = getAssignableStaff().filter((s) => !isDesignerStaff(s) || visible.some((it) => (it.managers || []).includes(s.name)));
   const detailPanel = $('managerDetailPanel');
 
   if (state.selectedManagerDetail) {
@@ -534,6 +535,7 @@ export function renderSettingsTab() {
           <strong style="font-size:14px;">${esc(s.name)}</strong>
           <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
           ${isStylistStaff(s) ? '<span class="mgr-role-tag">스타일리스트</span>' : ''}
+          ${isDesignerStaff(s) ? '<span class="mgr-role-tag">디자이너 · 배정제외</span>' : ''}
           <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
         </div>
         <div class="staff-row-perms">${permHtml}</div>

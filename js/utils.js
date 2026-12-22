@@ -21,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=58.4';
-import { isUsageAllDay } from './data-sync.js?v=58.4';
+} from './firebase-state.js?v=59';
+import { isUsageAllDay } from './data-sync.js?v=59';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=58.4';
-import { renderVehicleBoardModal } from './modals.js?v=58.4';
+} from './views-schedule.js?v=59';
+import { renderVehicleBoardModal } from './modals.js?v=59';
 
 export function getStoredThemeMode() {
   try {
@@ -301,6 +301,19 @@ export function getTaskExtraOptions(task) {
   return task.external ? [task.external] : [];
 }
 
+export function isDesignerStaff(s) {
+  if (!s) return false;
+  if ((s.team || 'none') !== 'creative') return false;
+  if (typeof s.isDesigner === 'boolean') return s.isDesigner;
+  const email = String(s.email || '').trim().toLowerCase();
+  const cfg = email ? state.creativeConfigMembers?.[email] : null;
+  if (cfg && typeof cfg === 'object') {
+    if (cfg.isVideo) return false;
+    if (cfg.isDesign) return true;
+  }
+  return /(?:윤주|정근|선호)$/.test(String(s.name || '').trim());
+}
+
 export function getTaskMemberOptions(deptKey, task) {
   const teamStaff = getAssignableStaff()
     .filter((s) => (s.team || 'none') === deptKey)
@@ -315,6 +328,9 @@ export function getTaskMemberOptions(deptKey, task) {
       return teamStaff.filter((s) => isStylistStaff(s)).map((s) => s.name);
     }
     return teamStaff.filter((s) => !isStylistStaff(s)).map((s) => s.name);
+  }
+  if (deptKey === 'creative') {
+    return teamStaff.filter((s) => !isDesignerStaff(s)).map((s) => s.name);
   }
   return teamStaff.map((s) => s.name);
 }

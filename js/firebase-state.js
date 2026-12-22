@@ -331,6 +331,7 @@ export const state = {
   impersonateEmail: '',
   staffList: [],
   staffLoaded: false,
+  creativeConfigMembers: {},
   vehicleLoansUnsub: null,
   schedules: [],
   schedulesByDate: new Map(),

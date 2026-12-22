@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=58.4';
+} from './firebase-state.js?v=59';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=58.4';
+} from './utils.js?v=59';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=58.4';
+} from './data-sync.js?v=59';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -107,11 +107,12 @@ import {
   showCalDayTooltip,
   showDeptTooltip,
   switchTab,
+  renderImpersonateModalBody,
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=58.4';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.4';
+} from './views-schedule.js?v=59';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=59';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -123,7 +124,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=58.4';
+} from './views-annual.js?v=59';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -137,7 +138,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=58.4';
+} from './transit.js?v=59';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -162,8 +163,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=58.4';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=58.4';
+} from './modals.js?v=59';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=59';
 
 let isLoggingInNow = false;
 
@@ -690,10 +691,10 @@ $('schStart').addEventListener('change', (e) => {
 });
 
 $('schMemo').addEventListener('input', (e) => {
+  if (window.innerWidth > 960) return;
   const el = e.target;
   el.style.height = 'auto';
-  const minH = window.innerWidth <= 960 ? 220 : 420;
-  el.style.height = `${Math.max(minH, el.scrollHeight + 8)}px`;
+  el.style.height = `${Math.max(180, Math.min(360, el.scrollHeight + 8))}px`;
 });
 
 $('btnAddScheduleTop').addEventListener('click', () => openScheduleModal());
@@ -1019,9 +1020,13 @@ window.addEventListener('resize', () => {
 });
 
 $('stfTeam')?.addEventListener('change', (e) => {
-  const isMng = e.target.value === 'management';
+  const val = e.target.value;
+  const isMng = val === 'management';
+  const isCr = val === 'creative';
   $('stfStylistWrap')?.classList.toggle('hidden', !isMng);
   if (!isMng && $('stfIsStylist')) $('stfIsStylist').checked = false;
+  $('stfDesignerWrap')?.classList.toggle('hidden', !isCr);
+  if (!isCr && $('stfIsDesigner')) $('stfIsDesigner').checked = false;
 });
 
 $('stfRole').addEventListener('change', (e) => {
@@ -1322,6 +1327,7 @@ $('staffForm').addEventListener('submit', async (e) => {
       email,
       team: teamVal,
       isStylist: teamVal === 'management' ? Boolean($('stfIsStylist')?.checked) : false,
+      isDesigner: teamVal === 'creative' ? Boolean($('stfIsDesigner')?.checked) : false,
       role,
       viewScope: role === 'viewer' ? 'own' : 'all',
       artists: Array.isArray(existing?.artists) ? existing.artists : [],
@@ -2126,6 +2132,9 @@ document.addEventListener('click', (e) => {
   const impChip = e.target.closest('[data-impersonate]');
   if (impChip) {
     state.impersonateEmail = impChip.dataset.impersonate;
+    if (!$('impersonateModal')?.classList.contains('hidden')) {
+      closeModal('impersonateModal');
+    }
     recomputeMyChanges();
     updateImpersonateOptions();
     if (typeof syncNotificationListenerForEffectiveUser === 'function') {
@@ -2671,3 +2680,14 @@ try {
 // [v55] 인앱 알림함 이벤트 & 기존 SW 해제 실행
 initNotifications();
 
+
+// [v59] 모바일 시점 전환 팝업 열기 & 실시간 검색
+$('btnMobileImpersonate')?.addEventListener('click', () => {
+  const inp = $('impModalSearch');
+  if (inp) inp.value = '';
+  renderImpersonateModalBody('');
+  openModal('impersonateModal');
+});
+$('impModalSearch')?.addEventListener('input', (e) => {
+  renderImpersonateModalBody(e.target.value);
+});

@@ -1632,3 +1632,26 @@
   color: var(--brand-mpmg);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
+
+/* [v59] 다크모드 보기 세그먼트 · 모바일 시점 전환 팝업 */
+[data-theme="dark"] .view-seg-group {
+  background: var(--surface-2);
+}
+[data-theme="dark"] .view-seg-btn {
+  color: #94a3b8;
+}
+[data-theme="dark"] .view-seg-btn.btn-primary {
+  background: var(--surface-3);
+  color: #93c5fd;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .imp-modal-item {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+[data-theme="dark"] .imp-modal-item.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}

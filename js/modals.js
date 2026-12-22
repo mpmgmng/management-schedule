@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=58.4';
+} from './firebase-state.js?v=59';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -48,14 +48,15 @@ import {
   isAdminRole,
   isDarkThemeActive,
   isInfoOnly,
+  isDesignerStaff,
   isStylistStaff,
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=58.4';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=58.4';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=58.4';
-import { updateScheduleMapLinks } from './transit.js?v=58.4';
+} from './utils.js?v=59';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=59';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=59';
+import { updateScheduleMapLinks } from './transit.js?v=59';
 
 let lockedScrollY = 0;
 
@@ -668,12 +669,21 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   syncMobileSelectTrigger($('schArtist'));
   if (item) markScheduleSeen(item);
   openModal('scheduleModal');
-  document.querySelector('#scheduleModal .modal').scrollTop = 0;
+  const modalEl = document.querySelector('#scheduleModal .modal');
+  if (modalEl) modalEl.scrollTop = 0;
+  document.querySelectorAll('#scheduleModal .modal-col-left, #scheduleModal .modal-col-right').forEach((c) => {
+    c.scrollTop = 0;
+  });
 
   const memoEl = $('schMemo');
-  memoEl.style.height = 'auto';
-  const minH = window.innerWidth <= 960 ? 220 : 420;
-  memoEl.style.height = `${Math.max(minH, memoEl.scrollHeight + 8)}px`;
+  const hasTransit = !$('mngTransitPanel')?.classList.contains('hidden');
+  modalEl?.classList.toggle('has-mng-transit', hasTransit);
+  if (window.innerWidth > 960) {
+    memoEl.style.height = '';
+  } else {
+    memoEl.style.height = 'auto';
+    memoEl.style.height = `${Math.max(180, Math.min(360, memoEl.scrollHeight + 8))}px`;
+  }
 }
 
 export function updateRoleHintBanner(role) {
@@ -732,6 +742,12 @@ export function openStaffModal(email = '') {
   }
   if ($('stfIsStylist')) {
     $('stfIsStylist').checked = resolvedTeam === 'management' && isStylistStaff(existing);
+  }
+  if ($('stfDesignerWrap')) {
+    $('stfDesignerWrap').classList.toggle('hidden', resolvedTeam !== 'creative');
+  }
+  if ($('stfIsDesigner')) {
+    $('stfIsDesigner').checked = resolvedTeam === 'creative' && isDesignerStaff(existing);
   }
   $('stfRole').value = normalizedRole;
   const adminOpt = $('stfRole').querySelector('option[value="admin"]');

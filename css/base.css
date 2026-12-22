@@ -2476,3 +2476,383 @@ a.app-sw-item:hover {
   .brand-sub { display: none; }
   .app-sw-item { height: 22px; padding: 0 8px; font-size: 11px; }
 }
+
+/* =========================================================
+   [v59] PC 스케줄 상세 팝업 규격 통일 · 모바일 상단바 우측 고정 · 시점 전환 팝업 · 슬림 툴바
+   ========================================================= */
+.topbar-sys-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.top-user-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mobile-imp-btn {
+  display: none;
+}
+
+/* 보기 모드 세그먼트 컨트롤 (목록 | 주간 | 캘린더) */
+.view-seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+.view-seg-btn {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.view-seg-btn.btn-primary {
+  background: #ffffff;
+  color: var(--brand-mpmg);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.toolbar-sub-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* PC 스케줄 상세 팝업 고정 규격 (이동·교통 우측 배치 + 담당자 배정 위치 고정 + 메모 고정형) */
+@media (min-width: 961px) {
+  .modal.modal-schedule-wide {
+    width: min(980px, 94vw);
+    max-width: 980px;
+    height: min(740px, 86vh);
+    height: min(740px, 86dvh);
+    max-height: 88dvh;
+    padding: 0 22px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.modal-schedule-wide > .modal-head {
+    flex-shrink: 0;
+    position: static;
+    margin: 0;
+    padding: 16px 0 12px;
+  }
+  .modal.modal-schedule-wide > #scheduleForm {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.modal-schedule-wide .modal-body-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+    overflow: hidden;
+    padding: 12px 0 4px;
+  }
+  .modal.modal-schedule-wide .modal-col-left,
+  .modal.modal-schedule-wide .modal-col-right {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 4px;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal.modal-schedule-wide .modal-col-right {
+    gap: 12px;
+  }
+  .modal.modal-schedule-wide #mngTransitPanel {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+  .modal.modal-schedule-wide .modal-memo-field {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-bottom: 4px;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal.modal-schedule-wide .modal-memo-field .textarea {
+    flex: 1 1 auto;
+    height: 220px;
+    min-height: 190px;
+    max-height: none;
+    resize: none;
+    overflow-y: auto;
+  }
+  .modal.modal-schedule-wide.has-mng-transit .modal-memo-field {
+    flex: 0 0 auto;
+  }
+  .modal.modal-schedule-wide.has-mng-transit .modal-memo-field .textarea {
+    flex: none;
+    height: 184px;
+    min-height: 184px;
+    max-height: 184px;
+    overflow-y: auto;
+  }
+  .modal.modal-schedule-wide .daou-footer-note {
+    flex-shrink: 0;
+    margin: 4px 0 0;
+  }
+  .modal.modal-schedule-wide .modal-foot {
+    flex-shrink: 0;
+    position: static;
+    margin: 8px 0 0;
+    padding: 10px 0 14px;
+  }
+}
+
+/* 모바일 시점 전환 팝업 모달 */
+.modal.modal-impersonate {
+  max-width: 480px;
+  height: 80dvh;
+  max-height: 84dvh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal.modal-impersonate > .modal-head {
+  position: static;
+  flex-shrink: 0;
+  padding: 12px 16px 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+}
+.imp-modal-tools {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.imp-modal-tools .input {
+  flex: 1 1 auto;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.imp-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.imp-modal-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.imp-modal-cnt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  opacity: 0.8;
+}
+.imp-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.imp-modal-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.imp-modal-item small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.imp-modal-item.active {
+  background: var(--brand-mpmg);
+  border-color: var(--brand-mpmg);
+  color: #ffffff;
+}
+.imp-modal-item.active small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* =========================================================
+   [v59] 모바일 상단바 우측 상단 고정 + 시점 전환 팝업화 + 콤팩트 날짜/뷰 툴바
+   ========================================================= */
+@media (max-width: 960px) {
+  /* 모바일에서는 가로 스크롤 시점 바 숨김 -> 상단 버튼으로 팝업 호출 */
+  #impersonateBar {
+    display: none !important;
+  }
+  .mobile-imp-btn:not(.hidden) {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+    max-width: 108px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-imp-btn.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  /* 모바일 상단바 2행 고정 그리드 (1행 우측 상단: 활동로그+로그아웃 고정, 2행: 사용자칩+시점 | 아이콘3종) */
+  #appScreen > .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 7px;
+    column-gap: 6px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  }
+  #appScreen > .topbar > .topbar-left {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 6px;
+  }
+  #appScreen > .topbar > .topbar-sys-actions {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+  #appScreen > .topbar > .topbar-sys-actions .btn-sm {
+    min-height: 26px;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    border-radius: 7px;
+  }
+  #appScreen > .topbar > .top-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-left: 0;
+  }
+  #appScreen > .topbar .user-chip {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  #appScreen > .topbar .top-icon-group {
+    flex-shrink: 0;
+  }
+  #appScreen > .topbar .top-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* 모바일 날짜 이동 바 & 보기 모드 툴바 콤팩트 최적화 */
+  #schedStickyBar .toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  #schedStickyBar .month-nav {
+    width: 100%;
+    justify-content: space-between;
+    padding: 2px 3px;
+    gap: 1px;
+  }
+  #schedStickyBar .month-nav .nav-arrow {
+    width: 26px;
+    min-height: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+  #schedStickyBar #monthLabel {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 12.5px;
+    padding: 0 2px;
+  }
+  #schedStickyBar .month-nav .nav-today {
+    min-height: 26px;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    margin-left: 2px;
+  }
+  #schedStickyBar .toolbar-right-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  #schedStickyBar .view-seg-group {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 2px;
+  }
+  #schedStickyBar .view-seg-btn {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+  #schedStickyBar .toolbar-sub-actions .btn-sm {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+}

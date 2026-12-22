@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=58.4';
+} from './firebase-state.js?v=59';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=58.4';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58.4';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.4';
-import { renderAnnualTab } from './views-annual.js?v=58.4';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=58.4';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58.4';
+} from './utils.js?v=59';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=59';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=59';
+import { renderAnnualTab } from './views-annual.js?v=59';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=59';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=59';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -120,6 +120,87 @@ export function updateImpersonateOptions() {
   }
 
   box.innerHTML = parts.join('');
+  syncMobileImpersonateUI(real, candidates);
+}
+
+export function renderImpersonateModalBody(searchText = '') {
+  const real = getRealStaffProfile();
+  const body = $('impersonateModalBody');
+  if (!real || !isAdminRole(real.role) || !body) return;
+
+  const q = String(searchText || '').trim().toLowerCase();
+  const roleWeight = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+  const deptOrder = [
+    { key: 'subadmin', label: '부관리자' },
+    { key: 'management', label: '매니지먼트' },
+    { key: 'creative', label: '크리에이티브' },
+    { key: 'marketing', label: '마케팅' },
+    { key: 'anr', label: 'A&R' },
+    { key: 'none', label: 'MPMG MUSIC' },
+  ];
+
+  const candidates = state.staffList
+    .filter((s) => s && s.active !== false && s.email && s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+    .filter((s) => !q || `${s.name || ''} ${s.email || ''} ${TEAM_META[s.team || 'none']?.label || ''}`.toLowerCase().includes(q))
+    .slice()
+    .sort((a, b) => {
+      const rw = (roleWeight[a.role] ?? 9) - (roleWeight[b.role] ?? 9);
+      if (rw !== 0) return rw;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    });
+
+  const activeEmail = state.impersonateEmail.toLowerCase();
+  const used = new Set();
+  const groupsHtml = [];
+
+  for (const grp of deptOrder) {
+    let list = [];
+    if (grp.key === 'subadmin') {
+      if (real.role !== 'admin') continue;
+      list = candidates.filter((s) => s.role === 'subadmin');
+    } else {
+      list = candidates.filter((s) => !used.has(s.email.toLowerCase()) && (s.team || 'none') === grp.key);
+    }
+    if (list.length === 0) continue;
+    list.forEach((s) => used.add(s.email.toLowerCase()));
+    const tMeta = TEAM_META[grp.key];
+    const dot = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
+    groupsHtml.push(`
+      <div class="imp-modal-group">
+        <div class="imp-modal-group-head">${dot}<span>${esc(grp.label)}</span><span class="imp-modal-cnt">${list.length}</span></div>
+        <div class="imp-modal-grid">
+          ${list.map((s) => {
+            const rLbl = SHORT_ROLE_LABELS[s.role] || s.role;
+            const em = s.email.toLowerCase();
+            return `<button type="button" class="imp-modal-item ${activeEmail === em ? 'active' : ''}" data-impersonate="${esc(s.email)}"><span>${esc(s.name)}</span><small>${esc(rLbl)}</small></button>`;
+          }).join('')}
+        </div>
+      </div>
+    `);
+  }
+
+  $('btnResetImpersonate')?.classList.toggle('btn-primary', !activeEmail);
+  body.innerHTML = groupsHtml.length > 0
+    ? groupsHtml.join('')
+    : '<div class="grouped-empty-state">검색 결과가 없습니다.</div>';
+}
+
+function syncMobileImpersonateUI(real, candidates) {
+  const mBtn = $('btnMobileImpersonate');
+  if (mBtn) {
+    const canImp = Boolean(real && isAdminRole(real.role));
+    mBtn.classList.toggle('hidden', !canImp);
+    if (canImp) {
+      const target = state.impersonateEmail
+        ? candidates.find((s) => s.email.toLowerCase() === state.impersonateEmail.toLowerCase())
+        : null;
+      mBtn.classList.toggle('is-active', Boolean(target));
+      mBtn.textContent = target ? `시점·${target.name}` : '시점';
+    }
+  }
+  if (!$('impersonateModal')?.classList.contains('hidden')) {
+    renderImpersonateModalBody($('impModalSearch')?.value || '');
+  }
 }
 
 export function renderAppShell() {
@@ -151,6 +232,7 @@ export function renderAppShell() {
   if (typeof updateNotifBadgeUI === 'function') updateNotifBadgeUI();
   if (typeof updateReleaseBadgeUI === 'function') updateReleaseBadgeUI();
   $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
+  $('btnMobileImpersonate')?.classList.toggle('hidden', !isAdminRole(real.role));
 
   const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
   const tabAllowed = {
@@ -297,7 +379,7 @@ export function renderSchedulesTab() {
     (state.filters.manager ? 1 : 0) +
     (state.filters.search ? 1 : 0);
   $('btnToggleFilters').textContent =
-    activeDetailCount > 0 ? `상세 필터 (${activeDetailCount})` : '상세 필터';
+    activeDetailCount > 0 ? `필터 (${activeDetailCount})` : '필터';
   $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
 
   const curUserForFilter = getEffectiveUser();

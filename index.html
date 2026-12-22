@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="58.4">
+<html lang="ko" data-app-version="59">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -29,10 +29,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
-    <link rel="stylesheet" href="./css/base.css?v=58.4" />
-  <link rel="stylesheet" href="./css/views.css?v=58.4" />
-  <link rel="stylesheet" href="./css/modals.css?v=58.4" />
-  <link rel="stylesheet" href="./css/dark.css?v=58.4" />
+    <link rel="stylesheet" href="./css/base.css?v=59" />
+  <link rel="stylesheet" href="./css/views.css?v=59" />
+  <link rel="stylesheet" href="./css/modals.css?v=59" />
+  <link rel="stylesheet" href="./css/dark.css?v=59" />
 
 </head>
 <body>
@@ -92,7 +92,10 @@
         </nav>
       </div>
       <div class="top-actions">
-        <button type="button" id="currentUserChip" class="user-chip"></button>
+        <div class="top-user-wrap">
+          <button type="button" id="currentUserChip" class="user-chip"></button>
+          <button type="button" id="btnMobileImpersonate" class="btn btn-sm mobile-imp-btn hidden" aria-label="시점 전환">시점</button>
+        </div>
         <div class="top-icon-group">
           <button type="button" id="btnThemeToggle" class="top-icon-btn" aria-label="테마 전환" title="다크모드 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
           <button type="button" id="btnNotifications" class="top-icon-btn hidden" aria-label="개인 알림함">
@@ -104,6 +107,8 @@
             <span id="releaseBadge" class="top-icon-badge is-brand hidden">N</span>
           </button>
         </div>
+      </div>
+      <div class="topbar-sys-actions">
         <button id="btnActivityLog" class="btn btn-sm">활동 로그</button>
         <button id="btnLogout" class="btn btn-sm">로그아웃</button>
       </div>
@@ -156,11 +161,15 @@
                 <button id="btnThisMonth" class="btn nav-today" title="오늘로 이동 (단축키 T)">오늘</button>
               </div>
               <div class="toolbar-right-actions">
-                <button id="btnViewList" class="btn btn-sm btn-primary" title="목록 보기 (단축키 1)">목록</button>
-                <button id="btnViewWeek" class="btn btn-sm" title="주간 보드 (단축키 2)">주간</button>
-                <button id="btnViewCal" class="btn btn-sm" title="캘린더 보기 (단축키 3)">캘린더</button>
-                <button id="btnVehicleBoard" class="btn btn-sm" title="법인 차량 배차표 (단축키 V)">차량</button>
-                <button id="btnToggleFilters" class="btn btn-sm" title="상세 필터·검색 (단축키 /)">상세 필터</button>
+                <div class="view-seg-group" role="tablist" aria-label="보기 방식">
+                  <button id="btnViewList" class="view-seg-btn btn-primary" title="목록 보기 (단축키 1)">목록</button>
+                  <button id="btnViewWeek" class="view-seg-btn" title="주간 보드 (단축키 2)">주간</button>
+                  <button id="btnViewCal" class="view-seg-btn" title="캘린더 보기 (단축키 3)">캘린더</button>
+                </div>
+                <div class="toolbar-sub-actions">
+                  <button id="btnVehicleBoard" class="btn btn-sm" title="법인 차량 배차표 (단축키 V)">차량</button>
+                  <button id="btnToggleFilters" class="btn btn-sm" title="상세 필터·검색 (단축키 /)">필터</button>
+                </div>
                 <span id="toolbarAddDivider" class="toolbar-btn-divider"></span>
                 <button id="btnAddScheduleTop" class="btn btn-primary btn-sm" title="새 일정 등록 (단축키 N)">+ 일정 등록</button>
               </div>
@@ -644,7 +653,6 @@
                   <a id="schKakaoMapLink" class="loc-map-chip is-kakao" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>카카오맵</span></a>
                 </div>
               </div>
-              <div id="mngTransitPanel" class="mng-transit-box hidden"></div>
             </div>
             <div class="field" id="schVisibilityField">
               <label>공개 범위</label>
@@ -666,6 +674,7 @@
             </div>
           </div>
           <div class="modal-col-right">
+            <div id="mngTransitPanel" class="mng-transit-box hidden"></div>
             <div class="field modal-memo-field">
               <div class="memo-label-row">
                 <label for="schMemo">메모</label>
@@ -780,6 +789,13 @@
           <label class="perm-switch-card" style="width:100%;">
             <input type="checkbox" id="stfIsStylist" />
             <span class="perm-switch-label">스타일리스트 직군 (매니지먼트 스타일링 업무 전용 배정)</span>
+            <span class="perm-switch-track"></span>
+          </label>
+        </div>
+        <div id="stfDesignerWrap" class="stf-stylist-wrap hidden">
+          <label class="perm-switch-card" style="width:100%;">
+            <input type="checkbox" id="stfIsDesigner" />
+            <span class="perm-switch-label">디자이너 직군 (크리에이티브 스케줄 배정 노출 제외)</span>
             <span class="perm-switch-track"></span>
           </label>
         </div>
@@ -1162,6 +1178,25 @@
     </div>
   </div>
 
+  <!-- [v59] 모바일 시점 전환 팝업 모달 -->
+  <div id="impersonateModal" class="modal-backdrop hidden">
+    <div class="modal modal-impersonate">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">시점 전환</h3>
+          <p class="staff-modal-sub">선택한 직원의 화면과 알림함을 미리 봅니다.</p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="impersonateModal" aria-label="닫기">×</button>
+      </div>
+      <div class="imp-modal-tools">
+        <input id="impModalSearch" class="input" type="search" placeholder="직원 이름 · 팀 검색" />
+        <button type="button" id="btnResetImpersonate" class="btn btn-sm" data-impersonate="">본인 시점</button>
+      </div>
+      <div id="impersonateModalBody" class="imp-modal-body"></div>
+    </div>
+  </div>
+
   <!-- 개인 알림함 모달 (모바일 · 좁은 화면 전용: 목록 상단 · 한손 조작 버튼 하단) -->
   <div id="notifModal" class="modal-backdrop hidden">
     <div class="modal modal-notif">
@@ -1235,6 +1270,6 @@
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=58.4"></script>
+  <script type="module" src="./js/app.js?v=59"></script>
 </body>
 </html>
