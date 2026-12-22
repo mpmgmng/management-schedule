@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=62';
+} from './firebase-state.js?v=63';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -38,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=62';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=62';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=62';
-import { renderAnnualTab } from './views-annual.js?v=62';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=62';
+} from './utils.js?v=63';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=63';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=63';
+import { renderAnnualTab } from './views-annual.js?v=63';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=63';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=62';
+} from './notifications.js?v=63';
 
 let lastUpdateCheckAt = 0;
 
@@ -298,6 +298,16 @@ function subscribeSchedulesRange(startStr, endStr, tagYear = null) {
   );
 
   state.scheduleUnsub = onSnapshot(qSchedules, (snap) => {
+    const prevById = new Map((state.schedules || []).map((s) => [s.id, s]));
+    const docChanges = typeof snap.docChanges === 'function' ? snap.docChanges() : [];
+    const onlyModifiedIds =
+      prevById.size > 0 &&
+      docChanges.length > 0 &&
+      docChanges.length <= 5 &&
+      docChanges.every((c) => c.type === 'modified')
+        ? docChanges.map((c) => c.doc.id)
+        : null;
+
     state.schedules = snap.docs.map((d) => {
       const data = d.data();
       const pendingQa = typeof qaWritePendingMap !== 'undefined' ? qaWritePendingMap.get(d.id) : null;
@@ -341,7 +351,10 @@ function subscribeSchedulesRange(startStr, endStr, tagYear = null) {
     }
     state.schedulesByDate = byDate;
     recomputeMyChanges();
-    scheduleCoalescedRender();
+    const patched = Boolean(onlyModifiedIds && tryPatchSchedulesInDOM(onlyModifiedIds, prevById));
+    if (!patched) {
+      scheduleCoalescedRender();
+    }
     if (!$('vehicleBoardModal').classList.contains('hidden')) {
       renderVehicleBoardModal();
     }

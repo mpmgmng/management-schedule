@@ -9,19 +9,13 @@ import {
   EXTERNAL_LABELS,
   INITIAL_LANDING_SEARCH,
   MNG_TRANSIT_PROXY_URL,
-  collection,
   db,
   doc,
   getDoc,
-  limit,
   onSnapshot,
-  orderBy,
-  query,
   setDoc,
   state,
-  updateDoc,
-  writeBatch,
-} from './firebase-state.js?v=62';
+} from './firebase-state.js?v=63';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -53,20 +47,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=62';
+} from './utils.js?v=63';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=62';
+} from './data-sync.js?v=63';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=62';
-import { getDeptTaskCompletion } from './views-manage.js?v=62';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=62';
+} from './views-schedule.js?v=63';
+import { getDeptTaskCompletion } from './views-manage.js?v=63';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=63';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -336,18 +330,15 @@ async function markNotificationsReadServer(email, notifIds) {
 
   try {
     const docId = safeNotifDocId(cleanEmail);
-    if (ids.length === 1) {
-      await withTimeout(
-        updateDoc(doc(db, 'user_notifications', docId, 'items', ids[0]), { read: true }),
-        4500
-      );
-    } else {
-      const batch = writeBatch(db);
-      for (const id of ids) {
-        batch.update(doc(db, 'user_notifications', docId, 'items', id), { read: true });
-      }
-      await withTimeout(batch.commit(), 5000);
-    }
+    const nextItems = (state.notifications || []).slice(0, 30);
+    await withTimeout(
+      setDoc(
+        doc(db, 'user_notifications', docId),
+        { items: nextItems, updatedAtMs: Date.now(), schemaVersion: 2 },
+        { merge: true }
+      ),
+      4500
+    );
     return true;
   } catch (_) {
     return false;
@@ -441,13 +432,14 @@ export function syncNotificationListenerForEffectiveUser() {
 
   if (!targetEmail) return;
   const docId = safeNotifDocId(targetEmail);
-  const qNotif = query(
-    collection(db, 'user_notifications', docId, 'items'),
-    orderBy('createdAtMs', 'desc'),
-    limit(30)
-  );
-  state.notifUnsub = onSnapshot(qNotif, (snap) => {
-    const nextList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const notifDocRef = doc(db, 'user_notifications', docId);
+  state.notifUnsub = onSnapshot(notifDocRef, (snap) => {
+    const cutoffMs = Date.now() - 30 * 86400 * 1000;
+    const rawItems = snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
+    const nextList = rawItems
+      .filter((it) => it && it.id && (!it.createdAtMs || Number(it.createdAtMs) >= cutoffMs))
+      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
+      .slice(0, 30);
 
     if (!notifInitialSnapshotDone && !state.impersonateEmail) {
       if (urgentIntroShownEmail !== targetEmail) {
@@ -936,11 +928,15 @@ async function clearReadNotificationsServer(email) {
   if (readIds.length === 0) return { ok: true, deleted: 0 };
   try {
     const docId = safeNotifDocId(cleanEmail);
-    const batch = writeBatch(db);
-    for (const id of readIds) {
-      batch.delete(doc(db, 'user_notifications', docId, 'items', id));
-    }
-    await withTimeout(batch.commit(), 5000);
+    const nextItems = (state.notifications || []).slice(0, 30);
+    await withTimeout(
+      setDoc(
+        doc(db, 'user_notifications', docId),
+        { items: nextItems, updatedAtMs: Date.now(), schemaVersion: 2 },
+        { merge: true }
+      ),
+      4500
+    );
     return { ok: true, deleted: readIds.length };
   } catch (_) {
     state.notifications = prevNotifs;

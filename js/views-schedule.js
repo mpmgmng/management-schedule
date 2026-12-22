@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=62';
+} from './firebase-state.js?v=63';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=62';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=62';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=62';
-import { renderAnnualTab } from './views-annual.js?v=62';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=62';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=62';
+} from './utils.js?v=63';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=63';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=63';
+import { renderAnnualTab } from './views-annual.js?v=63';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=63';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=63';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -577,6 +577,205 @@ export function timeLabel(s) {
   return s.endTime && s.endTime !== s.startTime ? `${s.startTime} ~ ${s.endTime}` : s.startTime;
 }
 
+function buildDesktopScheduleRowHtml(s, conflicts) {
+  const displayTitle = formatDisplayTitle(s);
+  const theme = getArtistTheme(s);
+  const isCancelled = isCancelledSchedule(s);
+  const conf = conflicts.get(s.id);
+  const confHtml = conf
+    ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
+    : '';
+  return `
+          <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+            <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
+              ${esc(timeLabel(s))}
+            </td>
+            <td>
+              <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+              ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
+            </td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
+          </tr>
+        `;
+}
+
+function buildMobileScheduleCardHtml(s, conflicts) {
+  const displayTitle = formatDisplayTitle(s);
+  const theme = getArtistTheme(s);
+  const isCancelled = isCancelledSchedule(s);
+  const conf = conflicts.get(s.id);
+  return `
+        <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+          <div class="card-top">
+            <span class="card-time-text">${esc(timeLabel(s))}</span>
+            <div class="card-top-badges">
+              ${cancelledBadgeHtml(s)}
+              ${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}
+            </div>
+          </div>
+          <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+          ${s.location ? `<div class="card-loc">${esc(s.location)}</div>` : ''}
+          <div class="card-status-right">${managerCellHtml(s)}</div>
+        </button>
+      `;
+}
+
+function buildWeekCardHtml(s, conflicts) {
+  const theme = getArtistTheme(s);
+  const conf = conflicts.get(s.id);
+  return `
+            <button type="button" class="week-card ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+              <div class="week-card-top">
+                <span>${esc(timeLabel(s))}</span>
+                <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
+              </div>
+              <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
+              ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
+              <div class="week-card-foot">${managerCellHtml(s)}</div>
+            </button>
+          `;
+}
+
+// [v63] 4번 심화 최적화: 단건 수정 시 목록·주간 뷰 전체 재렌더링 대신 변경된 행/카드만 부분 DOM 패치
+export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
+  if (!state.staffLoaded || state.activeTab !== 'schedules') return false;
+  const isList = state.viewMode === 'list';
+  const isWeek = state.viewMode === 'week';
+  if (!isList && !isWeek) return false;
+  if (!Array.isArray(modifiedIds) || modifiedIds.length === 0 || modifiedIds.length > 5) return false;
+
+  // 필터에 의해 행 추가/제거가 일어날 수 있는 조건이면 안전하게 전체 렌더링 폴백
+  if (
+    state.filters.unassignedOnly ||
+    state.filters.conflictOnly ||
+    state.filters.myOnly ||
+    state.filters.manager ||
+    state.filters.search
+  ) {
+    return false;
+  }
+
+  const curUser = getEffectiveUser();
+  if (!curUser) return false;
+  const nextById = new Map(state.schedules.map((s) => [s.id, s]));
+
+  // 날짜·시간·상태·공개범위·카테고리 등 구조적 변경이 있으면 전체 렌더링 폴백
+  for (const id of modifiedIds) {
+    const prev = prevById.get(id);
+    const next = nextById.get(id);
+    if (!prev || !next) return false;
+    if (
+      prev.date !== next.date ||
+      prev.startTime !== next.startTime ||
+      prev.endTime !== next.endTime ||
+      prev.status !== next.status ||
+      prev.daouDeleted !== next.daouDeleted ||
+      prev.visibility !== next.visibility ||
+      prev.artist !== next.artist ||
+      isCancelledSchedule(prev) !== isCancelledSchedule(next) ||
+      isInfoOnly(prev) !== isInfoOnly(next) ||
+      isAttendanceSchedule(prev) !== isAttendanceSchedule(next)
+    ) {
+      return false;
+    }
+  }
+
+  const weekDates = isWeek ? getWeekDates(state.weekBaseDate) : [];
+  const activeYm = isList ? state.listBaseDate.slice(0, 7) : state.weekBaseDate.slice(0, 7);
+  const visible = getVisibleSchedules();
+  const periodItems = isWeek
+    ? visible.filter((s) => s.date >= weekDates[0] && s.date <= weekDates[6])
+    : visible.filter((s) => (s.date || '').startsWith(activeYm));
+
+  const prevPeriodItems = periodItems.map((s) => prevById.get(s.id) || s);
+  const prevConflicts = computeConflicts(prevPeriodItems);
+  const nextConflicts = computeConflicts(periodItems);
+
+  // 충돌 배지가 바뀐 연관 일정까지 함께 패치 대상에 포함 (8건 초과 시 전체 렌더링 폴백)
+  const patchIdSet = new Set(modifiedIds);
+  const allConflictIds = new Set([...prevConflicts.keys(), ...nextConflicts.keys()]);
+  for (const cid of allConflictIds) {
+    const pSig = (prevConflicts.get(cid) || []).join('|');
+    const nSig = (nextConflicts.get(cid) || []).join('|');
+    if (pSig !== nSig) patchIdSet.add(cid);
+  }
+  if (patchIdSet.size > 8) return false;
+
+  const isMobile = window.innerWidth <= 960;
+  let patchedAny = false;
+
+  for (const id of patchIdSet) {
+    const item = nextById.get(id);
+    if (!item) return false;
+    const inPeriod = isWeek
+      ? (item.date >= weekDates[0] && item.date <= weekDates[6])
+      : (item.date.startsWith(activeYm) && item.date >= state.listBaseDate);
+    if (!inPeriod) continue;
+
+    const safeSel = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(id)
+      : id.replace(/"/g, '\\"');
+
+    if (isList) {
+      const container = isMobile ? $('mobileScheduleList') : $('scheduleTable');
+      const selector = isMobile
+        ? `button.schedule-card[data-open-schedule="${safeSel}"]`
+        : `tr.schedule-row[data-open-schedule="${safeSel}"]`;
+      const el = container?.querySelector(selector);
+      if (!el) return false;
+      el.outerHTML = isMobile
+        ? buildMobileScheduleCardHtml(item, nextConflicts)
+        : buildDesktopScheduleRowHtml(item, nextConflicts);
+      patchedAny = true;
+    } else {
+      const container = $('weekBoardGrid');
+      const el = container?.querySelector(`button.week-card[data-open-schedule="${safeSel}"]`);
+      if (!el) return false;
+      el.outerHTML = buildWeekCardHtml(item, nextConflicts);
+      patchedAny = true;
+    }
+  }
+
+  if (!patchedAny) return false;
+
+  // 상단 펄스 스트립 · 변경 배너 · 알림 사이드바 카운트만 경량 동기화 (스크롤/DOM 파괴 0)
+  const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const isSuperAdmin = curUser?.role === 'admin';
+  const pulseEl = $('adminPulseBar');
+  if (pulseEl && canSeeAdminChips) {
+    const todayStr = getTodayKstStr();
+    const activePeriodItems = periodItems.filter((s) => !isCancelledSchedule(s));
+    const pulseScopeItems = isList
+      ? activePeriodItems.filter((s) => s.date >= state.listBaseDate)
+      : activePeriodItems;
+    const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : nextConflicts;
+    const passesToggle = (s) => {
+      if (state.filters.hideAttendance && isAttendanceSchedule(s)) return false;
+      if (state.filters.hideInfoOnly && isInfoOnly(s) && !isAttendanceSchedule(s)) return false;
+      if (state.filters.hideCancelled && isCancelledSchedule(s)) return false;
+      return true;
+    };
+    const todayCount = visible.filter((s) => s.date === todayStr && passesToggle(s)).length;
+    const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
+    const conflictCount = pulseConflicts.size;
+    const myFilterFn = (s) => isMySchedule(s, curUser);
+    const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
+    const myPastCount = isList && curUser?.name
+      ? activePeriodItems.filter((s) => s.date < state.listBaseDate && myFilterFn(s)).length
+      : 0;
+    const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 내 일정 ${myPastCount}건 포함"` : '';
+    pulseEl.innerHTML = `
+      <button type="button" class="pulse-item" data-pulse-action="today"><span class="pulse-lbl">오늘 일정</span><span class="pulse-num">${todayCount}건</span></button>
+      <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>
+      <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict"><span class="pulse-lbl">충돌</span><span class="pulse-num">${conflictCount}건</span></button>
+      ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}><span class="pulse-lbl">내 일정</span><span class="pulse-num">${myUpcomingCount}건</span></button>`}
+    `;
+  }
+  renderMyChangesBannerInto($('myChangesBannerSchedules'));
+  if (typeof updateNotifBadgeUI === 'function') updateNotifBadgeUI();
+  return true;
+}
+
 function renderScheduleTableAndCards(items, conflicts) {
   const table = $('scheduleTable');
   const mList = $('mobileScheduleList');
@@ -625,26 +824,7 @@ function renderScheduleTableAndCards(items, conflicts) {
       `];
 
       for (const s of group) {
-        const displayTitle = formatDisplayTitle(s);
-        const theme = getArtistTheme(s);
-        const isCancelled = isCancelledSchedule(s);
-        const conf = conflicts.get(s.id);
-        const confHtml = conf
-          ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
-          : '';
-
-        rows.push(`
-          <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-            <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
-              ${esc(timeLabel(s))}
-            </td>
-            <td>
-              <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
-              ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
-            </td>
-            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
-          </tr>
-        `);
+        rows.push(buildDesktopScheduleRowHtml(s, conflicts));
       }
       bodies.push(`<tbody class="date-group-tbody" data-date-group="${esc(dateStr)}">${rows.join('')}</tbody>`);
     }
@@ -658,24 +838,7 @@ function renderScheduleTableAndCards(items, conflicts) {
     const isToday = dateStr === todayStr;
     const cardsHtml = [];
     for (const s of group) {
-      const displayTitle = formatDisplayTitle(s);
-      const theme = getArtistTheme(s);
-      const isCancelled = isCancelledSchedule(s);
-      const conf = conflicts.get(s.id);
-      cardsHtml.push(`
-        <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-          <div class="card-top">
-            <span class="card-time-text">${esc(timeLabel(s))}</span>
-            <div class="card-top-badges">
-              ${cancelledBadgeHtml(s)}
-              ${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}
-            </div>
-          </div>
-          <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
-          ${s.location ? `<div class="card-loc">${esc(s.location)}</div>` : ''}
-          <div class="card-status-right">${managerCellHtml(s)}</div>
-        </button>
-      `);
+      cardsHtml.push(buildMobileScheduleCardHtml(s, conflicts));
     }
     groupsHtml.push(`
       <div class="mobile-date-group" data-date-group="${esc(dateStr)}">
@@ -772,21 +935,7 @@ function renderWeekView(weekDates, items, conflicts) {
 
     const cardsHtml = dayItems.length === 0
       ? '<div class="week-empty-col">일정 없음</div>'
-      : dayItems.map((s) => {
-          const theme = getArtistTheme(s);
-          const conf = conflicts.get(s.id);
-          return `
-            <button type="button" class="week-card ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
-              <div class="week-card-top">
-                <span>${esc(timeLabel(s))}</span>
-                <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
-              </div>
-              <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
-              ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
-              <div class="week-card-foot">${managerCellHtml(s)}</div>
-            </button>
-          `;
-        }).join('');
+      : dayItems.map((s) => buildWeekCardHtml(s, conflicts)).join('');
 
     return `
       <div class="week-day-col ${isToday ? 'is-today' : ''}" id="weekCol-${esc(ds)}">
