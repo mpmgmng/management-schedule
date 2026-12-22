@@ -21,7 +21,7 @@ import {
   state,
   updateDoc,
   writeBatch,
-} from './firebase-state.js?v=61';
+} from './firebase-state.js?v=62';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=61';
+} from './utils.js?v=62';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=61';
+} from './data-sync.js?v=62';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=61';
-import { getDeptTaskCompletion } from './views-manage.js?v=61';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=61';
+} from './views-schedule.js?v=62';
+import { getDeptTaskCompletion } from './views-manage.js?v=62';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=62';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -367,6 +367,10 @@ export function stopV42Listeners() {
     if (pending?.timer) clearTimeout(pending.timer);
   }
   qaPushPendingMap.clear();
+  if (dailyBriefingTimerId) {
+    clearInterval(dailyBriefingTimerId);
+    dailyBriefingTimerId = 0;
+  }
   activeNotifDocEmail = '';
   urgentIntroShownEmail = '';
   state.notifications = [];
@@ -492,6 +496,13 @@ export function syncNotificationListenerForEffectiveUser() {
 
 export function startV42Listeners(user) {
   stopV42Listeners();
+  if (!dailyBriefingTimerId) {
+    dailyBriefingTimerId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        maybeTriggerDaily10AmBriefing();
+      }
+    }, 60 * 1000);
+  }
   fetchReleaseNotes(false);
   if (state.staffLoaded) {
     syncNotificationListenerForEffectiveUser();
@@ -793,12 +804,14 @@ function maybeTriggerDaily10AmBriefing() {
 // =========================================================
 // [v56] 데스크톱 우측 사이드바 레이아웃 동기화 & 배너/배지 연동
 // =========================================================
-export function syncNotifDockLayout() {
+export function syncNotifDockLayout(opts = {}) {
+  const shouldRender = opts.render !== false;
   const workspace = $('appWorkspace');
   const dock = $('notifDock');
   const tabsBar = $('desktopTabsBar');
   const bellBtn = $('btnNotifications');
   const active = isDesktopDockActive();
+  const prevActive = Boolean(workspace?.classList.contains('has-notif-dock'));
 
   workspace?.classList.toggle('has-notif-dock', active);
   tabsBar?.classList.toggle('has-notif-dock', active);
@@ -810,10 +823,10 @@ export function syncNotifDockLayout() {
     if (!$('notifModal')?.classList.contains('hidden')) {
       closeModal('notifModal');
     }
-    renderNotifSurface('dock');
+    if (shouldRender) renderNotifSurface('dock');
   }
   renderInappNotifBanner();
-  if (typeof requestAnimationFrame === 'function') {
+  if (prevActive !== active && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => {
       if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
     });
@@ -870,7 +883,7 @@ export function updateNotifBadgeUI() {
     dockBadge.classList.toggle('hidden', unread === 0);
   }
   syncTopIconGroupVisibility();
-  syncNotifDockLayout();
+  syncNotifDockLayout({ render: false });
   renderNotifSurfaces();
 }
 
@@ -1197,6 +1210,40 @@ async function sendWorkerPush({ emails, title, body, url = './', tag = 'mpmg-sch
   } catch (_) {}
 }
 
+// [v62] 무료 서버 최적화: 1회 일정 저장 시 여러 알림 그룹을 단 1회 HTTP 요청(/push 배치)으로 통합 전송
+async function sendWorkerPushBatch(jobList) {
+  const normalized = (jobList || [])
+    .map((j) => {
+      const cleanEmails = Array.from(new Set((j?.emails || []).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)));
+      if (cleanEmails.length === 0) return null;
+      return {
+        emails: cleanEmails,
+        title: j.title || 'MPMG 스케줄',
+        body: j.body || '',
+        url: j.url || './',
+        tag: j.tag || 'mpmg-schedule',
+        scheduleId: j.scheduleId || '',
+        saveInApp: true,
+      };
+    })
+    .filter(Boolean);
+
+  if (normalized.length === 0) return;
+  if (normalized.length === 1) {
+    await sendWorkerPush(normalized[0]);
+    return;
+  }
+  try {
+    const res = await fetch(`${MNG_TRANSIT_PROXY_URL}/push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobs: normalized }),
+    });
+    if (res.ok) return;
+  } catch (_) {}
+  await Promise.all(normalized.map((j) => sendWorkerPush(j)));
+}
+
 function getStaffEmailsByNames(names) {
   const set = new Set(names || []);
   return state.staffList
@@ -1436,6 +1483,7 @@ function findConflictTeamsForSchedule(nextItem, dayList) {
 
 export function notifyScheduleChange({ mode, prev, next, actor }) {
   const actorEmail = String(actor?.email || '').toLowerCase();
+  const pendingJobs = [];
   const actorName = String(actor?.name || '').trim();
   const targetItem = next || prev;
   if (!targetItem || targetItem.visibility === 'private') return;
@@ -1470,7 +1518,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     const cancelBody = `${dateShort} ${titleText} 일정이 취소되었습니다.${byActor('처리')}`;
     const affected = filterMemberViewer(Array.from(prevMgrs));
     if (affected.length > 0) {
-      sendWorkerPush({
+      pendingJobs.push({
         emails: affected,
         title: '일정 취소 안내',
         body: cancelBody,
@@ -1481,7 +1529,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
     const subEmails = getSubadminEmails(actorEmail);
     if (subEmails.length > 0) {
-      sendWorkerPush({
+      pendingJobs.push({
         emails: subEmails,
         title: '일정 취소 알림',
         body: cancelBody,
@@ -1494,7 +1542,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       const prevAssignedTeams = DEPT_TASKS.filter((d) => getDeptMemberNames(prev || targetItem, d.key).length > 0).map((d) => d.key);
       const leaderCancelEmails = getLeaderEmails(prevAssignedTeams.length > 0 ? prevAssignedTeams : null, actorEmail);
       if (leaderCancelEmails.length > 0) {
-        sendWorkerPush({
+        pendingJobs.push({
           emails: leaderCancelEmails,
           title: '일정 취소 알림',
           body: cancelBody,
@@ -1504,13 +1552,14 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         });
       }
     }
+    sendWorkerPushBatch(pendingJobs);
     return;
   }
 
   const addedEmails = filterMemberViewer(addedMgrs);
   if (addedEmails.length > 0) {
     const detailSnippet = buildAssigneeDetailSnippet(targetItem, addedMgrs);
-    sendWorkerPush({
+    pendingJobs.push({
       emails: addedEmails,
       title: '새 일정 배정',
       body: `${dateShort} ${titleText}${detailSnippet}${byActor('배정')}`,
@@ -1522,7 +1571,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
 
   const removedEmails = filterMemberViewer(removedMgrs);
   if (removedEmails.length > 0) {
-    sendWorkerPush({
+    pendingJobs.push({
       emails: removedEmails,
       title: '일정 배정 해제',
       body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.${byActor('변경')}`,
@@ -1539,7 +1588,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       const bodyStr = diffPhrase
         ? `${dateShort} ${titleText} · ${diffPhrase}${byActor('수정')}`
         : `${dateShort} ${titleText} 일정이 수정되었습니다.${byActor('수정')}`;
-      sendWorkerPush({
+      pendingJobs.push({
         emails: keptEmails,
         title: '배정 일정 변경',
         body: bodyStr,
@@ -1558,7 +1607,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       const teamLeaders = getLeaderEmails([dept.key], actorEmail);
       if (teamLeaders.length === 0) continue;
       const changeText = formatAssigneeChangePhrase(prevTeamMgrs, nextTeamMgrs);
-      sendWorkerPush({
+      pendingJobs.push({
         emails: teamLeaders,
         title: prevTeamMgrs.length === 0 ? '긴급 신규 배정' : '긴급 배정 변경',
         body: `${dateShort} ${titleText} 담당자가 ${changeText}${byActor('수정')}`,
@@ -1581,7 +1630,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
 
     if (newlyCompletedDepts.length > 0) {
       const changeSuffix = overallChanged ? ` · 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}` : '';
-      sendWorkerPush({
+      pendingJobs.push({
         emails: subEmails,
         title: '팀 배정 완료',
         body: `${dateShort} ${titleText} · ${newlyCompletedDepts.join(', ')} 배정 완료${changeSuffix}${byActor('저장')}`,
@@ -1591,7 +1640,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       });
     } else if (overallChanged) {
       const changeText = formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs);
-      sendWorkerPush({
+      pendingJobs.push({
         emails: subEmails,
         title: removedMgrs.length > 0 && addedMgrs.length === 0 ? '배정 해제 알림' : '배정 수정 알림',
         body: `${dateShort} ${titleText} 일정의 담당자가 ${changeText}${byActor('수정')}`,
@@ -1611,7 +1660,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       const conflictTeams = findConflictTeamsForSchedule(next, dayList);
       const leaderConflictTargets = getLeaderEmails(conflictTeams.length > 0 ? conflictTeams : null, actorEmail);
       if (leaderConflictTargets.length > 0) {
-        sendWorkerPush({
+        pendingJobs.push({
           emails: leaderConflictTargets,
           title: '인원·차량 충돌 발생',
           body: `${dateShort} ${titleText} — ${confReasons[0]}${byActor('수정')}`,
@@ -1622,6 +1671,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       }
     }
   }
+  sendWorkerPushBatch(pendingJobs);
 }
 
 export function queueQuickAssignPush(prevItem, nextItem, deptKey) {

@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=61';
+} from './firebase-state.js?v=62';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=61';
+} from './utils.js?v=62';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=61';
+} from './data-sync.js?v=62';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -111,8 +111,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=61';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=61';
+} from './views-schedule.js?v=62';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=62';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -124,7 +124,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=61';
+} from './views-annual.js?v=62';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -138,7 +138,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=61';
+} from './transit.js?v=62';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -163,8 +163,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=61';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=61';
+} from './modals.js?v=62';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=62';
 
 let isLoggingInNow = false;
 
@@ -2651,11 +2651,13 @@ onAuthStateChanged(auth, async (user) => {
     );
     $('authScreen').classList.add('hidden');
     $('appScreen').classList.remove('hidden');
+    document.body.classList.add('app-shell-active');
     if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
     syncMobileSelectTriggers(document);
     startRealtimeListeners(user);
   } else {
     stopRealtimeListeners();
+    document.body.classList.remove('app-shell-active');
     $('appScreen').classList.add('hidden');
     $('authScreen').classList.remove('hidden');
   }

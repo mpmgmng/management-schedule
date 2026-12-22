@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=61';
+} from './firebase-state.js?v=62';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=61';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=61';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=61';
-import { renderAnnualTab } from './views-annual.js?v=61';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=61';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=61';
+} from './utils.js?v=62';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=62';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=62';
+import { renderAnnualTab } from './views-annual.js?v=62';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=62';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=62';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1115,7 +1115,7 @@ export function switchTab(nextTab, pushHistory = true, dirHint = null) {
     nextSec.classList.add(animClass);
   }
 
-  scrollMainToTop('instant');
+  scrollMainToTop('auto');
   if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
   if (pushHistory) {
     history.pushState({ tab: nextTab }, '');

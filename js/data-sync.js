@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=61';
+} from './firebase-state.js?v=62';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -38,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=61';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=61';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=61';
-import { renderAnnualTab } from './views-annual.js?v=61';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=61';
+} from './utils.js?v=62';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=62';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=62';
+import { renderAnnualTab } from './views-annual.js?v=62';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=62';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=61';
+} from './notifications.js?v=62';
 
 let lastUpdateCheckAt = 0;
 
@@ -479,51 +479,82 @@ export function startRealtimeListeners(user) {
     })
   );
 
-  // [v59] 크리에이티브 앱 디자이너 파트 설정 1회 조회 (디자이너 스케줄 배정 자동 제외 연동)
-  getDoc(doc(db, 'app_settings', 'creative_config'))
-    .then((cSnap) => {
-      if (cSnap.exists() && cSnap.data()?.members && typeof cSnap.data().members === 'object') {
-        state.creativeConfigMembers = cSnap.data().members;
-        scheduleCoalescedRender();
+  // [v62] 크리에이티브 앱 디자이너 파트 설정 30분 로컬 캐시 + 만료 시에만 getDoc (무료 플랜 읽기 절감)
+  const CR_CFG_CACHE_KEY = 'mpmg_creative_cfg_cache_v1';
+  const CR_CFG_TTL_MS = 30 * 60 * 1000;
+  let needCreativeCfgFetch = true;
+  try {
+    const rawCr = localStorage.getItem(CR_CFG_CACHE_KEY);
+    if (rawCr) {
+      const parsedCr = JSON.parse(rawCr);
+      if (parsedCr && typeof parsedCr.members === 'object') {
+        state.creativeConfigMembers = parsedCr.members;
+        if (Date.now() - Number(parsedCr.cachedAt || 0) < CR_CFG_TTL_MS) {
+          needCreativeCfgFetch = false;
+        }
       }
-    })
-    .catch(() => {});
+    }
+  } catch (_) {}
+  if (needCreativeCfgFetch) {
+    getDoc(doc(db, 'app_settings', 'creative_config'))
+      .then((cSnap) => {
+        const members = cSnap.exists() && cSnap.data()?.members && typeof cSnap.data().members === 'object'
+          ? cSnap.data().members
+          : {};
+        state.creativeConfigMembers = members;
+        try {
+          localStorage.setItem(CR_CFG_CACHE_KEY, JSON.stringify({ members, cachedAt: Date.now() }));
+        } catch (_) {}
+        scheduleCoalescedRender();
+      })
+      .catch(() => {});
+  }
 
-  // [v41] 개인 필터 설정은 로컬 캐시 즉시 반영 + 로그인 시 1회 조회(getDoc)로 리스너/쓰기 절감
+  // [v62] 개인 필터 설정 로컬 캐시 즉시 반영 + 6시간 TTL 내 서버 재조회 생략
   if (user?.email) {
+    const emailLower = user.email.toLowerCase();
+    const prefTsKey = `mpmg_chip_filters_ts_${emailLower}`;
+    let needPrefFetch = true;
     try {
-      const localRaw = localStorage.getItem(`mpmg_chip_filters_${user.email.toLowerCase()}`);
+      const localRaw = localStorage.getItem(`mpmg_chip_filters_${emailLower}`);
+      const lastTs = Number(localStorage.getItem(prefTsKey) || 0);
       if (localRaw) {
         const localSaved = JSON.parse(localRaw);
         for (const key of CHIP_FILTER_KEYS) {
           state.filters[key] = Boolean(localSaved[key]);
         }
         appRuntime.lastSavedChipFiltersSig = localRaw;
+        if (lastTs > 0 && Date.now() - lastTs < 6 * 60 * 60 * 1000) {
+          needPrefFetch = false;
+        }
       }
     } catch (_) {}
-    getDoc(getUserPrefDocRef(user.email))
-      .then((snap) => {
-        if (!snap.exists()) return;
-        const saved = snap.data()?.chipFilters || {};
-        const norm = {};
-        let changed = false;
-        for (const key of CHIP_FILTER_KEYS) {
-          const nextVal = Boolean(saved[key]);
-          norm[key] = nextVal;
-          if (state.filters[key] !== nextVal) {
-            state.filters[key] = nextVal;
-            changed = true;
+    if (needPrefFetch) {
+      getDoc(getUserPrefDocRef(user.email))
+        .then((snap) => {
+          try { localStorage.setItem(prefTsKey, String(Date.now())); } catch (_) {}
+          if (!snap.exists()) return;
+          const saved = snap.data()?.chipFilters || {};
+          const norm = {};
+          let changed = false;
+          for (const key of CHIP_FILTER_KEYS) {
+            const nextVal = Boolean(saved[key]);
+            norm[key] = nextVal;
+            if (state.filters[key] !== nextVal) {
+              state.filters[key] = nextVal;
+              changed = true;
+            }
           }
-        }
-        appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
-        try {
-          localStorage.setItem(`mpmg_chip_filters_${user.email.toLowerCase()}`, appRuntime.lastSavedChipFiltersSig);
-        } catch (_) {}
-        if (changed && state.activeTab === 'schedules') {
-          renderSchedulesTab();
-        }
-      })
-      .catch(() => {});
+          appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
+          try {
+            localStorage.setItem(`mpmg_chip_filters_${emailLower}`, appRuntime.lastSavedChipFiltersSig);
+          } catch (_) {}
+          if (changed && state.staffLoaded && state.activeTab === 'schedules') {
+            renderSchedulesTab();
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   if (typeof startV42Listeners === 'function') startV42Listeners(user);

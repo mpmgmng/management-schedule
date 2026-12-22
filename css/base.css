@@ -2268,8 +2268,10 @@ button.notif-summary-pill:active {
 /* =========================================================
    [v58.1] 100dvh 한 화면 App-Shell 고정 · 상단 바 흔들림 제거 · PC/모바일 단일 스크롤 최적화
    ========================================================= */
+body.app-shell-active,
 body:has(#appScreen:not(.hidden)) {
   height: 100vh;
+  height: 100svh;
   height: 100dvh;
   overflow: hidden;
 }
@@ -2962,5 +2964,26 @@ a.app-sw-item:hover {
   #filtersBox .filter-item .input::placeholder {
     font-size: 13.5px;
     font-weight: 500;
+  }
+}
+
+/* [v62] iOS Safari 입력창 자동 확대(Auto-Zoom) 방지 및 크로스 플랫폼 터치 최적화 */
+@media (max-width: 960px) {
+  #filtersBox .filter-item .input,
+  #filtersBox .filter-item .select,
+  .imp-modal-tools .input,
+  .mng-addr-input,
+  .staff-search-input {
+    font-size: 16px;
+  }
+  #filtersBox .filter-item .input::placeholder,
+  .imp-modal-tools .input::placeholder {
+    font-size: 14px;
+  }
+  #filtersBox .filter-item .mobile-select-trigger.is-form-sel,
+  #filtersBox #btnResetFilters {
+    font-size: 14px;
+    height: 38px;
+    min-height: 38px;
   }
 }

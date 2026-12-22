@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=61';
+} from './firebase-state.js?v=62';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -53,10 +53,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=61';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=61';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=61';
-import { updateScheduleMapLinks } from './transit.js?v=61';
+} from './utils.js?v=62';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=62';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=62';
+import { updateScheduleMapLinks } from './transit.js?v=62';
 
 let lockedScrollY = 0;
 
@@ -178,7 +178,7 @@ export function openSelectSheet(sel) {
   requestAnimationFrame(() => {
     const selectedBtn = bodyEl.querySelector('.select-sheet-opt.selected');
     if (selectedBtn) {
-      selectedBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
+      selectedBtn.scrollIntoView({ block: 'center', behavior: 'auto' });
     }
   });
 }
