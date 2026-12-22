@@ -2,6 +2,7 @@
 
 import {
   $,
+  ROLE_PRESETS,
   APP_VERSION,
   CHIP_FILTER_KEYS,
   Timestamp,
@@ -22,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=56';
+} from './firebase-state.js?v=57';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -37,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=56';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=56';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=56';
-import { renderAnnualTab } from './views-annual.js?v=56';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=56';
+} from './utils.js?v=57';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, updateImpersonateOptions } from './views-schedule.js?v=57';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=57';
+import { renderAnnualTab } from './views-annual.js?v=57';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=57';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -49,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=56';
+} from './notifications.js?v=57';
 
 let lastUpdateCheckAt = 0;
 

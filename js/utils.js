@@ -2,6 +2,7 @@
 
 import {
   $,
+  ROLE_PRESETS,
   ARTIST_ALIAS_DEFS,
   ARTIST_KR_NAMES,
   ARTIST_SUMMARY_ORDER,
@@ -20,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=56';
-import { isUsageAllDay } from './data-sync.js?v=56';
+} from './firebase-state.js?v=57';
+import { isUsageAllDay } from './data-sync.js?v=57';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -29,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=56';
-import { renderVehicleBoardModal } from './modals.js?v=56';
+} from './views-schedule.js?v=57';
+import { renderVehicleBoardModal } from './modals.js?v=57';
 
 export function getStoredThemeMode() {
   try {
