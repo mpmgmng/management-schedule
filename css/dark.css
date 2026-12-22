@@ -1617,3 +1617,18 @@
 [data-theme="dark"] #appScreen > .desktop-tabs-bar.is-stuck {
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
 }
+
+/* [v58.3] 다크모드 상단 앱 전환 스위치 */
+[data-theme="dark"] .app-switcher {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+[data-theme="dark"] a.app-sw-item:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"] .app-sw-item.is-current {
+  background: var(--surface-3);
+  color: var(--brand-mpmg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}

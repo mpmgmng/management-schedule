@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="58.2">
+<html lang="ko" data-app-version="58.3">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -29,10 +29,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
-    <link rel="stylesheet" href="./css/base.css?v=58.2" />
-  <link rel="stylesheet" href="./css/views.css?v=58.2" />
-  <link rel="stylesheet" href="./css/modals.css?v=58.2" />
-  <link rel="stylesheet" href="./css/dark.css?v=58.2" />
+    <link rel="stylesheet" href="./css/base.css?v=58.3" />
+  <link rel="stylesheet" href="./css/views.css?v=58.3" />
+  <link rel="stylesheet" href="./css/modals.css?v=58.3" />
+  <link rel="stylesheet" href="./css/dark.css?v=58.3" />
 
 </head>
 <body>
@@ -81,9 +81,15 @@
   <!-- 메인 앱 화면 -->
   <div id="appScreen" class="hidden">
     <header class="topbar">
-      <div id="brandScrollTop" class="brand">
-        <span class="sync-dot"></span>
-        <span class="brand-main">MPMG MUSIC</span><span class="brand-sub">스케줄</span>
+      <div class="topbar-left">
+        <div id="brandScrollTop" class="brand">
+          <span class="sync-dot"></span>
+          <span class="brand-main">MPMG MUSIC</span><span class="brand-sub">스케줄</span>
+        </div>
+        <nav class="app-switcher" aria-label="앱 전환">
+          <span class="app-sw-item is-current" aria-current="page">스케줄</span>
+          <a class="app-sw-item" href="https://mpmgmng.github.io/creative-schedule/" title="크리팀 캘린더로 이동">크리팀</a>
+        </nav>
       </div>
       <div class="top-actions">
         <button type="button" id="currentUserChip" class="user-chip"></button>
@@ -1229,6 +1235,6 @@
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=58.2"></script>
+  <script type="module" src="./js/app.js?v=58.3"></script>
 </body>
 </html>

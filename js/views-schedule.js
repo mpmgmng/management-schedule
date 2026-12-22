@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=58.2';
+} from './firebase-state.js?v=58.3';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=58.2';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58.2';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.2';
-import { renderAnnualTab } from './views-annual.js?v=58.2';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=58.2';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58.2';
+} from './utils.js?v=58.3';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58.3';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.3';
+import { renderAnnualTab } from './views-annual.js?v=58.3';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=58.3';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58.3';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -61,13 +61,16 @@ export function updateImpersonateOptions() {
   const box = $('impersonateChips');
   if (!box) return;
 
-  const normalizeImpRole = (r) => (r === 'manager' ? 'lead' : r);
-  const deptOrder = ['management', 'creative', 'marketing', 'anr'];
-  const roleOrder = ['lead', 'member', 'viewer'];
+  const roleWeight = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+  const deptOrder = ['management', 'creative', 'marketing', 'anr', 'none'];
   const candidates = state.staffList
-    .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+    .filter((s) => s && s.active !== false && s.email && s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
     .slice()
-    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    .sort((a, b) => {
+      const rw = (roleWeight[a.role] ?? 9) - (roleWeight[b.role] ?? 9);
+      if (rw !== 0) return rw;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    });
 
   const renderImpChip = (s) => {
     const tMeta = TEAM_META[s.team || 'none'];
@@ -83,41 +86,37 @@ export function updateImpersonateOptions() {
     `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인 · ${esc(SHORT_ROLE_LABELS[real.role] || '관리자')}</button>`,
   ];
 
-  // 총괄 관리자인 경우 부관리자 대표 1인 포함
+  // 총괄 관리자: 부관리자 전체 우선 표시
   if (real.role === 'admin') {
-    const subRep = candidates.find((s) => s.role === 'subadmin');
-    if (subRep) {
-      pickedEmails.add(subRep.email.toLowerCase());
+    const subAdmins = candidates.filter((s) => s.role === 'subadmin');
+    if (subAdmins.length > 0) {
       parts.push('<span class="imp-divider" aria-hidden="true"></span>');
-      parts.push(renderImpChip(subRep));
-    }
-  }
-
-  // 각 부서별 팀장 · 팀원 · 열람자 대표 1인씩 추출
-  for (const deptKey of deptOrder) {
-    const deptReps = [];
-    for (const rKey of roleOrder) {
-      const rep = candidates.find(
-        (s) => (s.team || 'none') === deptKey && normalizeImpRole(s.role) === rKey && !pickedEmails.has(s.email.toLowerCase())
-      );
-      if (rep) {
-        pickedEmails.add(rep.email.toLowerCase());
-        deptReps.push(rep);
+      for (const sa of subAdmins) {
+        pickedEmails.add(sa.email.toLowerCase());
+        parts.push(renderImpChip(sa));
       }
     }
-    if (deptReps.length > 0) {
+  }
+
+  // 모든 부서 전체 직원을 부서별 구분선 + 직급순(팀장 → 팀원 → 열람자)으로 전부 표시 (알림 수신 전수 확인 가능)
+  for (const deptKey of deptOrder) {
+    const deptMembers = candidates.filter(
+      (s) => (s.team || 'none') === deptKey && !pickedEmails.has(s.email.toLowerCase())
+    );
+    if (deptMembers.length > 0) {
       parts.push('<span class="imp-divider" aria-hidden="true"></span>');
-      for (const rep of deptReps) parts.push(renderImpChip(rep));
+      for (const m of deptMembers) {
+        pickedEmails.add(m.email.toLowerCase());
+        parts.push(renderImpChip(m));
+      }
     }
   }
 
-  // 혹시 현재 선택된 시점 전환 대상이 대표 목록 외의 인물이라면 유지 표시
-  if (state.impersonateEmail && !pickedEmails.has(state.impersonateEmail.toLowerCase())) {
-    const curTarget = candidates.find((s) => s.email.toLowerCase() === state.impersonateEmail.toLowerCase());
-    if (curTarget) {
-      parts.push('<span class="imp-divider" aria-hidden="true"></span>');
-      parts.push(renderImpChip(curTarget));
-    }
+  // 혹시 미분류 팀 소속 인원이 남아 있으면 뒤에 표시
+  const leftovers = candidates.filter((s) => !pickedEmails.has(s.email.toLowerCase()));
+  if (leftovers.length > 0) {
+    parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+    for (const s of leftovers) parts.push(renderImpChip(s));
   }
 
   box.innerHTML = parts.join('');

@@ -21,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=58.2';
-import { isUsageAllDay } from './data-sync.js?v=58.2';
+} from './firebase-state.js?v=58.3';
+import { isUsageAllDay } from './data-sync.js?v=58.3';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=58.2';
-import { renderVehicleBoardModal } from './modals.js?v=58.2';
+} from './views-schedule.js?v=58.3';
+import { renderVehicleBoardModal } from './modals.js?v=58.3';
 
 export function getStoredThemeMode() {
   try {
