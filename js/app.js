@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=63';
+} from './firebase-state.js?v=63.1';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=63';
+} from './utils.js?v=63.1';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=63';
+} from './data-sync.js?v=63.1';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -111,8 +111,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=63';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=63';
+} from './views-schedule.js?v=63.1';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=63.1';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -124,7 +124,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=63';
+} from './views-annual.js?v=63.1';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -138,7 +138,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=63';
+} from './transit.js?v=63.1';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -163,8 +163,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=63';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=63';
+} from './modals.js?v=63.1';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=63.1';
 
 let isLoggingInNow = false;
 
@@ -2147,6 +2147,21 @@ document.addEventListener('click', (e) => {
       state.filters.myOnly = !state.filters.myOnly;
       saveUserChipFilters();
       renderSchedulesTab();
+    }
+    return;
+  }
+
+  const appSwitch = e.target.closest('[data-app-switch]');
+  if (appSwitch) {
+    e.preventDefault();
+    const targetPath = appSwitch.dataset.appSwitch || appSwitch.getAttribute('href');
+    if (targetPath) {
+      try {
+        const dest = new URL(targetPath, window.location.origin).href;
+        window.location.assign(dest);
+      } catch (_) {
+        window.location.assign(targetPath);
+      }
     }
     return;
   }
