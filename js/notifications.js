@@ -1,4 +1,5 @@
-// MPMG MUSIC Schedule v55 — notifications.js
+// MPMG MUSIC Schedule v55+ — notifications.js
+// [v56] 매일 10:00 오늘 일정 브리핑 · 리치 인앱 팝업 · 알림 본문 Diff/상세 보강 · 알림함 효율화
 
 import {
   $,
@@ -37,53 +38,50 @@ import {
   getRealStaffProfile,
   getTodayKstStr,
   getVehicleOwner,
+  getVisibleSchedules,
   isAllDaySchedule,
   isCancelledSchedule,
   isInfoOnly,
+  isMySchedule,
   josaEuro,
   normalizeScheduleDoc,
   pad2,
   safeNotifDocId,
   sameStringSet,
+  shiftDateStr,
   showToast,
   timeToMin,
   withTimeout,
 } from './utils.js?v=55';
-import { ensureSchedulesCoverDate } from './data-sync.js?v=55';
-import { renderActiveTab, renderAppShell } from './views-schedule.js?v=55';
+import { ensureSchedulesCoverDate, saveUserChipFilters } from './data-sync.js?v=55';
+import { renderActiveTab, renderAppShell, timeLabel } from './views-schedule.js?v=55';
 import { getDeptTaskCompletion } from './views-manage.js?v=55';
 import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=55';
 
 // =========================================================
-// [v50] PWA Service Worker · 개인 알림함 · 업데이트 소식 · Web Push · 쓰기 병합 최적화
+// 개인 알림함 · 업데이트 소식 · 접속 중 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
 // =========================================================
 const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
-
 const RELEASE_CACHE_KEY = 'mpmg_release_notes_cache_v1';
-
 const RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
-
 const QA_PUSH_DEBOUNCE_MS = 25000;
+const DAILY_BRIEFING_HOUR_KST = 10;
+const DAILY_BRIEFING_STORAGE_PREFIX = 'mpmg_daily_briefing_10am_v1_';
+const MAX_VISIBLE_POPUPS = 3;
 
 const qaPushPendingMap = new Map();
 
 let pendingLandingScheduleId = '';
-
 let pendingLandingTab = '';
-
 let landingParamsConsumed = false;
-
 let activeNotifDocEmail = '';
-
 let lastReleaseFetchAt = 0;
-
 let notifFilterMode = 'all';
-
 let notifBannerDismissedSig = '';
-
 let notifInitialSnapshotDone = false;
-
 let knownNotifIds = new Set();
+let urgentIntroShownEmail = '';
+let dailyBriefingTimerId = 0;
 
 const NOTIF_ARTIST_ALIAS_DEFS = ARTIST_ALIAS_DEFS;
 
@@ -91,6 +89,176 @@ function formatNotificationScheduleLabel(artistCode, rawTitle) {
   return formatScheduleDisplayTitle(artistCode, rawTitle);
 }
 
+function getKstNowParts() {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return {
+    ymd: kst.toISOString().slice(0, 10),
+    hour: kst.getUTCHours(),
+    minute: kst.getUTCMinutes(),
+  };
+}
+
+function msToKstYmd(ms) {
+  const n = Number(ms || 0);
+  if (!n) return '';
+  return new Date(n + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function getNotifVisualMeta(n) {
+  const title = String(n?.title || '');
+  const body = String(n?.body || '');
+  const tag = String(n?.tag || '');
+  const combined = `${title} ${body} ${tag}`;
+  if (/충돌|중복/.test(combined)) {
+    return { badge: '충돌', tone: 'danger', durationMs: 8500, urgent: true };
+  }
+  if (/취소|삭제/.test(combined)) {
+    return { badge: '취소', tone: 'danger', durationMs: 8500, urgent: true };
+  }
+  if (/긴급/.test(title) || tag.startsWith('lead-d2-')) {
+    return { badge: '긴급', tone: 'warn', durationMs: 8000, urgent: true };
+  }
+  if (/브리핑|미배정/.test(title) || tag.startsWith('briefing-') || tag.startsWith('unassigned-')) {
+    return { badge: '브리핑', tone: 'brand', durationMs: 7000, urgent: false };
+  }
+  if (/배정/.test(title) || tag.startsWith('assign-')) {
+    return { badge: '배정', tone: 'info', durationMs: 5000, urgent: false };
+  }
+  return { badge: '변경', tone: 'info', durationMs: 5000, urgent: false };
+}
+
+// =========================================================
+// [v56] 접속 중 리치 인앱 팝업 카드
+// =========================================================
+function ensurePopupStackEl() {
+  let stack = $('inappNotifPopupStack');
+  if (!stack && document.body) {
+    stack = document.createElement('div');
+    stack.id = 'inappNotifPopupStack';
+    stack.className = 'inapp-popup-stack';
+    stack.setAttribute('aria-live', 'polite');
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
+function dismissPopupCard(card) {
+  if (!card || card.dataset.closing === '1') return;
+  card.dataset.closing = '1';
+  if (card._closeTimer) {
+    clearTimeout(card._closeTimer);
+    card._closeTimer = 0;
+  }
+  card.classList.add('is-closing');
+  setTimeout(() => {
+    try { card.remove(); } catch (_) {}
+  }, 190);
+}
+
+function showRichNotifPopup(opts = {}) {
+  const stack = ensurePopupStackEl();
+  if (!stack) return;
+
+  const meta = getNotifVisualMeta(opts);
+  const badge = opts.badge || meta.badge;
+  const tone = opts.tone || meta.tone;
+  const durationMs = Number(opts.durationMs ?? meta.durationMs) || 5000;
+  const title = String(opts.title || '알림');
+  const body = String(opts.body || '');
+  const notifId = String(opts.id || '');
+  const scheduleId = String(opts.scheduleId || '');
+  const urlStr = String(opts.url || '');
+  const jumpAction = String(opts.jumpAction || '');
+  const primaryLabel = String(opts.primaryLabel || (scheduleId ? '바로 보기' : (jumpAction ? '일정 보기' : '알림함')));
+  const canMarkRead = Boolean(opts.canMarkRead && notifId && !state.impersonateEmail && state.authUser?.email);
+
+  // 최대 3개 스택 유지 (오래된 것부터 정리)
+  while (stack.children.length >= MAX_VISIBLE_POPUPS) {
+    dismissPopupCard(stack.firstElementChild);
+  }
+
+  const card = document.createElement('div');
+  card.className = `inapp-popup-card is-${tone}`;
+  card.setAttribute('role', 'status');
+  card.innerHTML = `
+    <div class="inapp-popup-head">
+      <div class="inapp-popup-head-left">
+        <span class="notif-type-badge is-${esc(tone)}">${esc(badge)}</span>
+        <span class="inapp-popup-title">${esc(title)}</span>
+      </div>
+      <button type="button" class="inapp-popup-close" data-popup-close="1" aria-label="팝업 닫기">×</button>
+    </div>
+    ${body ? `<div class="inapp-popup-body">${esc(body)}</div>` : ''}
+    <div class="inapp-popup-actions">
+      ${canMarkRead ? '<button type="button" class="inapp-popup-btn" data-popup-read="1">읽음</button>' : ''}
+      <button type="button" class="inapp-popup-btn is-primary" data-popup-open="1">${esc(primaryLabel)}</button>
+    </div>
+  `;
+
+  const scheduleAutoDismiss = (ms) => {
+    if (card._closeTimer) clearTimeout(card._closeTimer);
+    if (ms > 0) {
+      card._closeTimer = setTimeout(() => dismissPopupCard(card), ms);
+    }
+  };
+
+  card.addEventListener('mouseenter', () => {
+    if (card._closeTimer) {
+      clearTimeout(card._closeTimer);
+      card._closeTimer = 0;
+    }
+  });
+  card.addEventListener('mouseleave', () => {
+    if (card.dataset.closing !== '1') {
+      scheduleAutoDismiss(2600);
+    }
+  });
+
+  card.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-popup-close]')) {
+      dismissPopupCard(card);
+      return;
+    }
+    if (e.target.closest('[data-popup-read]')) {
+      dismissPopupCard(card);
+      if (canMarkRead) {
+        markNotificationsReadServer(state.authUser.email, [notifId]);
+      }
+      return;
+    }
+    if (e.target.closest('[data-popup-open]')) {
+      dismissPopupCard(card);
+      if (canMarkRead) {
+        markNotificationsReadServer(state.authUser.email, [notifId]);
+      }
+      if (scheduleId) {
+        await openScheduleByIdSafe(scheduleId);
+        return;
+      }
+      if (jumpAction) {
+        executeNotifSummaryJump(jumpAction);
+        return;
+      }
+      if (urlStr && urlStr.includes('tab=')) {
+        const m = urlStr.match(/tab=([a-z]+)/i);
+        if (m) {
+          applyLandingTab(m[1]);
+          renderAppShell();
+          renderActiveTab();
+          return;
+        }
+      }
+      openNotifModalSafe();
+    }
+  });
+
+  stack.appendChild(card);
+  scheduleAutoDismiss(durationMs);
+}
+
+// =========================================================
+// 서버 읽음 / 삭제 동기화 (worker-v46 호환 유지)
+// =========================================================
 async function markNotificationsReadServer(email, notifIds) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const ids = Array.from(new Set((notifIds || []).map((x) => String(x || '').trim()).filter(Boolean)));
@@ -152,6 +320,7 @@ export function stopV42Listeners() {
     state.releaseUnsub = null;
   }
   activeNotifDocEmail = '';
+  urgentIntroShownEmail = '';
   state.notifications = [];
   state.releaseNotes = [];
 }
@@ -204,6 +373,7 @@ export function syncNotificationListenerForEffectiveUser() {
   const targetEmail = eff && eff.role !== 'admin' && eff.email ? eff.email.toLowerCase() : '';
   if (targetEmail === activeNotifDocEmail && (state.notifUnsub || !targetEmail)) {
     updateNotifBadgeUI();
+    maybeTriggerDaily10AmBriefing();
     return;
   }
   if (state.notifUnsub) {
@@ -226,20 +396,52 @@ export function syncNotificationListenerForEffectiveUser() {
   );
   state.notifUnsub = onSnapshot(qNotif, (snap) => {
     const nextList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (notifInitialSnapshotDone && !state.impersonateEmail) {
+
+    if (!notifInitialSnapshotDone && !state.impersonateEmail) {
+      // 접속 시 1회: 읽지 않은 중요 알림(충돌 · 취소 · 긴급) 요약 팝업 안내
+      if (urgentIntroShownEmail !== targetEmail) {
+        urgentIntroShownEmail = targetEmail;
+        const urgentUnread = nextList.filter((n) => !n.read && getNotifVisualMeta(n).urgent);
+        if (urgentUnread.length > 0) {
+          const top = urgentUnread[0];
+          const topMeta = getNotifVisualMeta(top);
+          const extra = urgentUnread.length > 1 ? ` 외 중요 알림 ${urgentUnread.length - 1}건` : '';
+          showRichNotifPopup({
+            id: urgentUnread.length === 1 ? top.id : '',
+            badge: urgentUnread.length === 1 ? topMeta.badge : '중요',
+            tone: topMeta.tone,
+            title: urgentUnread.length === 1 ? (top.title || '중요 알림') : `미확인 중요 알림 ${urgentUnread.length}건`,
+            body: `${top.title ? `[${top.title}] ` : ''}${top.body || ''}${extra}`,
+            scheduleId: urgentUnread.length === 1 ? (top.scheduleId || '') : '',
+            url: urgentUnread.length === 1 ? (top.url || '') : '',
+            primaryLabel: urgentUnread.length === 1 && top.scheduleId ? '바로 보기' : '알림함 보기',
+            canMarkRead: urgentUnread.length === 1,
+            durationMs: 8500,
+          });
+        }
+      }
+    } else if (notifInitialSnapshotDone && !state.impersonateEmail) {
+      // 접속 중 실시간 신규 미확인 알림 -> 리치 인앱 팝업 카드 표시
       const freshUnread = nextList.filter((n) => !n.read && !knownNotifIds.has(n.id));
       if (freshUnread.length > 0) {
-        const top = freshUnread[0];
-        const extra = freshUnread.length > 1 ? ` 외 ${freshUnread.length - 1}건` : '';
-        const summary = `${top.title || '새 알림'}${top.body ? ` · ${top.body}` : ''}${extra}`;
-        showToast(summary, 'default', 4500);
+        const toShow = freshUnread.slice(0, 2);
+        toShow.forEach((item, idx) => {
+          const extra = idx === 0 && freshUnread.length > 2 ? ` (외 ${freshUnread.length - 2}건)` : '';
+          showRichNotifPopup({
+            ...item,
+            body: `${item.body || ''}${extra}`,
+            canMarkRead: true,
+          });
+        });
       }
     }
+
     knownNotifIds = new Set(nextList.map((n) => n.id));
     notifInitialSnapshotDone = true;
     state.notifications = nextList;
     updateNotifBadgeUI();
     if (!$('notifModal')?.classList.contains('hidden')) renderNotifModal();
+    maybeTriggerDaily10AmBriefing();
   }, () => {});
 }
 
@@ -267,7 +469,6 @@ function applyLandingTab(tabParam) {
     if (user.role === 'member' || user.role === 'lead' || user.role === 'manager') {
       state.activeTab = 'myschedules';
     } else if (user.role === 'viewer') {
-      // 열람자는 viewScope === 'own'으로 schedules 탭 자체가 내 일정 전용 뷰
       state.activeTab = 'schedules';
       state.viewMode = 'list';
       state.listBaseDate = todayStr;
@@ -277,7 +478,6 @@ function applyLandingTab(tabParam) {
     } else if (user.role === 'admin') {
       state.activeTab = 'schedules';
     } else {
-      // 부관리자는 스케줄 탭 + 내 일정 필터 자동 적용
       state.activeTab = 'schedules';
       state.viewMode = 'list';
       state.listBaseDate = todayStr;
@@ -290,6 +490,33 @@ function applyLandingTab(tabParam) {
   }
   if (['schedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].includes(tabParam)) {
     state.activeTab = tabParam;
+  }
+}
+
+function executeNotifSummaryJump(action) {
+  const todayStr = getTodayKstStr();
+  const [y, m] = todayStr.split('-').map(Number);
+  closeModal('notifModal');
+
+  if (action === 'today-mine') {
+    applyLandingTab('myschedules');
+    renderAppShell();
+    renderActiveTab();
+    return;
+  }
+  if (action === 'unassigned' || action === 'conflict') {
+    state.activeTab = 'schedules';
+    state.viewMode = 'list';
+    state.year = y;
+    state.month = m;
+    state.listBaseDate = todayStr;
+    state.filters.myOnly = false;
+    state.filters.unassignedOnly = action === 'unassigned';
+    state.filters.conflictOnly = action === 'conflict';
+    ensureSchedulesCoverDate(todayStr);
+    saveUserChipFilters();
+    renderAppShell();
+    renderActiveTab();
   }
 }
 
@@ -314,7 +541,6 @@ async function openScheduleByIdSafe(scheduleId) {
     openScheduleModal(existing.id);
     return true;
   }
-  // 기본 5개월 구독 창 밖 일정은 Firestore 단건 getDoc으로 조회
   try {
     const snap = await getDoc(doc(db, 'schedules', id));
     if (!snap.exists()) {
@@ -354,10 +580,17 @@ export function flushPendingLandingNavigation() {
 }
 
 export function flushPendingLandingSchedule() {
-  if (!pendingLandingScheduleId || !state.staffLoaded) return;
-  const targetId = pendingLandingScheduleId;
-  pendingLandingScheduleId = '';
-  openScheduleByIdSafe(targetId);
+  if (pendingLandingScheduleId && state.staffLoaded) {
+    const targetId = pendingLandingScheduleId;
+    pendingLandingScheduleId = '';
+    openScheduleByIdSafe(targetId);
+  }
+  if (state.staffLoaded && state.schedules.length > 0) {
+    maybeTriggerDaily10AmBriefing();
+    if (!$('notifModal')?.classList.contains('hidden')) {
+      renderNotifSummaryCard();
+    }
+  }
 }
 
 function handlePushLandingParams() {
@@ -385,6 +618,114 @@ function handlePushLandingParams() {
       }
     }
   } catch (_) {}
+}
+
+// =========================================================
+// [v56] 매일 10:00 오늘 일정 브리핑 계산 및 자동 인앱 팝업
+// =========================================================
+function getTodayBriefingData(user) {
+  const todayYmd = getTodayKstStr();
+  const visible = getVisibleSchedules().filter((s) => s && !isCancelledSchedule(s));
+
+  const todayMine = visible
+    .filter((s) => s.date === todayYmd && isMySchedule(s, user))
+    .sort((a, b) => {
+      const aAll = isAllDaySchedule(a);
+      const bAll = isAllDaySchedule(b);
+      if (aAll !== bAll) return aAll ? -1 : 1;
+      return String(a.startTime || '').localeCompare(String(b.startTime || ''));
+    });
+
+  const isLeadOrSub = user.role === 'lead' || user.role === 'manager' || user.role === 'subadmin';
+  let unassignedCount = 0;
+  let conflictCount = 0;
+
+  if (isLeadOrSub) {
+    const teamKey = user.team && user.team !== 'none' ? String(user.team).toLowerCase() : '';
+    const upcoming = visible.filter((s) => s.date && s.date >= todayYmd);
+
+    unassignedCount = upcoming.filter((s) => {
+      if (isInfoOnly(s) || s.visibility === 'private') return false;
+      if (user.role !== 'subadmin' && teamKey) {
+        const deptDef = DEPT_TASKS.find((d) => d.key === teamKey);
+        if (deptDef) {
+          return !getDeptTaskCompletion(s, deptDef).isComplete;
+        }
+      }
+      return getAllAssignedMemberNames(s).length === 0;
+    }).length;
+
+    const confMap = computeConflicts(upcoming);
+    conflictCount = confMap.size;
+  }
+
+  return { todayYmd, todayMine, isLeadOrSub, unassignedCount, conflictCount };
+}
+
+function maybeTriggerDaily10AmBriefing() {
+  const user = getEffectiveUser();
+  if (!user || user.role === 'admin' || state.impersonateEmail) return;
+  if (!state.staffLoaded || state.schedules.length === 0) return;
+
+  const kst = getKstNowParts();
+  if (kst.hour < DAILY_BRIEFING_HOUR_KST) return;
+
+  const storageKey = `${DAILY_BRIEFING_STORAGE_PREFIX}${safeNotifDocId(user.email)}_${kst.ymd}`;
+  try {
+    if (localStorage.getItem(storageKey) === '1') return;
+  } catch (_) {}
+
+  // 서버(Worker)에서 오늘 이미 10:00 브리핑 알림을 보낸 경우 중복 팝업 방지
+  const hasServerTodayBriefing = (state.notifications || []).some((n) => {
+    const ymd = msToKstYmd(n.createdAtMs);
+    return ymd === kst.ymd && /오늘\s*일정\s*브리핑/.test(String(n.title || ''));
+  });
+  if (hasServerTodayBriefing) {
+    try { localStorage.setItem(storageKey, '1'); } catch (_) {}
+    return;
+  }
+
+  const { todayYmd, todayMine, isLeadOrSub, unassignedCount } = getTodayBriefingData(user);
+  if (todayMine.length === 0 && !(isLeadOrSub && unassignedCount > 0)) return;
+
+  try { localStorage.setItem(storageKey, '1'); } catch (_) {}
+
+  const dateShort = formatShortDateLabel(todayYmd);
+  let bodyText = '';
+  let jumpAction = 'today-mine';
+  let scheduleId = '';
+  let primaryLabel = '오늘 일정 보기';
+
+  if (todayMine.length > 0) {
+    const first = todayMine[0];
+    const label = formatNotificationScheduleLabel(first.artist, getDisplayTitle(first));
+    const timePrefix = !isAllDaySchedule(first) && first.startTime ? `${first.startTime} ` : '';
+    const extra = todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : '';
+    bodyText = `오늘 (${dateShort}) ${timePrefix}${label}${extra}이 예정되어 있습니다.`;
+    if (isLeadOrSub && unassignedCount > 0) {
+      bodyText += ` · 미배정 ${unassignedCount}건`;
+    }
+    if (todayMine.length === 1) {
+      scheduleId = first.id || '';
+      primaryLabel = '일정 보기';
+    }
+  } else {
+    bodyText = `오늘 (${dateShort}) 기준 확인이 필요한 미배정 일정이 ${unassignedCount}건 있습니다.`;
+    jumpAction = 'unassigned';
+    primaryLabel = '미배정 보기';
+  }
+
+  showRichNotifPopup({
+    badge: '10:00 브리핑',
+    tone: 'brand',
+    title: '오늘 일정 브리핑',
+    body: bodyText,
+    scheduleId,
+    jumpAction,
+    primaryLabel,
+    canMarkRead: false,
+    durationMs: 7500,
+  });
 }
 
 function renderInappNotifBanner() {
@@ -513,67 +854,38 @@ function renderNotifSummaryCard() {
     card.classList.add('hidden');
     return;
   }
-  const now = new Date();
-  const pad2 = (v) => String(v).padStart(2, '0');
-  const toYmd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  const todayYmd = toYmd(now);
-  const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowYmd = toYmd(tmr);
 
-  const allItems = (state.items || []).filter((it) => it && !it.cancelled);
-  const isMine = (it) => {
-    if (!user.name) return false;
-    const assigns = it.assignments || {};
-    return Object.values(assigns).some((dept) => {
-      if (!dept || typeof dept !== 'object') return false;
-      return Object.values(dept).some((val) => {
-        if (Array.isArray(val)) return val.includes(user.name);
-        return val === user.name;
-      });
-    });
-  };
-
-  const todayMine = allItems.filter((it) => it.date === todayYmd && isMine(it));
-  const tomorrowMine = allItems.filter((it) => it.date === tomorrowYmd && isMine(it));
-
-  let unassignedCount = 0;
-  const isLeadOrSub = user.role === 'lead' || user.role === 'manager' || user.role === 'subadmin';
-  if (isLeadOrSub) {
-    const teamKey = user.team && user.team !== 'none' ? user.team : '';
-    unassignedCount = allItems.filter((it) => {
-      if (!it.date || it.date < todayYmd) return false;
-      if (it.isInfoOnly || it.isPrivate) return false;
-      const assigns = it.assignments || {};
-      if (teamKey && assigns[teamKey]) {
-        const deptVals = Object.values(assigns[teamKey]).flat().filter(Boolean);
-        return deptVals.length === 0;
-      }
-      const anyAssigned = Object.values(assigns).some((d) =>
-        d && typeof d === 'object' && Object.values(d).flat().filter(Boolean).length > 0
-      );
-      return !anyAssigned;
-    }).length;
-  }
+  const { todayYmd, todayMine, isLeadOrSub, unassignedCount, conflictCount } = getTodayBriefingData(user);
 
   const pills = [
-    `<span class="notif-summary-pill is-brand">오늘 내 일정 ${todayMine.length}건</span>`,
-    `<span class="notif-summary-pill">내일 내 일정 ${tomorrowMine.length}건</span>`,
+    `<button type="button" class="notif-summary-pill is-brand" data-notif-jump="today-mine">오늘 내 일정 ${todayMine.length}건</button>`,
   ];
   if (isLeadOrSub) {
-    pills.push(`<span class="notif-summary-pill ${unassignedCount > 0 ? 'is-warn' : ''}">미배정 ${unassignedCount}건</span>`);
+    pills.push(
+      `<button type="button" class="notif-summary-pill ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned">미배정 ${unassignedCount}건</button>`
+    );
+    if (conflictCount > 0) {
+      pills.push(
+        `<button type="button" class="notif-summary-pill is-danger" data-notif-jump="conflict">충돌 ${conflictCount}건</button>`
+      );
+    }
   }
-  const nextPreview = todayMine[0] || tomorrowMine[0] || null;
-  const previewLine = nextPreview
-    ? `<div style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">다음 일정: ${esc(nextPreview.date === todayYmd ? '오늘' : '내일')} ${esc(nextPreview.artist || '')} · ${esc(nextPreview.title || '')}</div>`
-    : '';
+
+  const previewHtml = todayMine.length > 0
+    ? `<div class="notif-summary-previews">${todayMine.slice(0, 2).map((it) => {
+        const tStr = isAllDaySchedule(it) ? '종일' : (timeLabel(it) || '시간미정');
+        const label = formatNotificationScheduleLabel(it.artist, getDisplayTitle(it));
+        return `<button type="button" class="notif-summary-preview" data-notif-preview-sch="${esc(it.id)}"><span class="notif-summary-preview-time">${esc(tStr)}</span><span class="notif-summary-preview-text">${esc(label)}</span></button>`;
+      }).join('')}</div>`
+    : `<div style="font-size:11.5px;color:var(--muted);">오늘 배정된 일정이 없습니다.</div>`;
 
   card.innerHTML = `
     <div class="notif-summary-row">
-      <span class="notif-summary-title">오늘 · 내일 브리핑</span>
-      <span style="font-size:11px;color:var(--muted);">${esc(todayYmd)}</span>
+      <span class="notif-summary-title">오늘 일정 브리핑 · 매일 10:00</span>
+      <span style="font-size:11px;color:var(--muted);">${esc(formatShortDateLabel(todayYmd))}</span>
     </div>
     <div class="notif-summary-pills">${pills.join('')}</div>
-    ${previewLine}
+    ${previewHtml}
   `;
   card.classList.remove('hidden');
 }
@@ -623,15 +935,47 @@ function renderNotifModal() {
     listEl.innerHTML = `<div class="grouped-empty-state">${emptyMsg}</div>`;
     return;
   }
-  listEl.innerHTML = filtered.map((n) => `
-    <button type="button" class="notif-item ${n.read ? '' : 'is-unread'}" data-notif-open="${esc(n.id)}" data-notif-sch="${esc(n.scheduleId || '')}" data-notif-url="${esc(n.url || '')}">
-      <div class="notif-item-head">
-        <span>${esc(n.title || '알림')}</span>
-        <span class="notif-item-time">${esc(formatShortTimestamp(n.createdAtMs))}</span>
-      </div>
-      <div class="notif-item-body">${esc(n.body || '')}</div>
-    </button>
-  `).join('');
+
+  // 날짜별 구분선 (오늘 / 어제 / 이전)
+  const todayYmd = getTodayKstStr();
+  const yesterdayYmd = shiftDateStr(todayYmd, -1);
+  const buckets = [
+    { key: 'today', label: '오늘', list: [] },
+    { key: 'yesterday', label: '어제', list: [] },
+    { key: 'older', label: '이전', list: [] },
+  ];
+  for (const n of filtered) {
+    const ymd = msToKstYmd(n.createdAtMs);
+    if (ymd === todayYmd) buckets[0].list.push(n);
+    else if (ymd === yesterdayYmd) buckets[1].list.push(n);
+    else buckets[2].list.push(n);
+  }
+
+  const htmlParts = [];
+  for (const bucket of buckets) {
+    if (bucket.list.length === 0) continue;
+    htmlParts.push(`<div class="notif-date-group-head">${bucket.label} (${bucket.list.length})</div>`);
+    for (const n of bucket.list) {
+      const meta = getNotifVisualMeta(n);
+      const showQuickRead = !n.read && !isImp;
+      htmlParts.push(`
+        <div class="notif-item-row">
+          <button type="button" class="notif-item ${n.read ? '' : 'is-unread'}" data-notif-open="${esc(n.id)}" data-notif-sch="${esc(n.scheduleId || '')}" data-notif-url="${esc(n.url || '')}">
+            <div class="notif-item-head">
+              <span class="notif-item-title-wrap">
+                <span class="notif-type-badge is-${esc(meta.tone)}">${esc(meta.badge)}</span>
+                <span class="notif-item-title-text">${esc(n.title || '알림')}</span>
+              </span>
+              <span class="notif-item-time">${esc(formatShortTimestamp(n.createdAtMs))}</span>
+            </div>
+            <div class="notif-item-body">${esc(n.body || '')}</div>
+          </button>
+          ${showQuickRead ? `<button type="button" class="notif-read-check" data-notif-mark-read="${esc(n.id)}" aria-label="읽음 처리" title="읽음 처리">✓</button>` : ''}
+        </div>
+      `);
+    }
+  }
+  listEl.innerHTML = htmlParts.join('');
 }
 
 function renderReleaseNotesModal() {
@@ -793,6 +1137,64 @@ function hasAssignmentStructChange(prev, next) {
   return canonicalizeAssignmentsForDiff(prev) !== canonicalizeAssignmentsForDiff(next);
 }
 
+// [v56] 변경 항목 Diff 요약 문구 생성
+function buildScheduleDiffPhrase(prev, next) {
+  if (!prev || !next) return '';
+  const diffs = [];
+  if (String(prev.date || '') !== String(next.date || '')) {
+    diffs.push(`날짜 ${formatShortDateLabel(prev.date)}→${formatShortDateLabel(next.date)}`);
+  }
+  const prevTime = isAllDaySchedule(prev) ? '종일' : (timeLabel(prev) || '미정');
+  const nextTime = isAllDaySchedule(next) ? '종일' : (timeLabel(next) || '미정');
+  if (prevTime !== nextTime) {
+    diffs.push(`시간 ${prevTime}→${nextTime}`);
+  }
+  const prevLoc = String(prev.location || '').trim();
+  const nextLoc = String(next.location || '').trim();
+  if (prevLoc !== nextLoc) {
+    diffs.push(`장소 ${prevLoc || '미정'}→${nextLoc || '미정'}`);
+  }
+  if (String(prev.artist || '') !== String(next.artist || '') || String(prev.title || '').trim() !== String(next.title || '').trim()) {
+    diffs.push('일정명 변경');
+  }
+  if (diffs.length === 0 && hasAssignmentStructChange(prev, next)) {
+    diffs.push('담당자·배차 변경');
+  }
+  return diffs.join(', ');
+}
+
+// [v56] 신규 배정 상세(시간 · 세부 업무 · 차량 · 장소) 요약 생성
+function buildAssigneeDetailSnippet(item, targetNames = []) {
+  if (!item) return '';
+  const nameSet = new Set(targetNames || []);
+  const tasks = [];
+  const vehicles = [];
+  if (item.assignments && typeof item.assignments === 'object') {
+    for (const dept of DEPT_TASKS) {
+      const dData = item.assignments[dept.key];
+      if (!dData) continue;
+      for (const t of dept.tasks) {
+        const td = dData[t.key];
+        if (!td || td.none || !Array.isArray(td.members)) continue;
+        const matched = nameSet.size === 0 || td.members.some((m) => nameSet.has(m));
+        if (!matched) continue;
+        const taskLabel = `${dept.label} ${t.label}`;
+        if (!tasks.includes(taskLabel)) tasks.push(taskLabel);
+        if (td.vehicle && !vehicles.includes(td.vehicle)) vehicles.push(td.vehicle);
+      }
+    }
+  }
+  const parts = [];
+  if (!isAllDaySchedule(item) && item.startTime) {
+    parts.push(timeLabel(item) || item.startTime);
+  }
+  if (tasks.length > 0) parts.push(tasks.slice(0, 2).join(', '));
+  if (vehicles.length > 0) parts.push(vehicles.join(', '));
+  const loc = String(item.location || '').trim();
+  if (loc) parts.push(loc);
+  return parts.length > 0 ? ` · ${parts.join(' / ')}` : '';
+}
+
 function findConflictTeamsForSchedule(nextItem, dayList) {
   const targetMgrs = getConflictManagers(nextItem);
   const targetVehs = getAssignedVehicles(nextItem);
@@ -858,6 +1260,7 @@ function findConflictTeamsForSchedule(nextItem, dayList) {
 
 export function notifyScheduleChange({ mode, prev, next, actor }) {
   const actorEmail = String(actor?.email || '').toLowerCase();
+  const actorName = String(actor?.name || '').trim();
   const targetItem = next || prev;
   if (!targetItem || targetItem.visibility === 'private') return;
 
@@ -873,6 +1276,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
   const schUrl = `./?openSchedule=${encodeURIComponent(targetItem.id)}`;
   const diffDays = getDdayDiff(targetItem.date);
   const isUrgentD2 = diffDays !== null && diffDays >= 0 && diffDays <= 2;
+  const byActor = (verb) => (actorName ? ` · ${actorName} ${verb}` : '');
 
   const prevAllMgrs = getAllAssignedMemberNames(prev);
   const nextAllMgrs = getAllAssignedMemberNames(next);
@@ -889,31 +1293,29 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
 
   // [A] 일정 취소 / 삭제 알림
   if (mode === 'delete' || (next && isCancelledSchedule(next) && !isCancelledSchedule(prev))) {
-    // 1) 팀원·열람자 (본인 배정 일정 취소 안내)
+    const cancelBody = `${dateShort} ${titleText} 일정이 취소되었습니다.${byActor('처리')}`;
     const affected = filterMemberViewer(Array.from(prevMgrs));
     if (affected.length > 0) {
       sendWorkerPush({
         emails: affected,
         title: '일정 취소 안내',
-        body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+        body: cancelBody,
         url: './',
         tag: `cancel-mv-${targetItem.id}`,
         scheduleId: targetItem.id,
       });
     }
-    // 2) 부관리자 (일정 취소 알림 유지)
     const subEmails = getSubadminEmails(actorEmail);
     if (subEmails.length > 0) {
       sendWorkerPush({
         emails: subEmails,
         title: '일정 취소 알림',
-        body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+        body: cancelBody,
         url: './',
         tag: `cancel-sub-${targetItem.id}`,
         scheduleId: targetItem.id,
       });
     }
-    // 3) 팀장 (일정 취소 알림 추가 — 참고일정 제외, 배정된 팀이 있으면 해당 팀장, 미배정이면 전체 팀장)
     if (!isInfoOnly(prev || targetItem)) {
       const prevAssignedTeams = DEPT_TASKS.filter((d) => getDeptMemberNames(prev || targetItem, d.key).length > 0).map((d) => d.key);
       const leaderCancelEmails = getLeaderEmails(prevAssignedTeams.length > 0 ? prevAssignedTeams : null, actorEmail);
@@ -921,7 +1323,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         sendWorkerPush({
           emails: leaderCancelEmails,
           title: '일정 취소 알림',
-          body: `${dateShort} ${titleText} 일정이 취소(삭제)되었습니다.`,
+          body: cancelBody,
           url: './',
           tag: `cancel-lead-${targetItem.id}`,
           scheduleId: targetItem.id,
@@ -931,13 +1333,14 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     return;
   }
 
-  // [B] 팀원·열람자 즉시 알림 (기존 유지, 메모만 수정 시 이미 상단 차단)
+  // [B] 팀원·열람자 즉시 알림 (디테일 보강: 배정 상세 · 변경 Diff · 작업자)
   const addedEmails = filterMemberViewer(addedMgrs);
   if (addedEmails.length > 0) {
+    const detailSnippet = buildAssigneeDetailSnippet(targetItem, addedMgrs);
     sendWorkerPush({
       emails: addedEmails,
       title: '새 일정 배정',
-      body: `${dateShort} ${titleText} 일정에 배정되었습니다.`,
+      body: `${dateShort} ${titleText}${detailSnippet}${byActor('배정')}`,
       url: schUrl,
       tag: `assign-add-${targetItem.id}`,
       scheduleId: targetItem.id,
@@ -949,7 +1352,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     sendWorkerPush({
       emails: removedEmails,
       title: '일정 배정 해제',
-      body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.`,
+      body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.${byActor('변경')}`,
       url: './',
       tag: `assign-rem-${targetItem.id}`,
       scheduleId: targetItem.id,
@@ -959,10 +1362,14 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
   if (mode === 'update' && keptMgrs.length > 0) {
     const keptEmails = filterMemberViewer(keptMgrs);
     if (keptEmails.length > 0) {
+      const diffPhrase = buildScheduleDiffPhrase(prev, next);
+      const bodyStr = diffPhrase
+        ? `${dateShort} ${titleText} · ${diffPhrase}${byActor('수정')}`
+        : `${dateShort} ${titleText} 일정이 수정되었습니다.${byActor('수정')}`;
       sendWorkerPush({
         emails: keptEmails,
         title: '배정 일정 변경',
-        body: `${dateShort} ${titleText} 일정이 수정되었습니다.`,
+        body: bodyStr,
         url: schUrl,
         tag: `assign-upd-${targetItem.id}`,
         scheduleId: targetItem.id,
@@ -970,7 +1377,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
   }
 
-  // [C] 팀장 즉시 알림 — 오늘~D-2 이내, 참고일정 제외, 본인 팀 대상자가 신규 배정되거나 변경된 경우 해당 팀 팀장에게만 발송
+  // [C] 팀장 즉시 알림 — 오늘~D-2 이내, 참고일정 제외, 본인 팀 대상자 신규 배정/변경
   if (isUrgentD2 && next && !isInfoOnly(next)) {
     for (const dept of DEPT_TASKS) {
       const prevTeamMgrs = getDeptMemberNames(prev, dept.key);
@@ -982,7 +1389,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       sendWorkerPush({
         emails: teamLeaders,
         title: prevTeamMgrs.length === 0 ? '긴급 신규 배정' : '긴급 배정 변경',
-        body: `${dateShort} ${titleText} 담당자가 ${changeText}`,
+        body: `${dateShort} ${titleText} 담당자가 ${changeText}${byActor('수정')}`,
         url: schUrl,
         tag: `lead-d2-${targetItem.id}-${dept.key}`,
         scheduleId: targetItem.id,
@@ -990,7 +1397,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
   }
 
-  // [D] 부관리자 즉시 알림 — 팀 배정 완료 유지 + 담당자 변경 시 "누구에서 누구로 변경" 문구 (충돌 알림 제외)
+  // [D] 부관리자 즉시 알림 — 팀 배정 완료 및 담당자 변경 (충돌 알림 제외)
   const subEmails = getSubadminEmails(actorEmail);
   if (subEmails.length > 0 && next && !isInfoOnly(next)) {
     const newlyCompletedDepts = DEPT_TASKS.filter((d) => {
@@ -1006,7 +1413,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       sendWorkerPush({
         emails: subEmails,
         title: '팀 배정 완료',
-        body: `${dateShort} ${titleText} (${newlyCompletedDepts.join(', ')} 배정 완료)${changeSuffix}`,
+        body: `${dateShort} ${titleText} · ${newlyCompletedDepts.join(', ')} 배정 완료${changeSuffix}${byActor('저장')}`,
         url: schUrl,
         tag: `sub-done-${targetItem.id}`,
         scheduleId: targetItem.id,
@@ -1016,7 +1423,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       sendWorkerPush({
         emails: subEmails,
         title: removedMgrs.length > 0 && addedMgrs.length === 0 ? '배정 해제 알림' : '배정 수정 알림',
-        body: `${dateShort} ${titleText} 일정의 담당자가 ${changeText}`,
+        body: `${dateShort} ${titleText} 일정의 담당자가 ${changeText}${byActor('수정')}`,
         url: schUrl,
         tag: `sub-chg-${targetItem.id}`,
         scheduleId: targetItem.id,
@@ -1037,7 +1444,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         sendWorkerPush({
           emails: leaderConflictTargets,
           title: '인원·차량 충돌 발생',
-          body: `${dateShort} ${titleText} — ${confReasons[0]}`,
+          body: `${dateShort} ${titleText} — ${confReasons[0]}${byActor('수정')}`,
           url: schUrl,
           tag: `conflict-${next.id}`,
           scheduleId: next.id,
@@ -1061,204 +1468,208 @@ export function queueQuickAssignPush(prevItem, nextItem, deptKey) {
   qaPushPendingMap.set(key, { firstPrev: basePrev, timer });
 }
 
-// UI 이벤트 바인딩 (인앱 알림함 · 상단 배너 · 필터 · 업데이트 소식)
+// UI 이벤트 바인딩 (인앱 알림함 · 상단 배너 · 필터 · 요약 점프 · 업데이트 소식)
 function openNotifModalSafe() {
   syncNotificationListenerForEffectiveUser();
   renderNotifModal();
   openModal('notifModal');
 }
 
-
-// [v55] 알림함 · 업데이트 소식 UI 이벤트 및 기존 SW 자동 해제 초기화
+// [v56] 알림함 · 업데이트 소식 UI 이벤트 · 기존 SW 자동 해제 · 10:00 브리핑 감시 초기화
 export function initNotifications() {
-// [v55] 웹 푸시 종료: 기존에 등록된 Service Worker 자동 해제
-if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-  navigator.serviceWorker
-    .getRegistrations()
-    .then((regs) => Promise.all((regs || []).map((r) => r.unregister().catch(() => false))))
-    .catch(() => {});
-}
-$('btnNotifications')?.addEventListener('click', openNotifModalSafe);
-$('btnOpenNotifFromBanner')?.addEventListener('click', openNotifModalSafe);
-$('inappNotifBannerMain')?.addEventListener('click', openNotifModalSafe);
-$('inappNotifBannerMain')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    openNotifModalSafe();
+  // 웹 푸시 종료: 기존에 등록된 Service Worker 자동 해제
+  if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all((regs || []).map((r) => r.unregister().catch(() => false))))
+      .catch(() => {});
   }
-});
-$('btnDismissNotifBanner')?.addEventListener('click', () => {
-  const banner = $('inappNotifBanner');
-  if (banner) {
-    notifBannerDismissedSig = banner.dataset.sig || 'dismissed';
-    banner.classList.add('hidden');
-  }
-});
-$('notifFilterBar')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-notif-filter]');
-  if (!btn) return;
-  notifFilterMode = btn.dataset.notifFilter || 'all';
-  renderNotifModal();
-});
-$('btnMarkAllNotifRead')?.addEventListener('click', async () => {
-  if (state.impersonateEmail) {
-    showToast('시점 전환 중에는 읽음 처리를 변경할 수 없습니다.', 'warn');
-    return;
-  }
-  const user = state.authUser;
-  if (!user?.email) return;
-  const unreadIds = (state.notifications || []).filter((n) => !n.read).map((n) => n.id);
-  if (unreadIds.length === 0) return;
-  const ok = await markNotificationsReadServer(user.email, unreadIds);
-  if (ok) {
-    showToast('모든 알림을 읽음 처리했습니다.');
-  } else {
-    showToast('알림 읽음 저장에 실패했습니다. 네트워크 상태를 확인해 주세요.', 'warn');
-  }
-});
-$('btnClearReadNotifs')?.addEventListener('click', async () => {
-  if (state.impersonateEmail) {
-    showToast('시점 전환 중에는 알림을 삭제할 수 없습니다.', 'warn');
-    return;
-  }
-  const user = state.authUser;
-  if (!user?.email) return;
-  const readCount = (state.notifications || []).filter((n) => n.read).length;
-  if (readCount === 0) {
-    showToast('삭제할 읽은 알림이 없습니다.');
-    return;
-  }
-  const ok = await showAppConfirm(`읽은 알림 ${readCount}건을 삭제할까요?\n(오래된 30일 경과 알림도 함께 정리됩니다.)`, {
-    okText: '삭제',
-    cancelText: '취소',
-    danger: true,
-  });
-  if (!ok) return;
-  const res = await clearReadNotificationsServer(user.email);
-  if (res.ok) {
-    showToast(res.deleted > 0 ? `읽은 알림 ${res.deleted}건을 정리했습니다.` : '정리할 읽은 알림이 없습니다.');
-  } else {
-    showToast('알림 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'warn');
-  }
-});
-$('notifList')?.addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-notif-open]');
-  if (!btn) return;
-  const notifId = btn.dataset.notifOpen;
-  const schId = btn.dataset.notifSch;
-  const urlStr = btn.dataset.notifUrl;
-  if (!state.impersonateEmail && state.authUser?.email && notifId) {
-    markNotificationsReadServer(state.authUser.email, [notifId]);
-  }
-  closeModal('notifModal');
-  if (schId) {
-    await openScheduleByIdSafe(schId);
-    return;
-  }
-  if (urlStr && urlStr.includes('tab=')) {
-    const m = urlStr.match(/tab=([a-z]+)/i);
-    if (m) {
-      applyLandingTab(m[1]);
-      renderAppShell();
-      renderActiveTab();
-    }
-  }
-});
-$('btnReleaseNotes')?.addEventListener('click', async () => {
-  $('releaseNoteForm')?.classList.add('hidden');
-  renderReleaseNotesModal();
-  openModal('releaseNotesModal');
-  await fetchReleaseNotes(true);
-  const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
-  if (latestId) {
-    localStorage.setItem(RELEASE_SEEN_KEY, latestId);
-    updateReleaseBadgeUI();
-  }
-});
-$('btnNewReleaseNote')?.addEventListener('click', () => {
-  const real = getRealStaffProfile();
-  if (real?.role !== 'admin' || state.impersonateEmail) return;
-  $('rnEditId').value = '';
-  $('rnVersion').value = `v${APP_VERSION}`;
-  $('rnTitle').value = '';
-  $('rnContent').value = '';
-  $('releaseNoteForm')?.classList.remove('hidden');
-  $('rnTitle')?.focus();
-});
-$('btnCancelReleaseNote')?.addEventListener('click', () => {
-  $('releaseNoteForm')?.classList.add('hidden');
-});
-$('releaseNoteForm')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const real = getRealStaffProfile();
-  if (real?.role !== 'admin' || state.impersonateEmail) return;
-  const editId = $('rnEditId').value.trim();
-  const version = $('rnVersion').value.trim();
-  const title = $('rnTitle').value.trim();
-  const content = $('rnContent').value.trim();
-  if (!version || !title || !content) return;
 
-  const now = Date.now();
-  let nextItems = (state.releaseNotes || []).slice();
-  if (editId) {
-    nextItems = nextItems.map((it) => (it.id === editId ? { ...it, version, title, content, updatedAtMs: now } : it));
-  } else {
-    nextItems.unshift({
-      id: `rn_${now}`,
-      version,
-      title,
-      content,
-      author: real.name || '관리자',
-      createdAtMs: now,
-      updatedAtMs: now,
-    });
+  // 접속 중 10:00 KST 도래 감지 (1분 주기 경량 체크)
+  if (!dailyBriefingTimerId) {
+    dailyBriefingTimerId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        maybeTriggerDaily10AmBriefing();
+      }
+    }, 60 * 1000);
   }
-  await setDoc(doc(db, 'app_settings', 'release_notes'), {
-    items: nextItems,
-    latestVersion: nextItems[0]?.version || version,
-    updatedAtMs: now,
+
+  $('btnNotifications')?.addEventListener('click', openNotifModalSafe);
+  $('btnOpenNotifFromBanner')?.addEventListener('click', openNotifModalSafe);
+  $('inappNotifBannerMain')?.addEventListener('click', openNotifModalSafe);
+  $('inappNotifBannerMain')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openNotifModalSafe();
+    }
   });
-  state.releaseNotes = nextItems;
-  state.releaseLatestVer = nextItems[0]?.version || version;
-  lastReleaseFetchAt = now;
-  try {
-    localStorage.setItem(
-      RELEASE_CACHE_KEY,
-      JSON.stringify({ items: nextItems, latestVersion: state.releaseLatestVer, cachedAt: now })
-    );
-  } catch (_) {}
-  $('releaseNoteForm')?.classList.add('hidden');
-  renderReleaseNotesModal();
-  updateReleaseBadgeUI();
-  showToast(editId ? '업데이트 소식이 수정되었습니다.' : '새 업데이트 소식이 등록되었습니다.');
-});
-$('releaseNotesList')?.addEventListener('click', async (e) => {
-  const real = getRealStaffProfile();
-  if (real?.role !== 'admin' || state.impersonateEmail) return;
-  const editBtn = e.target.closest('[data-rn-edit]');
-  if (editBtn) {
-    const item = (state.releaseNotes || []).find((x) => x.id === editBtn.dataset.rnEdit);
-    if (!item) return;
-    $('rnEditId').value = item.id;
-    $('rnVersion').value = item.version || '';
-    $('rnTitle').value = item.title || '';
-    $('rnContent').value = item.content || '';
-    $('releaseNoteForm')?.classList.remove('hidden');
-    return;
-  }
-  const delBtn = e.target.closest('[data-rn-del]');
-  if (delBtn) {
-    const ok = await showAppConfirm('이 업데이트 소식을 삭제할까요?', { okText: '삭제', cancelText: '취소', danger: true });
+  $('btnDismissNotifBanner')?.addEventListener('click', () => {
+    const banner = $('inappNotifBanner');
+    if (banner) {
+      notifBannerDismissedSig = banner.dataset.sig || 'dismissed';
+      banner.classList.add('hidden');
+    }
+  });
+
+  // 브리핑 요약 카드 클릭 점프 (오늘 내 일정 / 미배정 / 충돌 / 오늘 일정 미리보기)
+  $('notifSummaryCard')?.addEventListener('click', async (e) => {
+    const jumpBtn = e.target.closest('[data-notif-jump]');
+    if (jumpBtn) {
+      executeNotifSummaryJump(jumpBtn.dataset.notifJump);
+      return;
+    }
+    const previewBtn = e.target.closest('[data-notif-preview-sch]');
+    if (previewBtn) {
+      const schId = previewBtn.dataset.notifPreviewSch;
+      closeModal('notifModal');
+      if (schId) await openScheduleByIdSafe(schId);
+    }
+  });
+
+  $('notifFilterBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-notif-filter]');
+    if (!btn) return;
+    notifFilterMode = btn.dataset.notifFilter || 'all';
+    renderNotifModal();
+  });
+
+  $('btnMarkAllNotifRead')?.addEventListener('click', async () => {
+    if (state.impersonateEmail) {
+      showToast('시점 전환 중에는 읽음 처리를 변경할 수 없습니다.', 'warn');
+      return;
+    }
+    const user = state.authUser;
+    if (!user?.email) return;
+    const unreadIds = (state.notifications || []).filter((n) => !n.read).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    const ok = await markNotificationsReadServer(user.email, unreadIds);
+    if (ok) {
+      showToast('모든 알림을 읽음 처리했습니다.');
+    } else {
+      showToast('알림 읽음 저장에 실패했습니다. 네트워크 상태를 확인해 주세요.', 'warn');
+    }
+  });
+
+  $('btnClearReadNotifs')?.addEventListener('click', async () => {
+    if (state.impersonateEmail) {
+      showToast('시점 전환 중에는 알림을 삭제할 수 없습니다.', 'warn');
+      return;
+    }
+    const user = state.authUser;
+    if (!user?.email) return;
+    const readCount = (state.notifications || []).filter((n) => n.read).length;
+    if (readCount === 0) {
+      showToast('삭제할 읽은 알림이 없습니다.');
+      return;
+    }
+    const ok = await showAppConfirm(`읽은 알림 ${readCount}건을 삭제할까요?\n(오래된 30일 경과 알림도 함께 정리됩니다.)`, {
+      okText: '삭제',
+      cancelText: '취소',
+      danger: true,
+    });
     if (!ok) return;
+    const res = await clearReadNotificationsServer(user.email);
+    if (res.ok) {
+      showToast(res.deleted > 0 ? `읽은 알림 ${res.deleted}건을 정리했습니다.` : '정리할 읽은 알림이 없습니다.');
+    } else {
+      showToast('알림 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'warn');
+    }
+  });
+
+  $('notifList')?.addEventListener('click', async (e) => {
+    // 개별 읽음(✓) 버튼 클릭: 모달 유지 + 즉시 읽음 처리
+    const markBtn = e.target.closest('[data-notif-mark-read]');
+    if (markBtn) {
+      e.stopPropagation();
+      const targetId = markBtn.dataset.notifMarkRead;
+      if (!state.impersonateEmail && state.authUser?.email && targetId) {
+        await markNotificationsReadServer(state.authUser.email, [targetId]);
+      }
+      return;
+    }
+
+    const btn = e.target.closest('[data-notif-open]');
+    if (!btn) return;
+    const notifId = btn.dataset.notifOpen;
+    const schId = btn.dataset.notifSch;
+    const urlStr = btn.dataset.notifUrl;
+    if (!state.impersonateEmail && state.authUser?.email && notifId) {
+      markNotificationsReadServer(state.authUser.email, [notifId]);
+    }
+    closeModal('notifModal');
+    if (schId) {
+      await openScheduleByIdSafe(schId);
+      return;
+    }
+    if (urlStr && urlStr.includes('tab=')) {
+      const m = urlStr.match(/tab=([a-z]+)/i);
+      if (m) {
+        applyLandingTab(m[1]);
+        renderAppShell();
+        renderActiveTab();
+      }
+    }
+  });
+
+  $('btnReleaseNotes')?.addEventListener('click', async () => {
+    $('releaseNoteForm')?.classList.add('hidden');
+    renderReleaseNotesModal();
+    openModal('releaseNotesModal');
+    await fetchReleaseNotes(true);
+    const latestId = state.releaseNotes[0]?.id || state.releaseLatestVer || '';
+    if (latestId) {
+      localStorage.setItem(RELEASE_SEEN_KEY, latestId);
+      updateReleaseBadgeUI();
+    }
+  });
+
+  $('btnNewReleaseNote')?.addEventListener('click', () => {
+    const real = getRealStaffProfile();
+    if (real?.role !== 'admin' || state.impersonateEmail) return;
+    $('rnEditId').value = '';
+    $('rnVersion').value = `v${APP_VERSION}`;
+    $('rnTitle').value = '';
+    $('rnContent').value = '';
+    $('releaseNoteForm')?.classList.remove('hidden');
+    $('rnTitle')?.focus();
+  });
+
+  $('btnCancelReleaseNote')?.addEventListener('click', () => {
+    $('releaseNoteForm')?.classList.add('hidden');
+  });
+
+  $('releaseNoteForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const real = getRealStaffProfile();
+    if (real?.role !== 'admin' || state.impersonateEmail) return;
+    const editId = $('rnEditId').value.trim();
+    const version = $('rnVersion').value.trim();
+    const title = $('rnTitle').value.trim();
+    const content = $('rnContent').value.trim();
+    if (!version || !title || !content) return;
+
     const now = Date.now();
-    const nextItems = (state.releaseNotes || []).filter((x) => x.id !== delBtn.dataset.rnDel);
+    let nextItems = (state.releaseNotes || []).slice();
+    if (editId) {
+      nextItems = nextItems.map((it) => (it.id === editId ? { ...it, version, title, content, updatedAtMs: now } : it));
+    } else {
+      nextItems.unshift({
+        id: `rn_${now}`,
+        version,
+        title,
+        content,
+        author: real.name || '관리자',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+    }
     await setDoc(doc(db, 'app_settings', 'release_notes'), {
       items: nextItems,
-      latestVersion: nextItems[0]?.version || '',
+      latestVersion: nextItems[0]?.version || version,
       updatedAtMs: now,
     });
     state.releaseNotes = nextItems;
-    state.releaseLatestVer = nextItems[0]?.version || '';
+    state.releaseLatestVer = nextItems[0]?.version || version;
     lastReleaseFetchAt = now;
     try {
       localStorage.setItem(
@@ -1266,10 +1677,49 @@ $('releaseNotesList')?.addEventListener('click', async (e) => {
         JSON.stringify({ items: nextItems, latestVersion: state.releaseLatestVer, cachedAt: now })
       );
     } catch (_) {}
+    $('releaseNoteForm')?.classList.add('hidden');
     renderReleaseNotesModal();
     updateReleaseBadgeUI();
-    showToast('업데이트 소식이 삭제되었습니다.', 'danger');
-  }
-});
-}
+    showToast(editId ? '업데이트 소식이 수정되었습니다.' : '새 업데이트 소식이 등록되었습니다.');
+  });
 
+  $('releaseNotesList')?.addEventListener('click', async (e) => {
+    const real = getRealStaffProfile();
+    if (real?.role !== 'admin' || state.impersonateEmail) return;
+    const editBtn = e.target.closest('[data-rn-edit]');
+    if (editBtn) {
+      const item = (state.releaseNotes || []).find((x) => x.id === editBtn.dataset.rnEdit);
+      if (!item) return;
+      $('rnEditId').value = item.id;
+      $('rnVersion').value = item.version || '';
+      $('rnTitle').value = item.title || '';
+      $('rnContent').value = item.content || '';
+      $('releaseNoteForm')?.classList.remove('hidden');
+      return;
+    }
+    const delBtn = e.target.closest('[data-rn-del]');
+    if (delBtn) {
+      const ok = await showAppConfirm('이 업데이트 소식을 삭제할까요?', { okText: '삭제', cancelText: '취소', danger: true });
+      if (!ok) return;
+      const now = Date.now();
+      const nextItems = (state.releaseNotes || []).filter((x) => x.id !== delBtn.dataset.rnDel);
+      await setDoc(doc(db, 'app_settings', 'release_notes'), {
+        items: nextItems,
+        latestVersion: nextItems[0]?.version || '',
+        updatedAtMs: now,
+      });
+      state.releaseNotes = nextItems;
+      state.releaseLatestVer = nextItems[0]?.version || '';
+      lastReleaseFetchAt = now;
+      try {
+        localStorage.setItem(
+          RELEASE_CACHE_KEY,
+          JSON.stringify({ items: nextItems, latestVersion: state.releaseLatestVer, cachedAt: now })
+        );
+      } catch (_) {}
+      renderReleaseNotesModal();
+      updateReleaseBadgeUI();
+      showToast('업데이트 소식이 삭제되었습니다.', 'danger');
+    }
+  });
+}
