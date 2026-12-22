@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=58';
+} from './firebase-state.js?v=58.1';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -52,10 +52,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=58';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=58';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=58';
-import { updateScheduleMapLinks } from './transit.js?v=58';
+} from './utils.js?v=58.1';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=58.1';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=58.1';
+import { updateScheduleMapLinks } from './transit.js?v=58.1';
 
 let lockedScrollY = 0;
 
@@ -63,6 +63,12 @@ let isBodyScrollLocked = false;
 
 function syncBodyScrollLock() {
   const hasOpenModal = document.querySelector('.modal-backdrop:not(.hidden)') !== null;
+  const isAppShellActive = !$('appScreen')?.classList.contains('hidden');
+  if (isAppShellActive) {
+    isBodyScrollLocked = hasOpenModal;
+    document.body.classList.toggle('modal-open', hasOpenModal);
+    return;
+  }
   if (hasOpenModal && !isBodyScrollLocked) {
     lockedScrollY = window.scrollY || window.pageYOffset || 0;
     isBodyScrollLocked = true;

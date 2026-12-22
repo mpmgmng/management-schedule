@@ -1612,3 +1612,8 @@
 [data-theme="dark"] .grouped-date-block.is-today-block .grouped-date-head {
   background: #16243d;
 }
+
+/* [v58.1] 다크모드 App-Shell 상단 고정 바 보더 정리 */
+[data-theme="dark"] #appScreen > .desktop-tabs-bar.is-stuck {
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}

@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=58';
+} from './firebase-state.js?v=58.1';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -66,9 +66,11 @@ import {
   pad2,
   recomputeMyChanges,
   shiftDateStr,
+  getMainScrollEl,
+  scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=58';
+} from './utils.js?v=58.1';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -85,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=58';
+} from './data-sync.js?v=58.1';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -108,8 +110,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=58';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58';
+} from './views-schedule.js?v=58.1';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.1';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -121,7 +123,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=58';
+} from './views-annual.js?v=58.1';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -135,7 +137,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=58';
+} from './transit.js?v=58.1';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -160,8 +162,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=58';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=58';
+} from './modals.js?v=58.1';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=58.1';
 
 let isLoggingInNow = false;
 
@@ -279,7 +281,7 @@ $('btnResetPassword').addEventListener('click', async () => {
 $('currentUserChip').addEventListener('click', openMyAccountModal);
 
 $('brandScrollTop').addEventListener('click', () => {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollMainToTop('smooth');
 });
 
 $('passwordChangeForm').addEventListener('submit', async (e) => {
@@ -380,7 +382,7 @@ $('btnThisMonth').addEventListener('click', () => {
   if (!ensureSchedulesCoverMonth(y, m)) {
     renderActiveTab();
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollMainToTop('smooth');
 });
 
 $('btnResetFilters').addEventListener('click', () => {
@@ -735,13 +737,16 @@ if (typeof ResizeObserver !== 'undefined') {
 
 let stickyScrollRaf = 0;
 
-window.addEventListener('scroll', () => {
+const onAppScroll = () => {
   if (stickyScrollRaf) return;
   stickyScrollRaf = requestAnimationFrame(() => {
     stickyScrollRaf = 0;
     updateStickyBarStuck();
   });
-}, { passive: true });
+};
+window.addEventListener('scroll', onAppScroll, { passive: true });
+getMainScrollEl()?.addEventListener('scroll', onAppScroll, { passive: true });
+getMainScrollEl()?.addEventListener('scroll', hideDeptTooltip, { passive: true });
 
 window.addEventListener('resize', updateStickyOffsets);
 
@@ -1512,7 +1517,7 @@ document.addEventListener('click', (e) => {
     renderArtistsTab();
     requestAnimationFrame(updateStickyOffsets);
     if (state.selectedArtistSummary) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollMainToTop('smooth');
     }
     return;
   }
@@ -1546,7 +1551,7 @@ document.addEventListener('click', (e) => {
     renderManagersTab();
     requestAnimationFrame(updateStickyOffsets);
     if (state.selectedManagerDetail) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollMainToTop('smooth');
     }
     return;
   }
@@ -1949,7 +1954,7 @@ document.addEventListener('click', (e) => {
     }
     renderAnnualTab();
     requestAnimationFrame(updateStickyOffsets);
-    if (state.annualSelectedArtist) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (state.annualSelectedArtist) scrollMainToTop('smooth');
     return;
   }
 
@@ -2101,7 +2106,7 @@ document.addEventListener('click', (e) => {
       state.listBaseDate = todayStr;
       state.weekBaseDate = todayStr;
       if (!ensureSchedulesCoverMonth(y, m)) renderSchedulesTab();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollMainToTop('smooth');
     } else if (act === 'unassigned') {
       state.filters.unassignedOnly = !state.filters.unassignedOnly;
       saveUserChipFilters();

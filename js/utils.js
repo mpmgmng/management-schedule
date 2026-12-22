@@ -21,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=58';
-import { isUsageAllDay } from './data-sync.js?v=58';
+} from './firebase-state.js?v=58.1';
+import { isUsageAllDay } from './data-sync.js?v=58.1';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=58';
-import { renderVehicleBoardModal } from './modals.js?v=58';
+} from './views-schedule.js?v=58.1';
+import { renderVehicleBoardModal } from './modals.js?v=58.1';
 
 export function getStoredThemeMode() {
   try {
@@ -502,6 +502,28 @@ export function renderGroupedDetailList(items, options = {}) {
     blocks.push(renderDateGroupBlock(dateStr, group, options));
   }
   return `<div class="grouped-detail-list">${blocks.join('')}</div>`;
+}
+
+
+export function getMainScrollEl() {
+  return document.querySelector('#appScreen .main') || document.querySelector('.main');
+}
+
+export function scrollMainToTop(behavior = 'smooth') {
+  const mainEl = getMainScrollEl();
+  if (mainEl && mainEl.scrollHeight > mainEl.clientHeight + 1) {
+    try {
+      mainEl.scrollTo({ top: 0, behavior });
+    } catch (_) {
+      mainEl.scrollTop = 0;
+    }
+    return;
+  }
+  try {
+    window.scrollTo({ top: 0, behavior });
+  } catch (_) {
+    window.scrollTo(0, 0);
+  }
 }
 
 export function getTodayKstStr() {

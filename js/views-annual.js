@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   state,
-} from './firebase-state.js?v=58';
+} from './firebase-state.js?v=58.1';
 import {
   dateBadgeHtml,
   esc,
@@ -24,7 +24,7 @@ import {
   pad2,
   renderGroupedDetailList,
   showToast,
-} from './utils.js?v=58';
+} from './utils.js?v=58.1';
 import {
   ensureAnnualConfigSubscribed,
   ensureVbYearLoaded,
@@ -32,8 +32,8 @@ import {
   isRangeCoveredBySubscribedRange,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=58';
-import { closeModal, openModal } from './modals.js?v=58';
+} from './data-sync.js?v=58.1';
+import { closeModal, openModal } from './modals.js?v=58.1';
 
 // =========================================================
 // [v28] 연간 활동 요약 탭 (팀장 권한 이상 전용 · 매출/지출 시트 & 3개년 통계)
@@ -655,7 +655,8 @@ export function exportAnnualTabCsv(targetArtist = '') {
 
 export function renderAnnualTab() {
   const user = getEffectiveUser();
-  if (!user || !isLeadOrAbove(user.role)) return;
+  // [v58] 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
+  if (!user || user.role !== 'admin') return;
 
   const y = state.annualYear;
   ensureAnnualConfigSubscribed();

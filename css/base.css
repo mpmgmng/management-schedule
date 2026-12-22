@@ -2278,3 +2278,166 @@ button.notif-summary-pill:active {
     padding-right: 0;
   }
 }
+
+/* =========================================================
+   [v58.1] 100dvh 한 화면 App-Shell 고정 · 상단 바 흔들림 제거 · PC/모바일 단일 스크롤 최적화
+   ========================================================= */
+body:has(#appScreen:not(.hidden)) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+#appScreen:not(.hidden) {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#appScreen > .topbar,
+#appScreen > .impersonate-bar,
+#appScreen > .inapp-notif-banner,
+#appScreen > .desktop-tabs-bar,
+#appScreen > .mobile-nav {
+  flex-shrink: 0;
+}
+#appScreen > .topbar {
+  position: relative;
+  top: auto;
+  z-index: 30;
+}
+#appScreen > .desktop-tabs-bar {
+  position: relative;
+  top: auto;
+  z-index: 26;
+}
+#appScreen > .inapp-notif-banner {
+  margin: 6px 16px 0;
+  max-width: none;
+}
+
+/* 중앙 워크스페이스: 남은 화면 높이 100% 정확 점유 */
+#appScreen > .app-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#appScreen > .app-workspace > .main {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0 2px 10px 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+#appScreen .main > section > .panel:first-child {
+  margin-top: 0;
+}
+#appScreen .main > section > .panel:last-child {
+  margin-bottom: 0;
+}
+
+/* 메인 스크롤 컨테이너 내부 상단 고정 바: 0px 이동, 완벽 고정 */
+#appScreen .sched-sticky-bar,
+#appScreen .tab-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 22;
+  border-radius: 11px 11px 0 0;
+}
+#appScreen .sched-sticky-bar.is-stuck,
+#appScreen .tab-sticky-head.is-stuck {
+  border-radius: 0;
+}
+
+/* 스케줄 표/모바일 날짜 헤더/캘린더 사이드 패널 오프셋(.main 기준) */
+#appScreen .table-wrap thead th {
+  top: calc(var(--sched-sticky-h, 96px) - 1px);
+}
+#appScreen tr.date-divider-row td {
+  top: calc(var(--sched-sticky-h, 96px) + var(--thead-h, 40px) - 2px);
+}
+#appScreen .date-group-header {
+  top: calc(var(--sched-sticky-h, 96px) - 1px);
+}
+#appScreen .cal-side-col {
+  top: calc(var(--sched-sticky-h, 96px) + 10px);
+  max-height: calc(100vh - var(--nav-h, 96px) - var(--sched-sticky-h, 96px) - 42px);
+  max-height: calc(100dvh - var(--nav-h, 96px) - var(--sched-sticky-h, 96px) - 42px);
+}
+#appScreen .week-day-col {
+  scroll-margin-top: calc(var(--sched-sticky-h, 96px) + 10px);
+}
+
+/* 데스크톱 우측 알림 사이드바: 메인과 정확히 같은 100% 높이, 화면 하단 넘침 0 */
+@media (min-width: 1120px) {
+  #appScreen > .app-workspace.has-notif-dock {
+    max-width: 1680px;
+    padding: 10px 16px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 336px;
+    gap: 14px;
+    align-items: stretch;
+  }
+  #appScreen > .app-workspace.has-notif-dock > .main {
+    padding: 0 2px 10px 0;
+  }
+  #appScreen > .app-workspace.has-notif-dock > .notif-dock:not(.hidden) {
+    position: static;
+    top: auto;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+}
+
+/* 모바일(<= 960px): 하단 네비게이션 고정 플렉스 배치 + 하단 빈 공간(136px) 완전 제거 */
+@media (max-width: 960px) {
+  #appScreen > .inapp-notif-banner {
+    margin: 6px 10px 0;
+  }
+  #appScreen > .app-workspace {
+    padding: 8px 10px 0;
+  }
+  #appScreen > .app-workspace > .main {
+    padding: 0 0 24px;
+    scrollbar-gutter: auto;
+  }
+  #appScreen > .mobile-nav {
+    display: block;
+    position: static;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+  }
+  #appScreen .fab {
+    right: 14px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+  }
+  .toast-banner {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 운영 펄스 스트립 미세 컴팩트 정리 */
+.admin-pulse-bar {
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  gap: 6px;
+}

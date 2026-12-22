@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=58';
+} from './firebase-state.js?v=58.1';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -25,7 +25,9 @@ import {
   getDdayDiff,
   getEffectiveUser,
   getRealStaffProfile,
+  getMainScrollEl,
   getTodayKstStr,
+  scrollMainToTop,
   getVisibleSchedules,
   getWeekDates,
   hasAnyAssignment,
@@ -46,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=58';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58';
-import { renderAnnualTab } from './views-annual.js?v=58';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=58';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58';
+} from './utils.js?v=58.1';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58.1';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58.1';
+import { renderAnnualTab } from './views-annual.js?v=58.1';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=58.1';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58.1';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -158,7 +160,8 @@ export function renderAppShell() {
     managers: isManagementRole,
     quickassign: Boolean(user.canAssign),
     artists: user.role !== 'viewer' || Boolean(user.canStats),
-    annual: isLeadOrAbove(user.role),
+    // [v58] 연간 활동 요약 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
+    annual: user.role === 'admin',
     settings: isAdminRole(user.role) || Boolean(user.canExport),
   };
 
@@ -377,8 +380,8 @@ export function renderSchedulesTab() {
       const myPastCount = isList && curUser?.name
         ? activePeriodItems.filter((s) => s.date < state.listBaseDate && myFilterFn(s)).length
         : 0;
-      const myPulseLabel = curUser?.role === 'subadmin' ? '내 일정' : '내 배정';
-      const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 ${myPulseLabel} ${myPastCount}건 포함"` : '';
+      const myPulseLabel = '내 일정';
+      const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 내 일정 ${myPastCount}건 포함"` : '';
 
       pulseEl.classList.remove('hidden');
       pulseEl.innerHTML = `
@@ -393,11 +396,12 @@ export function renderSchedulesTab() {
     }
   }
 
-  $('chipMyOnly').classList.toggle('hidden', hideMyFilter);
+  // 관리자·팀장은 하단 펄스 바(건수 포함)가 미배정·충돌·내 일정 필터를 통합 제공하므로 상단 중복 칩 숨김
+  $('chipMyOnly').classList.toggle('hidden', hideMyFilter || canSeeAdminChips);
   $('chipMyOnly').classList.toggle('active', state.filters.myOnly);
-  $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
-  $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
-  $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips && isViewer);
+  $('chipUnassigned').classList.toggle('hidden', true);
+  $('chipConflict').classList.toggle('hidden', true);
+  $('chipAdminDivider').classList.toggle('hidden', hideMyFilter || canSeeAdminChips);
   $('chipHideCancelled').classList.remove('hidden');
 
   $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
@@ -405,6 +409,7 @@ export function renderSchedulesTab() {
   $('chipHideCancelled').classList.toggle('is-on', !state.filters.hideCancelled);
   $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
   $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
+  requestAnimationFrame(updateStickyOffsets);
 
   renderMyChangesBannerInto($('myChangesBannerSchedules'));
 
@@ -947,14 +952,15 @@ function renderMySchedulesTab() {
   $('mySchedulesCountBadge').textContent = `${mine.length}건`;
   const listEl = $('mySchedulesList');
   const isCurrentMonth = ym === todayStr.slice(0, 7);
-  listEl.classList.add('my-schedules-scroll');
+  listEl.classList.remove('my-schedules-scroll');
   listEl.innerHTML = renderGroupedDetailList(mine, { markPast: isCurrentMonth });
 
-  // 이번 달 조회 시 오늘(또는 가장 가까운 다가오는) 일정이 목록 최상단에 바로 보이도록 자동 스크롤
+  // 이번 달 조회 시 단일 메인 스크롤(.main)에서 오늘(또는 가장 가까운 다가오는) 일정이 바로 보이도록 자동 정렬
   requestAnimationFrame(() => {
-    if (!listEl) return;
+    const mainEl = getMainScrollEl();
+    if (!mainEl || !listEl) return;
     if (!isCurrentMonth) {
-      listEl.scrollTop = 0;
+      mainEl.scrollTop = 0;
       return;
     }
     const blocks = Array.from(listEl.querySelectorAll('.grouped-date-block[data-group-date]'));
@@ -962,11 +968,14 @@ function renderMySchedulesTab() {
       blocks.find((el) => el.dataset.groupDate === todayStr) ||
       blocks.find((el) => el.dataset.groupDate && el.dataset.groupDate > todayStr);
     if (targetBlock) {
-      const containerTop = listEl.getBoundingClientRect().top;
+      const stickyHead = document.querySelector('#tab-myschedules .tab-sticky-head');
+      const stickyH = stickyHead ? Math.round(stickyHead.getBoundingClientRect().height) : 0;
+      const mainTop = mainEl.getBoundingClientRect().top;
       const targetTop = targetBlock.getBoundingClientRect().top;
-      listEl.scrollTop = Math.max(0, listEl.scrollTop + (targetTop - containerTop) - 4);
+      const nextScroll = Math.max(0, mainEl.scrollTop + (targetTop - mainTop) - stickyH - 8);
+      mainEl.scrollTop = nextScroll;
     } else {
-      listEl.scrollTop = 0;
+      mainEl.scrollTop = 0;
     }
   });
 }
@@ -981,7 +990,7 @@ export function switchTab(nextTab, pushHistory = true, dirHint = null) {
   if (!nextTab) return;
   if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
   if (state.activeTab === nextTab) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollMainToTop('smooth');
     return;
   }
   const order = getVisibleTabOrder();
@@ -1009,7 +1018,7 @@ export function switchTab(nextTab, pushHistory = true, dirHint = null) {
     nextSec.classList.add(animClass);
   }
 
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  scrollMainToTop('instant');
   if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
   if (pushHistory) {
     history.pushState({ tab: nextTab }, '');
@@ -1098,19 +1107,15 @@ export function handleWeekShift(deltaWeeks) {
 
 // 상단 헤더 · 데스크톱 탭 바 · 각 탭 고정 헤더 실제 높이 동적 계산
 export function updateStickyBarStuck() {
-  const topbar = document.querySelector('.topbar');
+  const mainEl = getMainScrollEl();
+  const scrolled = mainEl ? mainEl.scrollTop > 4 : (window.scrollY || 0) > 4;
   const tabsBar = $('desktopTabsBar');
-  const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
-  const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
-  const navH = topbarH + tabsH;
-
-  if (tabsBar && tabsH > 0) {
-    tabsBar.classList.toggle('is-stuck', tabsBar.getBoundingClientRect().top <= topbarH + 1);
+  if (tabsBar) {
+    tabsBar.classList.toggle('is-stuck', scrolled);
   }
-
   document.querySelectorAll('.sched-sticky-bar, .tab-sticky-head').forEach((el) => {
     if (el.offsetHeight === 0) return;
-    el.classList.toggle('is-stuck', el.getBoundingClientRect().top <= navH + 1);
+    el.classList.toggle('is-stuck', scrolled);
   });
 }
 
