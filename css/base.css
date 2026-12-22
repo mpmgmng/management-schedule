@@ -1549,3 +1549,290 @@ input:autofill:focus {
     padding: 8px 10px;
   }
 }
+
+/* =========================================================
+   [v56] 접속 중 리치 인앱 팝업 카드 · 알림함 날짜 구분선 · 개별 읽음 · 요약 점프
+   ========================================================= */
+.inapp-popup-stack {
+  position: fixed;
+  top: 66px;
+  right: 16px;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(368px, calc(100vw - 24px));
+  pointer-events: none;
+}
+@keyframes inappPopupIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.inapp-popup-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: inappPopupIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.inapp-popup-card.is-closing {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+}
+.inapp-popup-card.is-danger { border-left-color: var(--danger); }
+.inapp-popup-card.is-warn { border-left-color: var(--warn); }
+.inapp-popup-card.is-brand { border-left-color: var(--brand-mpmg); }
+.inapp-popup-card.is-info { border-left-color: var(--primary); }
+
+.inapp-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inapp-popup-head-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.inapp-popup-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inapp-popup-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.inapp-popup-close:hover {
+  background: rgba(15, 23, 42, 0.07);
+  color: var(--text);
+}
+.inapp-popup-body {
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.45;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.inapp-popup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+.inapp-popup-btn {
+  min-height: 27px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s, border-color 0.14s;
+}
+.inapp-popup-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.inapp-popup-btn.is-primary {
+  background: var(--brand-mpmg);
+  border-color: var(--brand-mpmg);
+  color: #ffffff;
+}
+.inapp-popup-btn.is-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* 알림 유형 미니 배지 (팝업 · 알림함 공용) */
+.notif-type-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.notif-type-badge.is-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.notif-type-badge.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.notif-type-badge.is-brand {
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+}
+.notif-type-badge.is-info {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+/* 알림함 요약 카드 클릭 점프 알약 & 오늘 일정 미리보기 */
+button.notif-summary-pill {
+  cursor: pointer;
+  transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
+}
+button.notif-summary-pill:hover {
+  border-color: #94a3b8;
+  filter: brightness(0.98);
+}
+button.notif-summary-pill:active {
+  transform: scale(0.97);
+}
+.notif-summary-pill.is-danger {
+  background: var(--danger-bg);
+  border-color: rgba(220, 38, 38, 0.35);
+  color: var(--danger);
+}
+.notif-summary-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+.notif-summary-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color 0.13s, border-color 0.13s;
+}
+.notif-summary-preview:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.notif-summary-preview-time {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: var(--brand-mpmg);
+  font-variant-numeric: tabular-nums;
+}
+.notif-summary-preview-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 알림함 날짜별 구분선 & 개별 읽음 버튼 */
+.notif-date-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+.notif-date-group-head::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+.notif-item-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.notif-item-row .notif-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.notif-item-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.notif-item-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notif-read-check {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-mpmg-border);
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.14s, color 0.14s, transform 0.1s;
+}
+.notif-read-check:hover {
+  background: var(--brand-mpmg);
+  color: #ffffff;
+}
+.notif-read-check:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 768px) {
+  .inapp-popup-stack {
+    top: calc(58px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

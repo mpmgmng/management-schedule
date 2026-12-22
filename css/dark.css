@@ -1465,3 +1465,73 @@
   border-color: var(--primary);
   color: #ffffff;
 }
+
+/* [v56] 다크모드 리치 인앱 팝업 카드 · 알림함 구분선 · 개별 읽음 · 요약 점프 */
+[data-theme="dark"] .inapp-popup-card {
+  background: rgba(17, 24, 39, 0.96);
+  border-color: var(--border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+[data-theme="dark"] .inapp-popup-card.is-danger { border-left-color: var(--danger); }
+[data-theme="dark"] .inapp-popup-card.is-warn { border-left-color: var(--warn); }
+[data-theme="dark"] .inapp-popup-card.is-brand { border-left-color: var(--brand-mpmg); }
+[data-theme="dark"] .inapp-popup-card.is-info { border-left-color: var(--primary); }
+[data-theme="dark"] .inapp-popup-body { color: #cbd5e1; }
+[data-theme="dark"] .inapp-popup-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+[data-theme="dark"] .inapp-popup-btn {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+[data-theme="dark"] .inapp-popup-btn:hover {
+  background: var(--surface-3);
+  border-color: #3b4b68;
+}
+[data-theme="dark"] .inapp-popup-btn.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+[data-theme="dark"] .notif-type-badge.is-info {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+[data-theme="dark"] .notif-type-badge.is-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+[data-theme="dark"] .notif-type-badge.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+[data-theme="dark"] .notif-type-badge.is-brand {
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+}
+[data-theme="dark"] .notif-summary-pill.is-danger {
+  background: var(--danger-bg);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: var(--danger);
+}
+[data-theme="dark"] .notif-summary-preview {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+[data-theme="dark"] .notif-summary-preview:hover {
+  background: var(--surface-3);
+  border-color: #3b4b68;
+}
+[data-theme="dark"] .notif-read-check {
+  background: var(--brand-mpmg-soft);
+  border-color: var(--brand-mpmg-border);
+  color: var(--brand-mpmg);
+}
+[data-theme="dark"] .notif-read-check:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
