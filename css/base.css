@@ -2987,3 +2987,22 @@ a.app-sw-item:hover {
     min-height: 38px;
   }
 }
+
+/* [v63.2] 알림함 업무 브리핑 — 오늘 일정 전용 강조 배경 + 좌측 포인트 바 / 지난 일정 흐림 */
+.notif-summary-preview.is-today-item {
+  background: linear-gradient(90deg, #eef3ff 0%, #f5f8ff 100%);
+  border-color: rgba(41, 41, 140, 0.28);
+  border-left: 3px solid var(--brand-mpmg);
+  padding-left: 6px;
+}
+.notif-summary-preview.is-today-item:hover {
+  background: linear-gradient(90deg, #e3ecff 0%, #edf3ff 100%);
+  border-color: rgba(41, 41, 140, 0.42);
+}
+.notif-summary-preview.is-past-item {
+  opacity: 0.62;
+  background: #f8fafc;
+}
+.notif-summary-preview.is-past-item:hover {
+  opacity: 0.9;
+}

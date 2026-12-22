@@ -1678,3 +1678,21 @@
   background: rgba(255, 255, 255, 0.06);
   color: #94a3b8;
 }
+
+/* [v63.2] 다크모드 알림함 업무 브리핑 — 오늘 일정 딥 인디고 틴트 / 지난 일정 흐림 */
+[data-theme="dark"] .notif-summary-preview.is-today-item {
+  background: linear-gradient(90deg, rgba(79, 70, 229, 0.26) 0%, rgba(59, 130, 246, 0.14) 100%);
+  border-color: rgba(129, 140, 248, 0.45);
+  border-left: 3px solid #818cf8;
+}
+[data-theme="dark"] .notif-summary-preview.is-today-item:hover {
+  background: linear-gradient(90deg, rgba(79, 70, 229, 0.34) 0%, rgba(59, 130, 246, 0.2) 100%);
+  border-color: rgba(165, 180, 252, 0.62);
+}
+[data-theme="dark"] .notif-summary-preview.is-past-item {
+  opacity: 0.56;
+  background: rgba(15, 23, 42, 0.52);
+}
+[data-theme="dark"] .notif-summary-preview.is-past-item:hover {
+  opacity: 0.88;
+}
