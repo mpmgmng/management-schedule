@@ -21,7 +21,7 @@ import {
   state,
   updateDoc,
   writeBatch,
-} from './firebase-state.js?v=58.3';
+} from './firebase-state.js?v=58.4';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=58.3';
+} from './utils.js?v=58.4';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=58.3';
+} from './data-sync.js?v=58.4';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=58.3';
-import { getDeptTaskCompletion } from './views-manage.js?v=58.3';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=58.3';
+} from './views-schedule.js?v=58.4';
+import { getDeptTaskCompletion } from './views-manage.js?v=58.4';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=58.4';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
