@@ -337,12 +337,15 @@
     /* [v20] 주간 보드 뷰 */
     .week-board-grid {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(7, minmax(146px, 1fr));
       gap: 8px;
       align-items: start;
+      overflow-x: auto;
+      padding-bottom: 4px;
     }
     .week-day-col {
       min-width: 0;
+      container-type: inline-size;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: #f8fafc;
@@ -360,15 +363,39 @@
       align-items: center;
       justify-content: space-between;
       gap: 4px;
-      padding: 8px 9px;
+      padding: 7px 8px;
       background: #ffffff;
       border-bottom: 1px solid #e2e8f0;
+      min-width: 0;
     }
     .week-day-head-left {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
+      flex: 1 1 auto;
+    }
+    .week-day-head .date-badge-sm {
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+    .week-day-head .date-count-text {
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 11px;
+    }
+    @container (max-width: 172px) {
+      .week-day-head {
+        flex-wrap: wrap;
+        row-gap: 5px;
+        padding: 7px 7px;
+      }
+      .week-day-head-left {
+        flex: 1 1 auto;
+      }
+      .week-day-head-actions {
+        margin-left: auto;
+      }
     }
     .week-day-head-actions {
       display: flex;

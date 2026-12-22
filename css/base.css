@@ -2066,3 +2066,215 @@ button.notif-summary-pill:active {
     right: 368px;
   }
 }
+
+/* =========================================================
+   [v58] 업무 브리핑 인라인 세그먼트 · 미니멀 미배정 링크 · 내 일정 단독 스크롤 · 모바일 요약 압축
+   ========================================================= */
+.notif-summary-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.notif-summary-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.briefing-admin-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.briefing-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s, color 0.14s, border-color 0.14s;
+}
+.briefing-admin-link .briefing-admin-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+.briefing-admin-link:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text);
+}
+.briefing-admin-link.is-warn {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(217, 119, 6, 0.22);
+}
+.briefing-admin-link.is-warn .briefing-admin-dot {
+  background: var(--warn);
+}
+.briefing-admin-link.is-warn:hover {
+  background: rgba(245, 158, 11, 0.18);
+}
+.briefing-admin-link.is-danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+.briefing-admin-link.is-danger .briefing-admin-dot {
+  background: var(--danger);
+}
+
+/* 2등분 세그먼트 컨트롤 (오늘 내 일정 | 이번주 내 일정) */
+.briefing-seg-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #e2e8f0;
+}
+.briefing-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.briefing-seg-btn strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.briefing-seg-btn.active {
+  background: #ffffff;
+  color: var(--brand-mpmg);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* 브리핑 인라인 일정 목록 (알림창 단독 표시) */
+.briefing-inline-list {
+  max-height: 176px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.briefing-inline-day {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.briefing-inline-day.is-today {
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+}
+.briefing-inline-empty {
+  padding: 8px 6px 4px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* 모바일 하단 도크 브리핑 펼침 드로어 */
+.mobile-briefing-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px dashed var(--border);
+}
+.mobile-briefing-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--brand-mpmg);
+}
+.mobile-briefing-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mobile-briefing-drawer .briefing-inline-list {
+  max-height: 152px;
+}
+
+/* 내 배정 일정 단독 스크롤 & 오늘/지난 일정 시각 구분 */
+.my-schedules-scroll {
+  max-height: calc(100vh - 280px);
+  max-height: calc(100dvh - 280px);
+  min-height: 320px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.grouped-date-block.is-today-block {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
+}
+.grouped-date-block.is-today-block .grouped-date-head {
+  background: #eff6ff;
+}
+.grouped-date-block.is-past-block {
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+.grouped-date-block.is-past-block:hover {
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .my-summary-card {
+    padding: 8px 9px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .my-sum-label {
+    font-size: 10.5px;
+  }
+  .my-sum-value {
+    font-size: 13.5px;
+  }
+  .my-sum-sub {
+    font-size: 10.5px;
+  }
+  .my-schedules-scroll {
+    max-height: calc(100dvh - 255px);
+    min-height: 260px;
+    padding-right: 0;
+  }
+}

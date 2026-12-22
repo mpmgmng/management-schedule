@@ -1567,3 +1567,48 @@
   background: var(--surface-3);
   color: #ffffff;
 }
+
+/* [v58] 다크모드 업무 브리핑 세그먼트 · 미니멀 미배정 링크 · 오늘 일정 블록 */
+[data-theme="dark"] .briefing-admin-link {
+  color: var(--muted);
+}
+[data-theme="dark"] .briefing-admin-link:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+[data-theme="dark"] .briefing-admin-link.is-warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+[data-theme="dark"] .briefing-admin-link.is-danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+[data-theme="dark"] .briefing-seg-group {
+  background: var(--surface);
+}
+[data-theme="dark"] .briefing-seg-btn {
+  color: #94a3b8;
+}
+[data-theme="dark"] .briefing-seg-btn.active {
+  background: var(--surface-3);
+  color: #93c5fd;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .briefing-inline-day {
+  background: var(--surface-3);
+  color: #cbd5e1;
+}
+[data-theme="dark"] .briefing-inline-day.is-today {
+  background: var(--brand-mpmg-soft);
+  color: var(--brand-mpmg);
+}
+[data-theme="dark"] .grouped-date-block.is-today-block {
+  border-color: rgba(96, 165, 250, 0.55);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+}
+[data-theme="dark"] .grouped-date-block.is-today-block .grouped-date-head {
+  background: #16243d;
+}

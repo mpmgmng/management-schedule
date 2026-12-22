@@ -21,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=57';
-import { isUsageAllDay } from './data-sync.js?v=57';
+} from './firebase-state.js?v=58';
+import { isUsageAllDay } from './data-sync.js?v=58';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=57';
-import { renderVehicleBoardModal } from './modals.js?v=57';
+} from './views-schedule.js?v=58';
+import { renderVehicleBoardModal } from './modals.js?v=58';
 
 export function getStoredThemeMode() {
   try {
@@ -468,11 +468,15 @@ export function renderDateGroupItemsHtml(group, options = {}) {
 }
 
 export function renderDateGroupBlock(dateStr, group, options = {}) {
-  const { headerRightHtml = '' } = options;
+  const { headerRightHtml = '', markPast = false } = options;
   const bodyHtml = renderDateGroupItemsHtml(group, options);
+  const todayStr = getTodayKstStr();
+  const blockCls = dateStr === todayStr
+    ? 'is-today-block'
+    : (markPast && dateStr && dateStr < todayStr ? 'is-past-block' : '');
 
   return `
-    <div class="grouped-date-block">
+    <div class="grouped-date-block ${blockCls}" data-group-date="${esc(dateStr)}">
       <div class="grouped-date-head">
         ${dateBadgeHtml(dateStr, true)}
         ${ddayPillHtml(dateStr)}
@@ -484,7 +488,7 @@ export function renderDateGroupBlock(dateStr, group, options = {}) {
   `;
 }
 
-export function renderGroupedDetailList(items) {
+export function renderGroupedDetailList(items, options = {}) {
   if (!items || items.length === 0) {
     return '<div class="grouped-empty-state">선택 월에 등록된 일정이 없습니다.</div>';
   }
@@ -495,7 +499,7 @@ export function renderGroupedDetailList(items) {
   }
   const blocks = [];
   for (const [dateStr, group] of grouped.entries()) {
-    blocks.push(renderDateGroupBlock(dateStr, group));
+    blocks.push(renderDateGroupBlock(dateStr, group, options));
   }
   return `<div class="grouped-detail-list">${blocks.join('')}</div>`;
 }

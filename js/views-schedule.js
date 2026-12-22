@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=57';
+} from './firebase-state.js?v=58';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -46,12 +46,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=57';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=57';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=57';
-import { renderAnnualTab } from './views-annual.js?v=57';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=57';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=57';
+} from './utils.js?v=58';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=58';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=58';
+import { renderAnnualTab } from './views-annual.js?v=58';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=58';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=58';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -936,16 +936,39 @@ function renderMySchedulesTab() {
         <span class="my-sum-sub">평일 ${mine.length - weekendJobs}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
       </div>
       <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
-        <span class="my-sum-label">${state.month}월 주말 근무</span>
-        <span class="my-sum-value">${weekendDays > 0 ? `주말 ${weekendDays}일` : '주말 근무 없음'}</span>
-        <span class="my-sum-sub">${weekendJobs > 0 ? `주말 배정 ${weekendJobs}건` : '평일 일정만 배정됨'}</span>
+        <span class="my-sum-label">${state.month}월 주말</span>
+        <span class="my-sum-value">${weekendDays > 0 ? `${weekendDays}일` : '없음'}</span>
+        <span class="my-sum-sub">${weekendJobs > 0 ? `주말 ${weekendJobs}건` : '평일만 배정'}</span>
       </div>
     `;
   }
 
   renderMyChangesBannerInto($('myChangesBannerTab'));
   $('mySchedulesCountBadge').textContent = `${mine.length}건`;
-  $('mySchedulesList').innerHTML = renderGroupedDetailList(mine);
+  const listEl = $('mySchedulesList');
+  const isCurrentMonth = ym === todayStr.slice(0, 7);
+  listEl.classList.add('my-schedules-scroll');
+  listEl.innerHTML = renderGroupedDetailList(mine, { markPast: isCurrentMonth });
+
+  // 이번 달 조회 시 오늘(또는 가장 가까운 다가오는) 일정이 목록 최상단에 바로 보이도록 자동 스크롤
+  requestAnimationFrame(() => {
+    if (!listEl) return;
+    if (!isCurrentMonth) {
+      listEl.scrollTop = 0;
+      return;
+    }
+    const blocks = Array.from(listEl.querySelectorAll('.grouped-date-block[data-group-date]'));
+    const targetBlock =
+      blocks.find((el) => el.dataset.groupDate === todayStr) ||
+      blocks.find((el) => el.dataset.groupDate && el.dataset.groupDate > todayStr);
+    if (targetBlock) {
+      const containerTop = listEl.getBoundingClientRect().top;
+      const targetTop = targetBlock.getBoundingClientRect().top;
+      listEl.scrollTop = Math.max(0, listEl.scrollTop + (targetTop - containerTop) - 4);
+    } else {
+      listEl.scrollTop = 0;
+    }
+  });
 }
 
 export function getVisibleTabOrder() {

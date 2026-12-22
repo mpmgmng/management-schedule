@@ -21,7 +21,7 @@ import {
   state,
   updateDoc,
   writeBatch,
-} from './firebase-state.js?v=57';
+} from './firebase-state.js?v=58';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=57';
+} from './utils.js?v=58';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=57';
+} from './data-sync.js?v=58';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=57';
-import { getDeptTaskCompletion } from './views-manage.js?v=57';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=57';
+} from './views-schedule.js?v=58';
+import { getDeptTaskCompletion } from './views-manage.js?v=58';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=58';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -95,6 +95,8 @@ let knownNotifIds = new Set();
 let urgentIntroShownEmail = '';
 let dailyBriefingTimerId = 0;
 let dockResizeTimer = 0;
+let notifBriefingScope = 'today';
+let mobileBriefingOpen = false;
 
 const NOTIF_ARTIST_ALIAS_DEFS = ARTIST_ALIAS_DEFS;
 
@@ -164,6 +166,16 @@ function getNotifVisualMeta(n) {
   return { badge: '변경', tone: 'info', durationMs: 5000, urgent: false };
 }
 
+// 배지 단어와 제목 앞 단어가 중복될 때 자동 정리 (예: [긴급] "긴급 신규 배정" -> "신규 배정")
+function formatNotifDisplayTitle(rawTitle, badge) {
+  const t = String(rawTitle || '알림').trim();
+  const b = String(badge || '').trim();
+  if (!t || !b) return t || '알림';
+  const dupPrefix = new RegExp(`^${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\s+|\s*[:·-]\s*)`);
+  const stripped = t.replace(dupPrefix, '').trim();
+  return stripped || t;
+}
+
 // =========================================================
 // 접속 중 리치 인앱 팝업 카드
 // =========================================================
@@ -200,7 +212,7 @@ function showRichNotifPopup(opts = {}) {
   const badge = opts.badge || meta.badge;
   const tone = opts.tone || meta.tone;
   const durationMs = Number(opts.durationMs ?? meta.durationMs) || 5000;
-  const title = String(opts.title || '알림');
+  const title = formatNotifDisplayTitle(opts.title || '알림', badge);
   const body = String(opts.body || '');
   const notifId = String(opts.id || '');
   const scheduleId = String(opts.scheduleId || '');
@@ -929,7 +941,15 @@ function classifyNotifCategory(n) {
 // =========================================================
 // [v56] 공용 알림 UI 렌더러 (데스크톱 우측 사이드바 + 모바일 바텀시트)
 // =========================================================
-function renderBriefingInto(cardEl, { compact = false } = {}) {
+function formatBriefingWeekDayTag(dateStr, todayYmd) {
+  if (!dateStr) return '';
+  if (dateStr === todayYmd) return '오늘';
+  const d = new Date(`${dateStr}T00:00:00+09:00`);
+  const dows = ['일', '월', '화', '수', '목', '금', '토'];
+  return `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}(${dows[d.getDay()]})`;
+}
+
+function renderBriefingInto(cardEl, { isDock = true } = {}) {
   if (!cardEl) return;
   const user = getEffectiveUser();
   if (!user || user.role === 'admin') {
@@ -938,41 +958,87 @@ function renderBriefingInto(cardEl, { compact = false } = {}) {
   }
 
   const { todayYmd, todayMine, weekMine, isLeadOrSub, unassignedCount, conflictCount } = getWorkBriefingData(user);
+  const scope = notifBriefingScope === 'week' ? 'week' : 'today';
+  const showList = isDock || mobileBriefingOpen;
+  const activeItems = scope === 'week' ? weekMine : todayMine;
 
-  const pills = [
-    `<button type="button" class="notif-summary-pill is-brand" data-notif-jump="today-mine">오늘 내 일정 ${todayMine.length}건</button>`,
-    `<button type="button" class="notif-summary-pill is-week" data-notif-jump="week-mine">이번주 내 일정 ${weekMine.length}건</button>`,
-  ];
+  // 팀장·부관리자 미배정/충돌은 2열 버튼 그리드를 깨뜨리지 않도록 헤더 우측 미니멀 상태 링크로 배치
+  let adminLinksHtml = '';
   if (isLeadOrSub) {
-    pills.push(
-      `<button type="button" class="notif-summary-pill ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned">미배정 ${unassignedCount}건</button>`
+    const links = [];
+    links.push(
+      `<button type="button" class="briefing-admin-link ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned"><span class="briefing-admin-dot"></span>미배정 ${unassignedCount}건 ›</button>`
     );
     if (conflictCount > 0) {
-      pills.push(
-        `<button type="button" class="notif-summary-pill is-danger" data-notif-jump="conflict">충돌 ${conflictCount}건</button>`
+      links.push(
+        `<button type="button" class="briefing-admin-link is-danger" data-notif-jump="conflict"><span class="briefing-admin-dot"></span>충돌 ${conflictCount}건 ›</button>`
       );
+    }
+    adminLinksHtml = `<div class="briefing-admin-links">${links.join('')}</div>`;
+  }
+
+  let listHtml = '';
+  if (showList) {
+    if (activeItems.length > 0) {
+      const rows = activeItems.map((it) => {
+        const tStr = isAllDaySchedule(it) ? '종일' : (timeLabel(it) || '시간미정');
+        const label = formatNotificationScheduleLabel(it.artist, getDisplayTitle(it));
+        const dayTag = scope === 'week'
+          ? `<span class="briefing-inline-day ${it.date === todayYmd ? 'is-today' : ''}">${esc(formatBriefingWeekDayTag(it.date, todayYmd))}</span>`
+          : '';
+        return `
+          <button type="button" class="notif-summary-preview" data-notif-preview-sch="${esc(it.id)}">
+            ${dayTag}
+            <span class="notif-summary-preview-time">${esc(tStr)}</span>
+            <span class="notif-summary-preview-text">${esc(label)}</span>
+          </button>
+        `;
+      }).join('');
+      listHtml = `<div class="notif-summary-previews briefing-inline-list">${rows}</div>`;
+    } else {
+      const emptyLabel = scope === 'week' ? '이번 주 배정된 일정이 없습니다.' : '오늘 배정된 일정이 없습니다.';
+      listHtml = `<div class="briefing-inline-empty">${emptyLabel}</div>`;
     }
   }
 
-  let previewHtml = '';
-  if (!compact) {
-    previewHtml = todayMine.length > 0
-      ? `<div class="notif-summary-previews">${todayMine.slice(0, 2).map((it) => {
-          const tStr = isAllDaySchedule(it) ? '종일' : (timeLabel(it) || '시간미정');
-          const label = formatNotificationScheduleLabel(it.artist, getDisplayTitle(it));
-          return `<button type="button" class="notif-summary-preview" data-notif-preview-sch="${esc(it.id)}"><span class="notif-summary-preview-time">${esc(tStr)}</span><span class="notif-summary-preview-text">${esc(label)}</span></button>`;
-        }).join('')}</div>`
-      : '';
-  }
-
-  cardEl.innerHTML = `
-    <div class="notif-summary-row">
-      <span class="notif-summary-title">업무 브리핑</span>
-      <span style="font-size:11px;color:var(--muted);">${esc(formatShortDateLabel(todayYmd))}</span>
+  const segHtml = `
+    <div class="briefing-seg-group" role="tablist" aria-label="업무 브리핑 기간">
+      <button type="button" class="briefing-seg-btn ${showList && scope === 'today' ? 'active' : ''}" data-briefing-scope="today" data-briefing-surface="${isDock ? 'dock' : 'modal'}">
+        <span>오늘 내 일정</span><strong>${todayMine.length}건</strong>
+      </button>
+      <button type="button" class="briefing-seg-btn ${showList && scope === 'week' ? 'active' : ''}" data-briefing-scope="week" data-briefing-surface="${isDock ? 'dock' : 'modal'}">
+        <span>이번주 내 일정</span><strong>${weekMine.length}건</strong>
+      </button>
     </div>
-    <div class="notif-summary-pills">${pills.join('')}</div>
-    ${previewHtml}
   `;
+
+  // 데스크톱: 헤더 -> 2등분 세그먼트 -> 인라인 일정 목록
+  // 모바일(한손 조작): 펼친 일정 목록(위) -> 헤더 -> 2등분 세그먼트(맨 아래 엄지 영역)
+  if (isDock) {
+    cardEl.innerHTML = `
+      <div class="notif-summary-row">
+        <div class="notif-summary-title-wrap">
+          <span class="notif-summary-title">업무 브리핑</span>
+          <span class="notif-summary-date">${esc(formatShortDateLabel(todayYmd))}</span>
+        </div>
+        ${adminLinksHtml}
+      </div>
+      ${segHtml}
+      ${listHtml}
+    `;
+  } else {
+    cardEl.innerHTML = `
+      ${listHtml ? `<div class="mobile-briefing-drawer"><div class="mobile-briefing-drawer-head"><span>${scope === 'week' ? '이번주 내 일정' : '오늘 내 일정'} (${activeItems.length}건)</span><button type="button" class="mobile-briefing-close" data-briefing-close="1" aria-label="브리핑 접기">접기 ▾</button></div>${listHtml}</div>` : ''}
+      <div class="notif-summary-row">
+        <div class="notif-summary-title-wrap">
+          <span class="notif-summary-title">업무 브리핑</span>
+          <span class="notif-summary-date">${esc(formatShortDateLabel(todayYmd))}</span>
+        </div>
+        ${adminLinksHtml}
+      </div>
+      ${segHtml}
+    `;
+  }
   cardEl.classList.remove('hidden');
 }
 
@@ -1011,7 +1077,7 @@ function buildNotifListHtml(filtered, totalCount, isImp) {
             <div class="notif-item-head">
               <span class="notif-item-title-wrap">
                 <span class="notif-type-badge is-${esc(meta.tone)}">${esc(meta.badge)}</span>
-                <span class="notif-item-title-text">${esc(n.title || '알림')}</span>
+                <span class="notif-item-title-text">${esc(formatNotifDisplayTitle(n.title || '알림', meta.badge))}</span>
               </span>
               <span class="notif-item-time">${esc(formatShortTimestamp(n.createdAtMs))}</span>
             </div>
@@ -1034,7 +1100,7 @@ function renderNotifSurface(target) {
   const clearReadBtn = $(isDock ? 'btnDockClearReadNotifs' : 'btnClearReadNotifs');
   if (!listEl) return;
 
-  renderBriefingInto(summaryEl, { compact: !isDock });
+  renderBriefingInto(summaryEl, { isDock });
 
   const items = state.notifications || [];
   const isImp = Boolean(state.impersonateEmail);
@@ -1579,6 +1645,7 @@ function openNotifCenter() {
     renderNotifSurface('dock');
     return;
   }
+  mobileBriefingOpen = false;
   renderNotifSurface('modal');
   openModal('notifModal');
 }
@@ -1594,6 +1661,7 @@ function toggleNotifCenterFromBell() {
     if (!nextCollapsed) renderNotifSurface('dock');
     return;
   }
+  mobileBriefingOpen = false;
   renderNotifSurface('modal');
   openModal('notifModal');
 }
@@ -1667,7 +1735,35 @@ function bindNotifContainerEvents(container) {
       return;
     }
 
-    // 4) 업무 브리핑 점프 버튼 (오늘 내 일정 / 이번주 내 일정 / 미배정 / 충돌)
+    // 3-1) 업무 브리핑 인라인 기간 전환 (오늘 / 이번주 — 알림창 단독 표시)
+    const scopeBtn = target.closest('[data-briefing-scope]');
+    if (scopeBtn) {
+      e.stopPropagation();
+      const nextScope = scopeBtn.dataset.briefingScope === 'week' ? 'week' : 'today';
+      const isModalSurface = scopeBtn.dataset.briefingSurface === 'modal';
+      if (isModalSurface) {
+        if (mobileBriefingOpen && notifBriefingScope === nextScope) {
+          mobileBriefingOpen = false;
+        } else {
+          notifBriefingScope = nextScope;
+          mobileBriefingOpen = true;
+        }
+      } else {
+        notifBriefingScope = nextScope;
+      }
+      renderNotifSurfaces();
+      return;
+    }
+
+    // 3-2) 모바일 브리핑 드로어 접기
+    if (target.closest('[data-briefing-close]')) {
+      e.stopPropagation();
+      mobileBriefingOpen = false;
+      renderNotifSurfaces();
+      return;
+    }
+
+    // 4) 업무 브리핑 상태 링크 (미배정 / 충돌 필터 이동)
     const jumpBtn = target.closest('[data-notif-jump]');
     if (jumpBtn) {
       e.stopPropagation();

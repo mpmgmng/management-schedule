@@ -615,7 +615,7 @@
         gap: 6px;
       }
       .toast-banner { bottom: 80px; }
-      .my-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+      .my-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
       .m-tab { font-size: 10.5px; letter-spacing: -0.04em; padding: 0 2px; white-space: nowrap; min-width: 0; }
       .modal-backdrop {
         align-items: flex-end;
@@ -655,7 +655,7 @@
       .cal-cell:not(.other):active { background: #eff6ff; border-color: #93c5fd; }
       .cal-items-wrap, .cal-more, .cal-count-pill { display: none; }
       .cal-dot-row { display: flex; }
-      .week-board-grid { grid-template-columns: 1fr; gap: 10px; }
+      .week-board-grid { grid-template-columns: 1fr; gap: 10px; overflow-x: visible; padding-bottom: 0; }
       .week-day-col { min-height: auto; }
       .week-mobile-strip { display: grid; }
       .shortcut-grid { grid-template-columns: 1fr; }
