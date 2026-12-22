@@ -2645,7 +2645,6 @@
     }
 
     /* [v46] 모바일 스와이프 하단 메뉴 흔들림 근본 차단 & 일정 상세 일시 행 정렬 통일 */
-    #appScreen,
     .main {
       overflow-x: clip;
     }
@@ -2690,16 +2689,7 @@
         animation: tabFadeIn 0.16s ease-out;
       }
       .mobile-nav {
-        position: fixed !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: 0 !important;
-        width: 100% !important;
-        contain: none !important;
-        transform: translate3d(0, 0, 0) !important;
-        will-change: auto !important;
-        backface-visibility: hidden !important;
-        -webkit-backface-visibility: hidden !important;
+        contain: none;
         touch-action: manipulation;
       }
       .modal .sch-dt-edit-row input[type="date"].input,

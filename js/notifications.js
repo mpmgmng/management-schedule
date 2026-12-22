@@ -21,7 +21,7 @@ import {
   state,
   updateDoc,
   writeBatch,
-} from './firebase-state.js?v=58.1';
+} from './firebase-state.js?v=58.2';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -46,7 +46,6 @@ import {
   isMySchedule,
   josaEuro,
   normalizeScheduleDoc,
-  pad2,
   safeNotifDocId,
   sameStringSet,
   shiftDateStr,
@@ -54,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=58.1';
+} from './utils.js?v=58.2';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=58.1';
+} from './data-sync.js?v=58.2';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=58.1';
-import { getDeptTaskCompletion } from './views-manage.js?v=58.1';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=58.1';
+} from './views-schedule.js?v=58.2';
+import { getDeptTaskCompletion } from './views-manage.js?v=58.2';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=58.2';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -364,6 +363,10 @@ export function stopV42Listeners() {
     try { state.releaseUnsub(); } catch (_) {}
     state.releaseUnsub = null;
   }
+  for (const pending of qaPushPendingMap.values()) {
+    if (pending?.timer) clearTimeout(pending.timer);
+  }
+  qaPushPendingMap.clear();
   activeNotifDocEmail = '';
   urgentIntroShownEmail = '';
   state.notifications = [];

@@ -2233,15 +2233,6 @@ button.notif-summary-pill:active {
 }
 
 /* 내 배정 일정 단독 스크롤 & 오늘/지난 일정 시각 구분 */
-.my-schedules-scroll {
-  max-height: calc(100vh - 280px);
-  max-height: calc(100dvh - 280px);
-  min-height: 320px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding-right: 4px;
-}
 .grouped-date-block.is-today-block {
   border-color: #93c5fd;
   box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
@@ -2272,12 +2263,7 @@ button.notif-summary-pill:active {
   .my-sum-sub {
     font-size: 10.5px;
   }
-  .my-schedules-scroll {
-    max-height: calc(100dvh - 255px);
-    min-height: 260px;
-    padding-right: 0;
   }
-}
 
 /* =========================================================
    [v58.1] 100dvh 한 화면 App-Shell 고정 · 상단 바 흔들림 제거 · PC/모바일 단일 스크롤 최적화
