@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=60';
+} from './firebase-state.js?v=61';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -48,12 +48,12 @@ import {
   shiftDateStr,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=60';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=60';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=60';
-import { renderAnnualTab } from './views-annual.js?v=60';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=60';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=60';
+} from './utils.js?v=61';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=61';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=61';
+import { renderAnnualTab } from './views-annual.js?v=61';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=61';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=61';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -819,8 +819,9 @@ function renderWeekView(weekDates, items, conflicts) {
     requestAnimationFrame(() => {
       const col = $(`weekCol-${targetDs}`);
       if (col && gridEl) {
-        const targetTop = Math.max(0, col.offsetTop - gridEl.offsetTop);
-        gridEl.scrollTop = targetTop;
+        const gTop = gridEl.getBoundingClientRect().top;
+        const cTop = col.getBoundingClientRect().top;
+        gridEl.scrollTop = Math.max(0, gridEl.scrollTop + (cTop - gTop));
       }
     });
   }
@@ -881,7 +882,8 @@ function renderCalendarView(items, conflicts) {
       })
       .join('');
 
-    const visibleBars = prioritized.slice(0, 2);
+    const maxVisible = prioritized.length <= 3 ? 3 : 2;
+    const visibleBars = prioritized.slice(0, maxVisible);
     const minis = visibleBars
       .map((s) => {
         const displayTitle = formatDisplayTitle(s);
@@ -906,8 +908,10 @@ function renderCalendarView(items, conflicts) {
           ${dayItems.length > 0 ? `<span class="cal-count-pill">${dayItems.length}건</span>` : ''}
         </div>
         <div class="cal-dot-row">${dots}</div>
-        <div class="cal-items-wrap">${minis}</div>
-        ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건</div>` : ''}
+        <div class="cal-items-wrap">
+          ${minis}
+          ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건 더보기</div>` : ''}
+        </div>
       </div>
     `);
   }

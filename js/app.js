@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=60';
+} from './firebase-state.js?v=61';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=60';
+} from './utils.js?v=61';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=60';
+} from './data-sync.js?v=61';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -111,8 +111,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=60';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=60';
+} from './views-schedule.js?v=61';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=61';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -124,7 +124,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=60';
+} from './views-annual.js?v=61';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -138,7 +138,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=60';
+} from './transit.js?v=61';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -163,8 +163,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=60';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=60';
+} from './modals.js?v=61';
+import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=61';
 
 let isLoggingInNow = false;
 
@@ -395,7 +395,15 @@ $('btnResetFilters').addEventListener('click', () => {
   renderSchedulesTab();
 });
 
+function resetMyOnlyOnViewSwitch(nextViewMode) {
+  if (state.viewMode !== nextViewMode && state.filters.myOnly) {
+    state.filters.myOnly = false;
+    saveUserChipFilters();
+  }
+}
+
 $('btnViewList').addEventListener('click', () => {
+  resetMyOnlyOnViewSwitch('list');
   state.viewMode = 'list';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -406,12 +414,8 @@ $('btnViewList').addEventListener('click', () => {
 });
 
 $('btnViewWeek').addEventListener('click', () => {
-  const fromList = state.viewMode === 'list';
+  resetMyOnlyOnViewSwitch('week');
   state.viewMode = 'week';
-  if (fromList && state.filters.myOnly) {
-    state.filters.myOnly = false;
-    saveUserChipFilters();
-  }
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
   if (!state.weekBaseDate || !state.weekBaseDate.startsWith(activeYm)) {
@@ -421,6 +425,7 @@ $('btnViewWeek').addEventListener('click', () => {
 });
 
 $('btnViewCal').addEventListener('click', () => {
+  resetMyOnlyOnViewSwitch('calendar');
   state.viewMode = 'calendar';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -2071,7 +2076,9 @@ document.addEventListener('click', (e) => {
       b.classList.toggle('is-active', b.dataset.weekJump === targetDs);
     });
     if (col && gridEl && window.innerWidth <= 960) {
-      const top = Math.max(0, col.offsetTop - gridEl.offsetTop);
+      const gTop = gridEl.getBoundingClientRect().top;
+      const cTop = col.getBoundingClientRect().top;
+      const top = Math.max(0, gridEl.scrollTop + (cTop - gTop));
       gridEl.scrollTo({ top, behavior: 'smooth' });
     } else if (col) {
       col.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2718,10 +2725,10 @@ $('weekBoardGrid')?.addEventListener('scroll', () => {
     if (!gridEl || !stripEl) return;
     const cols = Array.from(gridEl.querySelectorAll('.week-day-col[id^="weekCol-"]'));
     if (cols.length === 0) return;
-    const curTop = gridEl.scrollTop + 28;
+    const gTop = gridEl.getBoundingClientRect().top + 28;
     let activeId = cols[0].id;
     for (const c of cols) {
-      if (c.offsetTop - gridEl.offsetTop <= curTop) activeId = c.id;
+      if (c.getBoundingClientRect().top <= gTop) activeId = c.id;
       else break;
     }
     const activeDs = activeId.replace('weekCol-', '');
