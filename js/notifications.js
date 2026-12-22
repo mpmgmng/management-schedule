@@ -685,35 +685,20 @@ function maybeTriggerDaily10AmBriefing() {
     return;
   }
 
-  const { todayYmd, todayMine, isLeadOrSub, unassignedCount } = getTodayBriefingData(user);
-  if (todayMine.length === 0 && !(isLeadOrSub && unassignedCount > 0)) return;
+  const { todayYmd, todayMine } = getTodayBriefingData(user);
+  if (todayMine.length === 0) return;
 
   try { localStorage.setItem(storageKey, '1'); } catch (_) {}
 
   const dateShort = formatShortDateLabel(todayYmd);
-  let bodyText = '';
-  let jumpAction = 'today-mine';
-  let scheduleId = '';
-  let primaryLabel = '오늘 일정 보기';
-
-  if (todayMine.length > 0) {
-    const first = todayMine[0];
-    const label = formatNotificationScheduleLabel(first.artist, getDisplayTitle(first));
-    const timePrefix = !isAllDaySchedule(first) && first.startTime ? `${first.startTime} ` : '';
-    const extra = todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : '';
-    bodyText = `오늘 (${dateShort}) ${timePrefix}${label}${extra}이 예정되어 있습니다.`;
-    if (isLeadOrSub && unassignedCount > 0) {
-      bodyText += ` · 미배정 ${unassignedCount}건`;
-    }
-    if (todayMine.length === 1) {
-      scheduleId = first.id || '';
-      primaryLabel = '일정 보기';
-    }
-  } else {
-    bodyText = `오늘 (${dateShort}) 기준 확인이 필요한 미배정 일정이 ${unassignedCount}건 있습니다.`;
-    jumpAction = 'unassigned';
-    primaryLabel = '미배정 보기';
-  }
+  const first = todayMine[0];
+  const label = formatNotificationScheduleLabel(first.artist, getDisplayTitle(first));
+  const timePrefix = !isAllDaySchedule(first) && first.startTime ? `${first.startTime} ` : '';
+  const extra = todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : '';
+  const bodyText = `오늘 (${dateShort}) ${timePrefix}${label}${extra}이 예정되어 있습니다.`;
+  const jumpAction = 'today-mine';
+  const scheduleId = todayMine.length === 1 ? (first.id || '') : '';
+  const primaryLabel = todayMine.length === 1 ? '일정 보기' : '오늘 일정 보기';
 
   showRichNotifPopup({
     badge: '10:00 브리핑',
