@@ -1,0 +1,1348 @@
+// MPMG MUSIC Schedule v55 — views-schedule.js
+
+import {
+  $,
+  COPY_ICON_SVG,
+  DEPT_TASKS,
+  EXTERNAL_LABELS,
+  SHORT_ROLE_LABELS,
+  TEAM_META,
+  appRuntime,
+  state,
+} from './firebase-state.js?v=55';
+import {
+  changeBadgeHtml,
+  computeConflicts,
+  dateBadgeHtml,
+  ddayPillHtml,
+  esc,
+  formatDisplayTitle,
+  formatWeekRangeLabel,
+  getAllArtists,
+  getArtistDisplayName,
+  getArtistTheme,
+  getAssignableStaff,
+  getDdayDiff,
+  getEffectiveUser,
+  getRealStaffProfile,
+  getTodayKstStr,
+  getVisibleSchedules,
+  getWeekDates,
+  hasAnyAssignment,
+  isAdminRole,
+  isAllDaySchedule,
+  isAttendanceSchedule,
+  isCancelledSchedule,
+  isInfoOnly,
+  isLeadOrAbove,
+  isMySchedule,
+  isReferenceSchedule,
+  memoIndicatorHtml,
+  pad2,
+  renderDateGroupBlock,
+  renderDateGroupItemsHtml,
+  renderGroupedDetailList,
+  renderMyChangesBannerInto,
+  shiftDateStr,
+  syncAllMonthLabels,
+  ymKey,
+} from './utils.js?v=55';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=55';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=55';
+import { renderAnnualTab } from './views-annual.js?v=55';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=55';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=55';
+
+export function updateImpersonateOptions() {
+  const real = getRealStaffProfile();
+  if (!real || !isAdminRole(real.role)) return;
+  const box = $('impersonateChips');
+  if (!box) return;
+
+  const normalizeImpRole = (r) => (r === 'manager' ? 'lead' : r);
+  const deptOrder = ['management', 'creative', 'marketing', 'anr'];
+  const roleOrder = ['lead', 'member', 'viewer'];
+  const candidates = state.staffList
+    .filter((s) => s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+  const renderImpChip = (s) => {
+    const tMeta = TEAM_META[s.team || 'none'];
+    const dotHtml = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
+    const roleLabel = SHORT_ROLE_LABELS[s.role] || s.role;
+    const tip = tMeta ? `${tMeta.label} · ${s.name} (${roleLabel})` : `${s.name} (${roleLabel})`;
+    const isActive = state.impersonateEmail.toLowerCase() === s.email.toLowerCase();
+    return `<button type="button" class="imp-chip ${isActive ? 'active' : ''}" data-impersonate="${esc(s.email)}" title="${esc(tip)}">${dotHtml}${esc(s.name)} · ${esc(roleLabel)}</button>`;
+  };
+
+  const pickedEmails = new Set();
+  const parts = [
+    `<button type="button" class="imp-chip ${!state.impersonateEmail ? 'active' : ''}" data-impersonate="">본인 · ${esc(SHORT_ROLE_LABELS[real.role] || '관리자')}</button>`,
+  ];
+
+  // 총괄 관리자인 경우 부관리자 대표 1인 포함
+  if (real.role === 'admin') {
+    const subRep = candidates.find((s) => s.role === 'subadmin');
+    if (subRep) {
+      pickedEmails.add(subRep.email.toLowerCase());
+      parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+      parts.push(renderImpChip(subRep));
+    }
+  }
+
+  // 각 부서별 팀장 · 팀원 · 열람자 대표 1인씩 추출
+  for (const deptKey of deptOrder) {
+    const deptReps = [];
+    for (const rKey of roleOrder) {
+      const rep = candidates.find(
+        (s) => (s.team || 'none') === deptKey && normalizeImpRole(s.role) === rKey && !pickedEmails.has(s.email.toLowerCase())
+      );
+      if (rep) {
+        pickedEmails.add(rep.email.toLowerCase());
+        deptReps.push(rep);
+      }
+    }
+    if (deptReps.length > 0) {
+      parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+      for (const rep of deptReps) parts.push(renderImpChip(rep));
+    }
+  }
+
+  // 혹시 현재 선택된 시점 전환 대상이 대표 목록 외의 인물이라면 유지 표시
+  if (state.impersonateEmail && !pickedEmails.has(state.impersonateEmail.toLowerCase())) {
+    const curTarget = candidates.find((s) => s.email.toLowerCase() === state.impersonateEmail.toLowerCase());
+    if (curTarget) {
+      parts.push('<span class="imp-divider" aria-hidden="true"></span>');
+      parts.push(renderImpChip(curTarget));
+    }
+  }
+
+  box.innerHTML = parts.join('');
+}
+
+export function renderAppShell() {
+  const user = getEffectiveUser();
+  const real = getRealStaffProfile();
+  if (!user || !real) return;
+
+  const teamInfo = TEAM_META[user.team || 'none'] || null;
+  const teamHtml = teamInfo ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>` : '';
+  const roleBadgeHtml = isAdminRole(user.role)
+    ? '<span class="uc-role-badge role-admin">ADMIN</span>'
+    : user.role === 'lead' || user.role === 'manager'
+      ? '<span class="uc-role-badge role-leader">LEADER</span>'
+      : '';
+  const chipEl = $('currentUserChip');
+  chipEl.classList.toggle('has-team', Boolean(teamInfo));
+  chipEl.classList.toggle('has-role', Boolean(roleBadgeHtml));
+  chipEl.innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
+  $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
+  $('toolbarAddDivider')?.classList.toggle('hidden', !user.canCreate);
+  $('fabAdd').classList.toggle('hidden', !user.canCreate);
+  $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
+  const isRealAdmin = real.role === 'admin' && !state.impersonateEmail;
+  const isEffectiveAdmin = user.role === 'admin';
+  $('btnNotifications')?.classList.toggle('hidden', isEffectiveAdmin);
+  $('btnReleaseNotes')?.classList.toggle('hidden', false);
+  $('btnNewReleaseNote')?.classList.toggle('hidden', !isRealAdmin);
+  if (!isRealAdmin) $('releaseNoteForm')?.classList.add('hidden');
+  if (typeof updateNotifBadgeUI === 'function') updateNotifBadgeUI();
+  if (typeof updateReleaseBadgeUI === 'function') updateReleaseBadgeUI();
+  $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
+
+  const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
+  const tabAllowed = {
+    schedules: true,
+    myschedules: user.role === 'member' || user.role === 'lead' || user.role === 'manager',
+    managers: isManagementRole,
+    quickassign: Boolean(user.canAssign),
+    artists: user.role !== 'viewer' || Boolean(user.canStats),
+    annual: isLeadOrAbove(user.role),
+    settings: isAdminRole(user.role) || Boolean(user.canExport),
+  };
+
+  if (!tabAllowed[state.activeTab]) state.activeTab = 'schedules';
+
+  const unreadCount = state.myChangesMap ? state.myChangesMap.size : 0;
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    const tab = btn.dataset.tab;
+    btn.classList.toggle('hidden', !tabAllowed[tab]);
+    btn.classList.toggle('active', state.activeTab === tab);
+    if (tab === 'myschedules') {
+      const baseLabel = btn.classList.contains('m-tab') ? '내 일정' : '내 배정 일정';
+      btn.innerHTML = unreadCount > 0
+        ? `${baseLabel}<span class="tab-unread-dot">${unreadCount > 9 ? '9+' : unreadCount}</span>`
+        : baseLabel;
+    }
+  });
+
+  ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].forEach((t) => {
+    $(`tab-${t}`).classList.toggle('hidden', state.activeTab !== t);
+  });
+  if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
+}
+
+export function renderActiveTab() {
+  if (!getEffectiveUser()) return;
+  if (state.activeTab === 'schedules') {
+    populateFilterOptions();
+    renderSchedulesTab();
+  } else if (state.activeTab === 'myschedules') {
+    renderMySchedulesTab();
+  } else if (state.activeTab === 'managers') {
+    renderManagersTab();
+  } else if (state.activeTab === 'quickassign') {
+    renderQuickAssignTab();
+  } else if (state.activeTab === 'artists') {
+    renderArtistsTab();
+  } else if (state.activeTab === 'annual') {
+    renderAnnualTab();
+  } else if (state.activeTab === 'settings') {
+    renderSettingsTab();
+  }
+}
+
+export function getTeamSortedMembers(teamKey) {
+  return getAssignableStaff()
+    .filter((s) => (s.team || 'none') === teamKey)
+    .sort((a, b) => {
+      const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
+      const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
+      if (aLead !== bLead) return aLead - bLead;
+      return a.name.localeCompare(b.name, 'ko');
+    })
+    .map((s) => s.name);
+}
+
+export function populateFilterOptions() {
+  const artists = getAllArtists();
+
+  $('filterArtist').innerHTML =
+    '<option value="">전체 아티스트</option>' +
+    artists.map((a) => `<option value="${esc(a)}" ${state.filters.artist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
+
+  const teamDefs = [
+    { key: 'management', label: '매니지먼트' },
+    { key: 'creative', label: '크리에이티브' },
+    { key: 'marketing', label: '마케팅' },
+    { key: 'anr', label: 'A&R' },
+    { key: 'none', label: 'MPMG MUSIC' },
+  ];
+
+  let mgrHtml = '<option value="">전체 담당자</option>';
+  mgrHtml +=
+    '<optgroup label="팀별 필터">' +
+    teamDefs
+      .map((t) => {
+        const val = `__team__:${t.key}`;
+        return `<option value="${val}" ${state.filters.manager === val ? 'selected' : ''}>${esc(t.label)} 팀 전체</option>`;
+      })
+      .join('') +
+    '</optgroup>';
+
+  for (const t of teamDefs) {
+    const names = getTeamSortedMembers(t.key);
+    if (names.length === 0) continue;
+    mgrHtml +=
+      `<optgroup label="${esc(t.label)}">` +
+      names
+        .map((m) => `<option value="${esc(m)}" ${state.filters.manager === m ? 'selected' : ''}>${esc(m)}</option>`)
+        .join('') +
+      '</optgroup>';
+  }
+  $('filterManager').innerHTML = mgrHtml;
+  syncMobileSelectTriggers($('filtersBox'));
+}
+
+export function renderSchedulesTab() {
+  const isList = state.viewMode === 'list';
+  const isWeek = state.viewMode === 'week';
+  const weekDates = isWeek ? getWeekDates(state.weekBaseDate) : [];
+  const activeYm = isList
+    ? state.listBaseDate.slice(0, 7)
+    : isWeek
+      ? state.weekBaseDate.slice(0, 7)
+      : ymKey(state.year, state.month);
+
+  $('btnPrevMonthJump').classList.toggle('hidden', !isList);
+  $('btnNextMonthJump').classList.toggle('hidden', !isList);
+
+  if (isList) {
+    const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
+    const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    const mm = pad2(d.getMonth() + 1);
+    const dd = pad2(d.getDate());
+    $('monthLabel').textContent = `${mm}.${dd} (${dow}) ~`;
+  } else if (isWeek) {
+    $('monthLabel').textContent = formatWeekRangeLabel(weekDates[0], weekDates[6]);
+  } else {
+    $('monthLabel').textContent = `${state.year}년 ${state.month}월`;
+  }
+  $('btnPrevMonth').textContent = '‹';
+  $('btnNextMonth').textContent = '›';
+
+  const visible = getVisibleSchedules();
+  const periodItems = isWeek
+    ? visible.filter((s) => s.date >= weekDates[0] && s.date <= weekDates[6])
+    : visible.filter((s) => (s.date || '').startsWith(activeYm));
+  const monthItems = periodItems;
+  const conflicts = computeConflicts(periodItems);
+
+  const searchLower = state.filters.search.toLowerCase();
+  const activeDetailCount =
+    (state.filters.artist ? 1 : 0) +
+    (state.filters.manager ? 1 : 0) +
+    (state.filters.search ? 1 : 0);
+  $('btnToggleFilters').textContent =
+    activeDetailCount > 0 ? `상세 필터 (${activeDetailCount})` : '상세 필터';
+  $('btnToggleFilters').classList.toggle('btn-primary', activeDetailCount > 0);
+
+  const curUserForFilter = getEffectiveUser();
+  const passesCategoryToggles = (s) => {
+    const explicitArtistMatch = Boolean(state.filters.artist && s.artist === state.filters.artist);
+    if (state.filters.hideCancelled && isCancelledSchedule(s)) return false;
+    if (!explicitArtistMatch && state.filters.hideAttendance && isAttendanceSchedule(s)) return false;
+    if (!explicitArtistMatch && state.filters.hideInfoOnly && isReferenceSchedule(s)) return false;
+    return true;
+  };
+
+  const baseFiltered = monthItems
+    .filter((s) => {
+      if (!passesCategoryToggles(s)) return false;
+      if (state.filters.myOnly && curUserForFilter?.name) {
+        const isMine = isMySchedule(s, curUserForFilter);
+        if (!isMine) return false;
+      }
+      if (state.filters.unassignedOnly) {
+        if (isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private' || hasAnyAssignment(s)) return false;
+      }
+      if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
+      if (state.filters.artist && s.artist !== state.filters.artist) return false;
+      if (state.filters.manager) {
+        if (state.filters.manager.startsWith('__team__:')) {
+          const tKey = state.filters.manager.slice(9);
+          const deptData = s.assignments?.[tKey];
+          const hasDeptAssign = Boolean(
+            deptData &&
+            Object.values(deptData).some((td) => td && !td.none && Array.isArray(td.members) && td.members.length > 0)
+          );
+          const teamNames = new Set(getTeamSortedMembers(tKey));
+          const hasTeamMgr = (s.managers || []).some((m) => teamNames.has(m));
+          const isTeamPrivate = s.visibility === 'private' && s.createdByTeam === tKey;
+          if (!hasDeptAssign && !hasTeamMgr && !isTeamPrivate) return false;
+        } else if (!(s.managers || []).includes(state.filters.manager) && !(s.visibility === 'private' && s.createdByName === state.filters.manager)) {
+          return false;
+        }
+      }
+      if (searchLower) {
+        const hay = `${s.title} ${formatDisplayTitle(s)} ${s.location} ${s.memo} ${s.artist} ${getArtistDisplayName(s.artist)} ${(s.managers || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(searchLower)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+  const filtered = state.viewMode === 'list'
+    ? baseFiltered.filter((s) => s.date >= state.listBaseDate)
+    : baseFiltered;
+  const pastItems = (state.viewMode === 'list' && Boolean(state.filters.artist || state.filters.myOnly || state.filters.manager))
+    ? baseFiltered.filter((s) => s.date < state.listBaseDate)
+    : [];
+
+  const curUser = getEffectiveUser();
+  const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const isViewer = curUser?.role === 'viewer';
+  const isSuperAdmin = curUser?.role === 'admin';
+  const hideMyFilter = isViewer || isSuperAdmin;
+  if (hideMyFilter && state.filters.myOnly) {
+    state.filters.myOnly = false;
+  }
+
+  // 관리자·팀장용 운영 펄스 스트립 렌더링 (목록 뷰는 기준일 이후 예정 일정 기준으로 집계)
+  const pulseEl = $('adminPulseBar');
+  if (pulseEl) {
+    if (canSeeAdminChips) {
+      const todayStr = getTodayKstStr();
+      const activePeriodItems = monthItems.filter((s) => !isCancelledSchedule(s));
+      const pulseScopeItems = isList
+        ? activePeriodItems.filter((s) => s.date >= state.listBaseDate)
+        : activePeriodItems;
+      const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : conflicts;
+      const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
+      const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
+      const conflictCount = pulseConflicts.size;
+      const myFilterFn = (s) => isMySchedule(s, curUser);
+      const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
+      const myPastCount = isList && curUser?.name
+        ? activePeriodItems.filter((s) => s.date < state.listBaseDate && myFilterFn(s)).length
+        : 0;
+      const myPulseLabel = curUser?.role === 'subadmin' ? '내 일정' : '내 배정';
+      const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 ${myPulseLabel} ${myPastCount}건 포함"` : '';
+
+      pulseEl.classList.remove('hidden');
+      pulseEl.innerHTML = `
+        <button type="button" class="pulse-item" data-pulse-action="today"><span class="pulse-lbl">오늘 일정</span><span class="pulse-num">${todayCount}건</span></button>
+        <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>
+        <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict"><span class="pulse-lbl">충돌</span><span class="pulse-num">${conflictCount}건</span></button>
+        ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}><span class="pulse-lbl">${myPulseLabel}</span><span class="pulse-num">${myUpcomingCount}건</span></button>`}
+      `;
+    } else {
+      pulseEl.classList.add('hidden');
+      pulseEl.innerHTML = '';
+    }
+  }
+
+  $('chipMyOnly').classList.toggle('hidden', hideMyFilter);
+  $('chipMyOnly').classList.toggle('active', state.filters.myOnly);
+  $('chipUnassigned').classList.toggle('hidden', !canSeeAdminChips);
+  $('chipConflict').classList.toggle('hidden', !canSeeAdminChips);
+  $('chipAdminDivider').classList.toggle('hidden', !canSeeAdminChips && isViewer);
+  $('chipHideCancelled').classList.remove('hidden');
+
+  $('chipUnassigned').classList.toggle('active', state.filters.unassignedOnly);
+  $('chipConflict').classList.toggle('active', state.filters.conflictOnly);
+  $('chipHideCancelled').classList.toggle('is-on', !state.filters.hideCancelled);
+  $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
+  $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
+
+  renderMyChangesBannerInto($('myChangesBannerSchedules'));
+
+  $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
+  $('btnViewWeek').classList.toggle('btn-primary', state.viewMode === 'week');
+  $('btnViewCal').classList.toggle('btn-primary', state.viewMode === 'calendar');
+  $('listViewContainer').classList.toggle('hidden', state.viewMode !== 'list');
+  $('weekViewContainer').classList.toggle('hidden', state.viewMode !== 'week');
+  $('calViewContainer').classList.toggle('hidden', state.viewMode !== 'calendar');
+
+  if (state.viewMode === 'list') {
+    renderScheduleTableAndCards(filtered, conflicts);
+    renderPastSchedules(pastItems, activeYm);
+  } else if (state.viewMode === 'week') {
+    renderWeekView(weekDates, filtered, conflicts);
+  } else {
+    renderCalendarView(filtered, conflicts);
+  }
+  if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
+}
+
+export function cancelledBadgeHtml(s) {
+  const parts = [];
+  if (isCancelledSchedule(s)) {
+    parts.push(`<span class="badge badge-cancelled" style="margin-right:4px;">${s.daouDeleted ? '다우 취소' : '취소됨'}</span>`);
+  }
+  if (s.visibility === 'private') {
+    parts.push('<span class="badge badge-private" style="margin-right:4px;">본인·부서장</span>');
+  }
+  return parts.join('');
+}
+
+export function managerCellHtml(s) {
+  if (s.assignments) {
+    const chips = [];
+    for (const dept of DEPT_TASKS) {
+      const deptData = s.assignments[dept.key];
+      if (!deptData) continue;
+      const names = new Set();
+      const tipRows = [];
+      for (const task of dept.tasks) {
+        const td = deptData[task.key];
+        if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+          for (const m of td.members) names.add(m);
+          tipRows.push({
+            task: task.label,
+            internal: td.members.filter((m) => !EXTERNAL_LABELS.has(m)),
+            external: td.members.filter((m) => EXTERNAL_LABELS.has(m)),
+            vehicle: td.vehicle || '',
+          });
+        }
+      }
+      if (names.size > 0) {
+        const tipAttr = tipRows.length > 0 ? ` data-dept-tip="${esc(JSON.stringify(tipRows))}"` : '';
+        const namesHtml = Array.from(names)
+          .map((n) => `<span class="dept-name-item">${esc(n)}</span>`)
+          .join('<span class="dept-name-sep" aria-hidden="true">·</span>');
+        chips.push(
+          `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${namesHtml}</span></span>`
+        );
+      }
+    }
+    if (chips.length > 0) {
+      return `<div class="dept-assign-wrap">${chips.join('')}</div>`;
+    }
+  }
+  if ((s.managers || []).length > 0) {
+    return `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
+  }
+  if (s.visibility === 'private') {
+    return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
+  }
+  if (isAttendanceSchedule(s)) {
+    return '<span class="badge badge-info">근태</span>';
+  }
+  if (isInfoOnly(s)) {
+    return '<span class="badge badge-info">정보 확인용</span>';
+  }
+  return '<span class="badge badge-unassigned">미배정</span>';
+}
+
+export function timeLabel(s) {
+  if (isAllDaySchedule(s)) return '종일';
+  return s.endTime && s.endTime !== s.startTime ? `${s.startTime} ~ ${s.endTime}` : s.startTime;
+}
+
+function renderScheduleTableAndCards(items, conflicts) {
+  const table = $('scheduleTable');
+  const mList = $('mobileScheduleList');
+  const isMobile = window.innerWidth <= 960;
+
+  const replaceTableBodies = (bodiesHtml) => {
+    if (!table) return;
+    table.querySelectorAll('tbody').forEach((el) => el.remove());
+    table.insertAdjacentHTML('beforeend', bodiesHtml);
+  };
+
+  if (items.length === 0) {
+    if (isMobile) {
+      replaceTableBodies('<tbody></tbody>');
+      mList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</div>';
+    } else {
+      mList.innerHTML = '';
+      replaceTableBodies('<tbody><tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px;">해당 조건의 일정이 없습니다.</td></tr></tbody>');
+    }
+    return;
+  }
+
+  const grouped = new Map();
+  for (const s of items) {
+    if (!grouped.has(s.date)) grouped.set(s.date, []);
+    grouped.get(s.date).push(s);
+  }
+  const todayStr = getTodayKstStr();
+
+  if (!isMobile) {
+    mList.innerHTML = '';
+    const bodies = [];
+    for (const [dateStr, group] of grouped.entries()) {
+      const isToday = dateStr === todayStr;
+      const rows = [`
+        <tr class="date-divider-row" data-row-date="${esc(dateStr)}">
+          <td colspan="3">
+            <div class="date-divider-inner">
+              ${dateBadgeHtml(dateStr)}
+              ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+              <span class="date-count-text">${group.length}건</span>
+              <button type="button" class="btn-briefing-copy" data-copy-briefing="${esc(dateStr)}" title="이 날짜 브리핑 복사" aria-label="이 날짜 브리핑 복사">${COPY_ICON_SVG}</button>
+            </div>
+          </td>
+        </tr>
+      `];
+
+      for (const s of group) {
+        const displayTitle = formatDisplayTitle(s);
+        const theme = getArtistTheme(s);
+        const isCancelled = isCancelledSchedule(s);
+        const conf = conflicts.get(s.id);
+        const confHtml = conf
+          ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
+          : '';
+
+        rows.push(`
+          <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+            <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
+              ${esc(timeLabel(s))}
+            </td>
+            <td>
+              <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+              ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
+            </td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
+          </tr>
+        `);
+      }
+      bodies.push(`<tbody class="date-group-tbody" data-date-group="${esc(dateStr)}">${rows.join('')}</tbody>`);
+    }
+    replaceTableBodies(bodies.join(''));
+    return;
+  }
+
+  replaceTableBodies('<tbody></tbody>');
+  const groupsHtml = [];
+  for (const [dateStr, group] of grouped.entries()) {
+    const isToday = dateStr === todayStr;
+    const cardsHtml = [];
+    for (const s of group) {
+      const displayTitle = formatDisplayTitle(s);
+      const theme = getArtistTheme(s);
+      const isCancelled = isCancelledSchedule(s);
+      const conf = conflicts.get(s.id);
+      cardsHtml.push(`
+        <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+          <div class="card-top">
+            <span style="font-size:12px;font-weight:600;color:var(--muted);">${esc(timeLabel(s))}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              ${cancelledBadgeHtml(s)}
+              ${conf ? `<span class="badge badge-conflict">충돌</span>` : ''}
+            </div>
+          </div>
+          <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+          <div class="card-bottom">
+            <div class="card-meta">
+              ${s.location ? `<span>장소: ${esc(s.location)}</span>` : ''}
+            </div>
+            <div class="card-status-right">
+              ${managerCellHtml(s)}
+            </div>
+          </div>
+        </button>
+      `);
+    }
+    groupsHtml.push(`
+      <div class="mobile-date-group" data-date-group="${esc(dateStr)}">
+        <div class="date-group-header" data-row-date="${esc(dateStr)}">
+          ${dateBadgeHtml(dateStr)}
+          ${isToday ? '<span class="date-today-pill">오늘</span>' : ''}
+          <span class="date-count-text">${group.length}건</span>
+          <button type="button" class="btn-briefing-copy" data-copy-briefing="${esc(dateStr)}" title="이 날짜 브리핑 복사" aria-label="이 날짜 브리핑 복사">${COPY_ICON_SVG}</button>
+        </div>
+        ${cardsHtml.join('')}
+      </div>
+    `);
+  }
+  mList.innerHTML = groupsHtml.join('');
+}
+
+function renderPastSchedules(pastItems, activeYm) {
+  const box = $('pastSchedulesSection');
+  if (!box) return;
+  if (!pastItems || pastItems.length === 0) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const [yStr, mStr] = activeYm.split('-');
+  const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+  const rows = pastItems.map((s) => {
+    const d = new Date(`${s.date}T00:00:00+09:00`);
+    const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
+    const [, mm, dd] = s.date.split('-');
+    const theme = getArtistTheme(s);
+    const mgrText = (s.managers || []).length > 0
+      ? s.managers.join(' · ')
+      : isAttendanceSchedule(s)
+        ? '근태'
+        : isInfoOnly(s)
+          ? '참고용'
+          : '미배정';
+    return `
+      <button type="button" class="past-schedule-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
+        ${dateBadgeHtml(s.date, true)}
+        <span class="past-title">${esc(formatDisplayTitle(s))}</span>
+        <span class="past-mgr">${esc(mgrText)}</span>
+      </button>
+    `;
+  }).join('');
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="past-schedules-head">
+      <span>${Number(yStr)}년 ${Number(mStr)}월 지난 스케줄</span>
+      <span class="badge badge-info">${pastItems.length}건</span>
+    </div>
+    <div class="past-schedule-list">${rows}</div>
+  `;
+}
+
+function renderWeekView(weekDates, items, conflicts) {
+  const user = getEffectiveUser();
+  const todayStr = getTodayKstStr();
+  const byDate = new Map();
+  for (const ds of weekDates) byDate.set(ds, []);
+  for (const s of items) {
+    if (byDate.has(s.date)) byDate.get(s.date).push(s);
+  }
+
+  const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+  const stripEl = $('weekMobileStrip');
+  if (stripEl) {
+    stripEl.innerHTML = weekDates.map((ds) => {
+      const d = new Date(`${ds}T00:00:00+09:00`);
+      const dowIdx = d.getDay();
+      const dayNum = Number(ds.split('-')[2]);
+      const cnt = (byDate.get(ds) || []).length;
+      const cls = ds === todayStr ? 'is-today' : dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+      return `
+        <button type="button" class="week-strip-btn ${cls}" data-week-jump="${esc(ds)}">
+          <span>${dowNames[dowIdx]}</span>
+          <strong>${dayNum}</strong>
+          <span class="week-strip-cnt">${cnt > 0 ? `${cnt}건` : '·'}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const colsHtml = weekDates.map((ds) => {
+    const dayItems = (byDate.get(ds) || []).slice().sort((a, b) => {
+      const rA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+      const rB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+      if (rA !== rB) return rA - rB;
+      return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+    });
+    const isToday = ds === todayStr;
+
+    const cardsHtml = dayItems.length === 0
+      ? '<div class="week-empty-col">일정 없음</div>'
+      : dayItems.map((s) => {
+          const theme = getArtistTheme(s);
+          const conf = conflicts.get(s.id);
+          return `
+            <button type="button" class="week-card ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
+              <div class="week-card-top">
+                <span>${esc(timeLabel(s))}</span>
+                <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
+              </div>
+              <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
+              ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
+              <div class="week-card-foot">${managerCellHtml(s)}</div>
+            </button>
+          `;
+        }).join('');
+
+    return `
+      <div class="week-day-col ${isToday ? 'is-today' : ''}" id="weekCol-${esc(ds)}">
+        <div class="week-day-head">
+          <div class="week-day-head-left">
+            ${dateBadgeHtml(ds, true)}
+            <span class="date-count-text">${dayItems.length}건</span>
+          </div>
+          <div class="week-day-head-actions">
+            <button type="button" class="btn-briefing-copy" style="margin-left:0;width:22px;height:22px;" data-copy-briefing="${esc(ds)}" title="이 날짜 브리핑 복사" aria-label="이 날짜 브리핑 복사">${COPY_ICON_SVG}</button>
+            ${user?.canCreate ? `<button type="button" class="week-icon-btn" data-add-on-date="${esc(ds)}" title="이 날짜에 일정 등록">+</button>` : ''}
+          </div>
+        </div>
+        <div class="week-day-body">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  $('weekBoardGrid').innerHTML = colsHtml;
+}
+
+function renderCalendarView(items, conflicts) {
+  const grid = $('calendarGrid');
+  const dows = ['일', '월', '화', '수', '목', '금', '토'];
+  const firstDay = new Date(state.year, state.month - 1, 1);
+  const lastDate = new Date(state.year, state.month, 0).getDate();
+  const startDow = firstDay.getDay();
+  const todayStr = getTodayKstStr();
+
+  const byDate = new Map();
+  for (const s of items) {
+    if (!byDate.has(s.date)) byDate.set(s.date, []);
+    byDate.get(s.date).push(s);
+  }
+
+  const cells = dows.map((d, idx) => {
+    const cls = idx === 0 ? 'sun' : idx === 6 ? 'sat' : '';
+    return `<div class="cal-dow ${cls}">${d}</div>`;
+  });
+
+  for (let i = 0; i < startDow; i++) {
+    cells.push('<div class="cal-cell other"></div>');
+  }
+
+  for (let day = 1; day <= lastDate; day++) {
+    const ds = `${state.year}-${pad2(state.month)}-${pad2(day)}`;
+    const dowIdx = (startDow + day - 1) % 7;
+    const dayCls = [
+      dowIdx === 0 ? 'sun' : dowIdx === 6 ? 'sat' : '',
+      ds === todayStr ? 'today' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const dayItems = byDate.get(ds) || [];
+    const prioritized = [...dayItems].sort((a, b) => {
+      const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+      const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+      return rankA - rankB;
+    });
+
+    const dots = prioritized
+      .slice(0, 6)
+      .map((s) => {
+        const cls =
+          isCancelledSchedule(s)
+            ? 'cancelled'
+            : isInfoOnly(s)
+              ? 'info'
+              : !hasAnyAssignment(s)
+                ? 'unassigned'
+                : '';
+        return `<span class="cal-dot ${cls}"></span>`;
+      })
+      .join('');
+
+    const visibleBars = prioritized.slice(0, 2);
+    const minis = visibleBars
+      .map((s) => {
+        const displayTitle = formatDisplayTitle(s);
+        const infoOnly = isInfoOnly(s);
+        const theme = getArtistTheme(s);
+        const isUnassigned = !infoOnly && !isCancelledSchedule(s) && !hasAnyAssignment(s);
+        return `
+          <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${isCancelledSchedule(s) ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+            ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}
+            <span class="cal-item-mini-text">${esc(displayTitle)}</span>
+          </div>
+        `;
+      })
+      .join('');
+
+    const remainCount = prioritized.length - visibleBars.length;
+
+    cells.push(`
+      <div role="button" tabindex="0" class="cal-cell ${state.selectedDate === ds ? 'selected' : ''}" data-select-date="${ds}">
+        <div class="cal-day-head">
+          <span class="cal-day ${dayCls}">${day}</span>
+          ${dayItems.length > 0 ? `<span class="cal-count-pill">${dayItems.length}건</span>` : ''}
+        </div>
+        <div class="cal-dot-row">${dots}</div>
+        <div class="cal-items-wrap">${minis}</div>
+        ${remainCount > 0 ? `<div class="cal-more">+${remainCount}건</div>` : ''}
+      </div>
+    `);
+  }
+
+  const totalSlots = startDow + lastDate;
+  const trailing = (7 - (totalSlots % 7)) % 7;
+  for (let i = 0; i < trailing; i++) {
+    cells.push('<div class="cal-cell other"></div>');
+  }
+
+  grid.innerHTML = cells.join('');
+
+  const user = getEffectiveUser();
+  const selectedItems = byDate.get(state.selectedDate) || [];
+  const calRightHtml = `
+    <div class="cal-head-right-group">
+      <button type="button" class="btn-briefing-copy" style="margin-left:0;" data-copy-briefing="${esc(state.selectedDate)}" title="이 날짜 브리핑 복사" aria-label="이 날짜 브리핑 복사">${COPY_ICON_SVG}</button>
+      ${user?.canCreate ? `<button type="button" class="btn btn-primary btn-sm cal-date-add-btn" data-add-on-date="${esc(state.selectedDate)}">+ 등록</button>` : ''}
+    </div>
+  `;
+
+  state.calDayMap = byDate;
+  state.calConflictsMap = conflicts;
+  if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+
+  $('calendarAgenda').innerHTML = renderDateGroupBlock(state.selectedDate, selectedItems, {
+    conflicts,
+    headerRightHtml: calRightHtml,
+    emptyText: '등록된 일정이 없습니다.',
+    showLocation: true,
+  });
+
+  if (!$('calDayModal').classList.contains('hidden') && state.calDayModalDate) {
+    renderCalDayModal(state.calDayModalDate);
+  }
+}
+
+export function renderCalDayModal(dateStr) {
+  if (!dateStr) return;
+  const user = getEffectiveUser();
+  const dayItems = (state.calDayMap.get(dateStr) || [])
+    .slice()
+    .sort((a, b) => {
+      const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+      const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+      if (rankA !== rankB) return rankA - rankB;
+      return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+    });
+
+  $('calDayModalHeadLeft').innerHTML = `
+    ${dateBadgeHtml(dateStr)}
+    ${ddayPillHtml(dateStr)}
+    <span class="date-count-text">${dayItems.length}건</span>
+  `;
+  $('btnCalDayAdd').classList.toggle('hidden', !user?.canCreate);
+  $('calDayModalBody').innerHTML = `<div class="grouped-date-items">${renderDateGroupItemsHtml(dayItems, {
+    conflicts: state.calConflictsMap,
+    emptyText: '등록된 일정이 없습니다.',
+    showLocation: true,
+  })}</div>`;
+}
+
+export function openCalDayModal(dateStr) {
+  if (!dateStr) return;
+  state.calDayModalDate = dateStr;
+  renderCalDayModal(dateStr);
+  openModal('calDayModal');
+  const modalInner = document.querySelector('#calDayModal .modal');
+  if (modalInner) modalInner.scrollTop = 0;
+}
+
+function renderMySchedulesTab() {
+  const user = getEffectiveUser();
+  if (!user) return;
+  const ym = ymKey(state.year, state.month);
+  syncAllMonthLabels();
+
+  const teamInfo = TEAM_META[user.team || 'none'] || null;
+  const teamBadgeHtml = teamInfo
+    ? `<span class="uc-team ${teamInfo.cls}">${esc(teamInfo.label)}</span>`
+    : '';
+  $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
+
+  const mine = getVisibleSchedules()
+    .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isMySchedule(s, user))
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+  const todayStr = getTodayKstStr();
+  const upcoming = mine.find((s) => s.date >= todayStr);
+  const weekendDays = new Set(
+    mine
+      .map((s) => s.date)
+      .filter((ds) => {
+        const d = new Date(`${ds}T00:00:00+09:00`).getDay();
+        return d === 0 || d === 6;
+      })
+  ).size;
+  const weekendJobs = mine.filter((s) => {
+    const d = new Date(`${s.date}T00:00:00+09:00`).getDay();
+    return d === 0 || d === 6;
+  }).length;
+
+  const nextDdayDiff = upcoming ? getDdayDiff(upcoming.date) : null;
+  const nextDdayLabel =
+    nextDdayDiff === 0
+      ? '오늘 일정'
+      : nextDdayDiff === 1
+        ? '내일 (D-1)'
+        : nextDdayDiff !== null
+          ? `D-${nextDdayDiff}`
+          : '예정 일정 없음';
+
+  const stripEl = $('mySummaryStrip');
+  if (stripEl) {
+    stripEl.innerHTML = `
+      <div class="my-summary-card is-highlight">
+        <span class="my-sum-label">다가오는 내 일정</span>
+        <span class="my-sum-value">${esc(nextDdayLabel)}</span>
+        <span class="my-sum-sub">${upcoming ? esc(formatDisplayTitle(upcoming)) : '이번 달 남은 배정 없음'}</span>
+      </div>
+      <div class="my-summary-card">
+        <span class="my-sum-label">${state.month}월 총 배정</span>
+        <span class="my-sum-value">${mine.length}건</span>
+        <span class="my-sum-sub">평일 ${mine.length - weekendJobs}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
+      </div>
+      <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
+        <span class="my-sum-label">${state.month}월 주말 근무</span>
+        <span class="my-sum-value">${weekendDays > 0 ? `주말 ${weekendDays}일` : '주말 근무 없음'}</span>
+        <span class="my-sum-sub">${weekendJobs > 0 ? `주말 배정 ${weekendJobs}건` : '평일 일정만 배정됨'}</span>
+      </div>
+    `;
+  }
+
+  renderMyChangesBannerInto($('myChangesBannerTab'));
+  $('mySchedulesCountBadge').textContent = `${mine.length}건`;
+  $('mySchedulesList').innerHTML = renderGroupedDetailList(mine);
+}
+
+export function getVisibleTabOrder() {
+  return Array.from(document.querySelectorAll('#desktopTabs [data-tab]'))
+    .filter((btn) => !btn.classList.contains('hidden'))
+    .map((btn) => btn.dataset.tab);
+}
+
+export function switchTab(nextTab, pushHistory = true, dirHint = null) {
+  if (!nextTab) return;
+  if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+  if (state.activeTab === nextTab) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const order = getVisibleTabOrder();
+  const prevIdx = order.indexOf(state.activeTab);
+  const nextIdx = order.indexOf(nextTab);
+  const animClass =
+    dirHint === 'next'
+      ? 'tab-enter-right'
+      : dirHint === 'prev'
+        ? 'tab-enter-left'
+        : prevIdx !== -1 && nextIdx !== -1
+          ? nextIdx > prevIdx
+            ? 'tab-enter-right'
+            : 'tab-enter-left'
+          : 'tab-enter-fade';
+
+  state.activeTab = nextTab;
+  renderAppShell();
+  renderActiveTab();
+
+  const nextSec = $(`tab-${nextTab}`);
+  if (nextSec) {
+    nextSec.classList.remove('tab-enter-right', 'tab-enter-left', 'tab-enter-fade');
+    void nextSec.offsetWidth;
+    nextSec.classList.add(animClass);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (typeof updateStickyOffsets === 'function') requestAnimationFrame(updateStickyOffsets);
+  if (pushHistory) {
+    history.pushState({ tab: nextTab }, '');
+  }
+}
+
+export function pushNavHistory() {
+  history.pushState(
+    {
+      tab: state.activeTab,
+      viewMode: state.viewMode,
+      year: state.year,
+      month: state.month,
+      listBaseDate: state.listBaseDate,
+      weekBaseDate: state.weekBaseDate,
+      selectedDate: state.selectedDate,
+    },
+    ''
+  );
+}
+
+export function handleMonthChange(delta) {
+  const prevYear = state.year;
+  state.month += delta;
+  if (state.month < 1) { state.month = 12; state.year--; }
+  if (state.month > 12) { state.month = 1; state.year++; }
+  const nextYm = ymKey(state.year, state.month);
+  const todayStr = getTodayKstStr();
+  if (!state.selectedDate || !state.selectedDate.startsWith(nextYm)) {
+    state.selectedDate = nextYm === todayStr.slice(0, 7) ? todayStr : `${nextYm}-01`;
+  }
+  state.qaTouchedIds.clear();
+  pushNavHistory();
+
+  if (!ensureSchedulesCoverMonth(state.year, state.month)) {
+    renderActiveTab();
+  }
+}
+
+export function handleDateShift(deltaDays) {
+  const d = new Date(`${state.listBaseDate}T00:00:00+09:00`);
+  d.setDate(d.getDate() + deltaDays);
+  const nextY = d.getFullYear();
+  const nextM = d.getMonth() + 1;
+  state.listBaseDate = `${nextY}-${pad2(nextM)}-${pad2(d.getDate())}`;
+  state.year = nextY;
+  state.month = nextM;
+  state.qaTouchedIds.clear();
+  pushNavHistory();
+
+  if (!ensureSchedulesCoverMonth(nextY, nextM)) {
+    renderSchedulesTab();
+  }
+}
+
+export function handleListMonthShift(deltaMonths) {
+  const [curY, curM] = state.listBaseDate.split('-').map(Number);
+  const d = new Date(curY, curM - 1 + deltaMonths, 1);
+  const nextY = d.getFullYear();
+  const nextM = d.getMonth() + 1;
+  const targetYm = ymKey(nextY, nextM);
+  const todayStr = getTodayKstStr();
+  state.listBaseDate = targetYm === todayStr.slice(0, 7) ? todayStr : `${targetYm}-01`;
+  state.year = nextY;
+  state.month = nextM;
+  state.qaTouchedIds.clear();
+  pushNavHistory();
+
+  if (!ensureSchedulesCoverMonth(nextY, nextM)) {
+    renderSchedulesTab();
+  }
+}
+
+export function handleWeekShift(deltaWeeks) {
+  const nextStr = shiftDateStr(state.weekBaseDate || getTodayKstStr(), deltaWeeks * 7);
+  state.weekBaseDate = nextStr;
+  const [nextY, nextM] = nextStr.split('-').map(Number);
+  state.year = nextY;
+  state.month = nextM;
+  pushNavHistory();
+  const wkDates = getWeekDates(nextStr);
+  if (!ensureSchedulesCoverRange(wkDates[0], wkDates[6])) {
+    renderSchedulesTab();
+  }
+}
+
+// 상단 헤더 · 데스크톱 탭 바 · 각 탭 고정 헤더 실제 높이 동적 계산
+export function updateStickyBarStuck() {
+  const topbar = document.querySelector('.topbar');
+  const tabsBar = $('desktopTabsBar');
+  const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
+  const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
+  const navH = topbarH + tabsH;
+
+  if (tabsBar && tabsH > 0) {
+    tabsBar.classList.toggle('is-stuck', tabsBar.getBoundingClientRect().top <= topbarH + 1);
+  }
+
+  document.querySelectorAll('.sched-sticky-bar, .tab-sticky-head').forEach((el) => {
+    if (el.offsetHeight === 0) return;
+    el.classList.toggle('is-stuck', el.getBoundingClientRect().top <= navH + 1);
+  });
+}
+
+export function updateStickyOffsets() {
+  const topbar = document.querySelector('.topbar');
+  const tabsBar = $('desktopTabsBar');
+  const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
+  const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
+
+  if (topbarH > 0) {
+    document.documentElement.style.setProperty('--topbar-h', `${topbarH}px`);
+  }
+  document.documentElement.style.setProperty('--tabs-h', `${tabsH}px`);
+  document.documentElement.style.setProperty('--nav-h', `${topbarH + tabsH}px`);
+
+  const bar = $('schedStickyBar');
+  if (bar && bar.offsetHeight > 0) {
+    document.documentElement.style.setProperty('--sched-sticky-h', `${Math.round(bar.getBoundingClientRect().height)}px`);
+  }
+  const thead = document.querySelector('#scheduleTable thead');
+  if (thead && thead.offsetHeight > 0) {
+    document.documentElement.style.setProperty('--thead-h', `${Math.round(thead.getBoundingClientRect().height)}px`);
+  }
+  updateStickyBarStuck();
+}
+
+// PC 호버 & 모바일 탭 공용 플로팅 툴팁 (부서 칩 + 캘린더 일자 미리보기)
+export const floatingTip = document.createElement('div');
+
+floatingTip.className = 'floating-tooltip hidden';
+
+document.body.appendChild(floatingTip);
+
+function clearCalTipTimer() {
+  if (appRuntime.calTipTimer) {
+    clearTimeout(appRuntime.calTipTimer);
+    appRuntime.calTipTimer = null;
+  }
+  appRuntime.pendingCalTipCell = null;
+}
+
+function formatCalTipAssignSummary(s) {
+  if (s.assignments) {
+    const names = new Set();
+    for (const dept of DEPT_TASKS) {
+      const dData = s.assignments[dept.key];
+      if (!dData) continue;
+      for (const task of dept.tasks) {
+        const td = dData[task.key];
+        if (td && !td.none && Array.isArray(td.members)) {
+          for (const m of td.members) names.add(m);
+        }
+      }
+    }
+    if (names.size > 0) {
+      const arr = Array.from(names);
+      const text = arr.length > 3 ? `${arr.slice(0, 3).join(', ')} 외 ${arr.length - 3}명` : arr.join(', ');
+      return { text, cls: '' };
+    }
+  }
+  if ((s.managers || []).length > 0) {
+    const arr = s.managers;
+    const text = arr.length > 3 ? `${arr.slice(0, 3).join(', ')} 외 ${arr.length - 3}명` : arr.join(', ');
+    return { text, cls: '' };
+  }
+  if (s.visibility === 'private') {
+    return { text: `${s.createdByName || '개인'} · 비공개`, cls: 'is-info' };
+  }
+  if (isAttendanceSchedule(s)) {
+    return { text: '근태', cls: 'is-info' };
+  }
+  if (isInfoOnly(s)) {
+    return { text: '정보 확인용', cls: 'is-info' };
+  }
+  return { text: '미배정', cls: 'is-unassigned' };
+}
+
+export function showDeptTooltip(chip) {
+  if (!chip) return;
+  clearCalTipTimer();
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = chip;
+  floatingTip.classList.remove('is-cal-preview');
+  try {
+    const rows = JSON.parse(chip.dataset.deptTip || '[]');
+    floatingTip.innerHTML = rows
+      .map((r) => {
+        const parts = [];
+        if (r.internal.length > 0) {
+          parts.push(`<span>${esc(r.internal.join(', '))}</span>`);
+          if (r.vehicle) {
+            parts.push(`<span class="tip-vehicle-badge">${esc(r.vehicle)}</span>`);
+          }
+        }
+        if (r.external.length > 0) {
+          parts.push(`<span class="tip-ext-text">${esc(r.external.join(', '))}</span>`);
+        }
+        return `<div class="tip-row"><span class="tip-task">${esc(r.task)}</span><span class="tip-members">${parts.join('')}</span></div>`;
+      })
+      .join('');
+  } catch (_) {
+    floatingTip.textContent = chip.dataset.deptTip || '';
+  }
+  floatingTip.classList.remove('hidden');
+  const rect = chip.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const left = Math.min(
+    Math.max(8, rect.right - tipRect.width),
+    window.innerWidth - tipRect.width - 8
+  );
+  floatingTip.style.top = `${top}px`;
+  floatingTip.style.left = `${left}px`;
+}
+
+export function showCalDayTooltip(cell) {
+  if (!cell || window.innerWidth <= 960 || document.body.classList.contains('modal-open')) return;
+  const dateStr = cell.dataset.selectDate;
+  if (!dateStr) return;
+  const rawItems = state.calDayMap.get(dateStr) || [];
+  if (rawItems.length === 0) return;
+
+  const sorted = [...rawItems].sort((a, b) => {
+    const rankA = isAttendanceSchedule(a) ? 2 : isInfoOnly(a) ? 1 : 0;
+    const rankB = isAttendanceSchedule(b) ? 2 : isInfoOnly(b) ? 1 : 0;
+    if (rankA !== rankB) return rankA - rankB;
+    return `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`);
+  });
+
+  const d = new Date(`${dateStr}T00:00:00+09:00`);
+  const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+  const dowIdx = isNaN(d.getTime()) ? -1 : d.getDay();
+  const dow = dowIdx >= 0 ? ` (${dowNames[dowIdx]})` : '';
+  const dowCls = dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+  const [, mm, dd] = dateStr.split('-');
+  const diff = getDdayDiff(dateStr);
+  const ddayHtml = diff === 0
+    ? '<span class="cal-tip-dday is-today">오늘</span>'
+    : diff === 1
+      ? '<span class="cal-tip-dday is-soon">내일</span>'
+      : diff !== null && diff > 1 && diff <= 7
+        ? `<span class="cal-tip-dday">D-${diff}</span>`
+        : '';
+
+  const MAX_TIP_ITEMS = 10;
+  const shown = sorted.slice(0, MAX_TIP_ITEMS);
+  const remain = sorted.length - shown.length;
+
+  const listHtml = shown.map((s) => {
+    const theme = getArtistTheme(s);
+    const conf = state.calConflictsMap.get(s.id);
+    const assign = formatCalTipAssignSummary(s);
+    const tags = [];
+    if (isCancelledSchedule(s)) tags.push(`<span class="cal-tip-tag is-cancel">${s.daouDeleted ? '다우 취소' : '취소'}</span>`);
+    if (s.visibility === 'private') tags.push('<span class="cal-tip-tag is-priv">비공개</span>');
+    if (conf) tags.push(`<span class="cal-tip-tag is-conf">충돌 ${conf.length}</span>`);
+    if (String(s.memo || '').trim()) tags.push('<span class="cal-tip-tag">메모</span>');
+    return `
+      <div class="cal-tip-item ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--tip-accent:${theme.accent};">
+        <div class="cal-tip-item-top">
+          <span class="cal-tip-time">${esc(timeLabel(s))}</span>
+          ${tags.join('')}
+        </div>
+        <div class="cal-tip-title">${esc(formatDisplayTitle(s))}</div>
+        <div class="cal-tip-meta ${assign.cls}">${esc(assign.text)}</div>
+      </div>
+    `;
+  }).join('');
+
+  appRuntime.activeTipChip = null;
+  appRuntime.activeCalTipCell = cell;
+  floatingTip.classList.add('is-cal-preview');
+  floatingTip.innerHTML = `
+    <div class="cal-tip-head">
+      <span class="cal-tip-date ${dowCls}">${Number(mm)}.${pad2(Number(dd))}${dow}</span>
+      ${ddayHtml}
+      <span class="cal-tip-count">${sorted.length}건</span>
+    </div>
+    <div class="cal-tip-list">${listHtml}</div>
+    ${remain > 0 ? `<div class="cal-tip-more">+${remain}건 더 있음 · 클릭하여 전체 보기</div>` : ''}
+  `;
+  floatingTip.classList.remove('hidden');
+
+  const rect = cell.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 10;
+
+  let left;
+  if (rect.right + 10 + tipRect.width <= vw - margin) {
+    left = rect.right + 10;
+  } else if (rect.left - 10 - tipRect.width >= margin) {
+    left = rect.left - 10 - tipRect.width;
+  } else {
+    left = Math.min(Math.max(margin, rect.left + (rect.width - tipRect.width) / 2), vw - tipRect.width - margin);
+  }
+
+  const top = Math.min(
+    Math.max(margin, rect.top - 4),
+    Math.max(margin, vh - tipRect.height - margin)
+  );
+  floatingTip.style.top = `${top}px`;
+  floatingTip.style.left = `${left}px`;
+}
+
+export function hideDeptTooltip() {
+  clearCalTipTimer();
+  appRuntime.activeTipChip = null;
+  appRuntime.activeCalTipCell = null;
+  floatingTip.classList.add('hidden');
+  floatingTip.classList.remove('is-cal-preview');
+}
+
+export function showBusyTooltip(el) {
+  if (!el) return;
+  clearCalTipTimer();
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = el;
+  floatingTip.classList.remove('is-cal-preview');
+  try {
+    const data = JSON.parse(el.dataset.busyTip || '{}');
+    const rows = (data.items || []).map(
+      (it) => `<div class="tip-row"><span class="tip-task">${esc(it.time)}</span><span class="tip-members">${esc(it.title)}</span></div>`
+    ).join('');
+    floatingTip.innerHTML = `
+      <div style="font-size:11px;font-weight:800;color:#fcd34d;margin-bottom:2px;">${esc(data.date || '')} ${esc(data.name || '')} 당일 기배정</div>
+      ${rows}
+    `;
+  } catch (_) {
+    floatingTip.textContent = '당일 다른 일정 배정됨';
+  }
+  floatingTip.classList.remove('hidden');
+  const rect = el.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
+  floatingTip.style.top = `${top}px`;
+  floatingTip.style.left = `${left}px`;
+}
+
+// 모바일 좌우 스와이프로 탭 자연스럽게 전환 (가로 스크롤 영역 자동 보호)
+export function isInsideHorizontalScroller(target) {
+  if (!target || typeof target.closest !== 'function') return false;
+  if (target.closest('.quick-chips, .impersonate-chips, .annual-chip-group, .table-wrap, .vb-week-wrap, .annual-matrix-wrap, .annual-cat-table-wrap, input, select, textarea, .modal-backdrop')) {
+    return true;
+  }
+  let el = target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el.scrollWidth > el.clientWidth + 2) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+

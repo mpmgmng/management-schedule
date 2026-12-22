@@ -1,0 +1,1292 @@
+// MPMG MUSIC Schedule v55 — modals.js
+
+import {
+  $,
+  ALLOWED_LOAN_TEAMS,
+  ARTIST_KR_NAMES,
+  DEPT_TASKS,
+  EXTERNAL_LABELS,
+  INFO_ONLY_CATEGORIES,
+  ROLE_DESCRIPTIONS,
+  ROLE_LABELS,
+  ROLE_PRESETS,
+  TEAM_META,
+  VEHICLE_LIST,
+  VEHICLE_META,
+  VEHICLE_OWNER_GROUPS,
+  appRuntime,
+  state,
+} from './firebase-state.js?v=55';
+import {
+  canBookVehicleForUser,
+  canDeleteScheduleItem,
+  canManageVehicleLoans,
+  dateBadgeHtml,
+  esc,
+  findScheduleById,
+  formatDisplayTitle,
+  formatShortDateLabel,
+  formatShortTimestamp,
+  formatWeekRangeLabel,
+  getAllArtists,
+  getArtistDisplayName,
+  getArtistTheme,
+  getEffectiveUser,
+  getLoanTeamTheme,
+  getMemberBusyMapForDate,
+  getRealStaffProfile,
+  getStoredThemeMode,
+  getTaskExtraOptions,
+  getTaskMemberOptions,
+  getTodayKstStr,
+  getVehicleDayStatus,
+  getVehicleOwner,
+  getVehicleUsageMapForDate,
+  getVehiclesForDept,
+  getWeekDates,
+  hasAnyAssignment,
+  isAdminRole,
+  isDarkThemeActive,
+  isInfoOnly,
+  isStylistStaff,
+  markScheduleSeen,
+  showToast,
+  syncThemeButtonsUI,
+} from './utils.js?v=55';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=55';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=55';
+import { updateScheduleMapLinks } from './transit.js?v=55';
+
+let lockedScrollY = 0;
+
+let isBodyScrollLocked = false;
+
+function syncBodyScrollLock() {
+  const hasOpenModal = document.querySelector('.modal-backdrop:not(.hidden)') !== null;
+  if (hasOpenModal && !isBodyScrollLocked) {
+    lockedScrollY = window.scrollY || window.pageYOffset || 0;
+    isBodyScrollLocked = true;
+    document.body.classList.add('modal-open');
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+  } else if (!hasOpenModal && isBodyScrollLocked) {
+    isBodyScrollLocked = false;
+    document.body.classList.remove('modal-open');
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.width = '';
+    window.scrollTo(0, lockedScrollY);
+  }
+}
+
+// [v24] 모바일 공용 선택 바텀시트 (네이티브 OS 선택 팝업 일괄 통일)
+export const MOBILE_SELECT_SELECTOR = '#filterArtist, #filterManager, #vlVehicle, #schArtist, #stfTeam, #stfRole, .qa-vehicle-select';
+
+export function syncMobileSelectTrigger(sel) {
+  if (!sel || sel.tagName !== 'SELECT') return;
+  sel.classList.add('mobile-select-native');
+  let trigger = sel._mobileTrigger;
+  if (!trigger || !trigger.isConnected || trigger.previousElementSibling !== sel) {
+    const nextEl = sel.nextElementSibling;
+    if (nextEl && nextEl.classList?.contains('mobile-select-trigger')) {
+      trigger = nextEl;
+    } else {
+      trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'mobile-select-trigger';
+      trigger.innerHTML = '<span class="ms-label"></span><span class="ms-caret">▾</span>';
+      sel.insertAdjacentElement('afterend', trigger);
+    }
+    sel._mobileTrigger = trigger;
+    trigger._targetSelect = sel;
+  }
+
+  const isQaVeh = sel.classList.contains('qa-vehicle-select');
+  trigger.classList.toggle('is-qa-veh', isQaVeh);
+  trigger.classList.toggle('is-form-sel', !isQaVeh);
+  trigger.classList.toggle('is-empty', isQaVeh && !sel.value);
+  trigger.classList.toggle('hidden', sel.classList.contains('hidden'));
+  trigger.disabled = Boolean(sel.disabled);
+
+  const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+  const labelText = selectedOpt ? selectedOpt.textContent.trim() : '선택';
+  const lblEl = trigger.querySelector('.ms-label');
+  if (lblEl) lblEl.textContent = labelText;
+}
+
+export function syncMobileSelectTriggers(root = document) {
+  if (!root) return;
+  root.querySelectorAll(MOBILE_SELECT_SELECTOR).forEach((sel) => {
+    syncMobileSelectTrigger(sel);
+  });
+}
+
+function getSelectSheetTitle(sel) {
+  if (!sel) return '항목 선택';
+  if (sel.dataset.sheetTitle) return sel.dataset.sheetTitle;
+  if (sel.id) {
+    const lbl = document.querySelector(`label[for="${sel.id}"]`);
+    if (lbl && lbl.textContent.trim()) return lbl.textContent.trim();
+  }
+  if (sel.getAttribute('aria-label')) return sel.getAttribute('aria-label');
+  return '항목 선택';
+}
+
+export function openSelectSheet(sel) {
+  if (!sel || sel.disabled) return;
+  appRuntime.activeSelectSheetTarget = sel;
+  $('selectSheetTitle').textContent = getSelectSheetTitle(sel);
+
+  const parts = [];
+  let optIndex = 0;
+  const appendOptionBtn = (opt) => {
+    const idx = optIndex++;
+    const isSelected = idx === sel.selectedIndex;
+    const isDisabled = Boolean(opt.disabled);
+    parts.push(
+      `<button type="button" class="select-sheet-opt ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}" data-sheet-opt-idx="${idx}" ${isDisabled ? 'disabled' : ''}><span>${esc(opt.textContent.trim())}</span>${isSelected ? '<span class="select-sheet-check">✓</span>' : ''}</button>`
+    );
+  };
+
+  for (const child of Array.from(sel.children)) {
+    if (child.tagName === 'OPTGROUP') {
+      parts.push(`<div class="select-sheet-group-label">${esc(child.label || '')}</div>`);
+      for (const opt of Array.from(child.children)) {
+        if (opt.tagName === 'OPTION') appendOptionBtn(opt);
+      }
+    } else if (child.tagName === 'OPTION') {
+      appendOptionBtn(child);
+    }
+  }
+
+  const bodyEl = $('selectSheetBody');
+  bodyEl.innerHTML = parts.join('') || '<div class="grouped-empty-state">선택 가능한 항목이 없습니다.</div>';
+  openModal('selectSheetModal');
+
+  requestAnimationFrame(() => {
+    const selectedBtn = bodyEl.querySelector('.select-sheet-opt.selected');
+    if (selectedBtn) {
+      selectedBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  });
+}
+
+function resolveAppDialog(value) {
+  if (!appRuntime.activeDialogResolver) return;
+  const resolve = appRuntime.activeDialogResolver;
+  appRuntime.activeDialogResolver = null;
+  appRuntime.activeDialogCancelVal = null;
+  appRuntime.activeDialogExpectedText = null;
+  resolve(value);
+}
+
+function openAppDialog(opts = {}) {
+  if (appRuntime.activeDialogResolver) resolveAppDialog(appRuntime.activeDialogCancelVal);
+  const {
+    title = 'MPMG MUSIC Schedule',
+    message = '',
+    mode = 'confirm',
+    okText = '확인',
+    cancelText = '취소',
+    danger = false,
+    placeholder = '',
+    expectedText = null,
+  } = opts;
+
+  $('appDialogTitle').textContent = title;
+  $('appDialogMessage').textContent = message;
+  const okBtn = $('appDialogOk');
+  okBtn.textContent = okText;
+  okBtn.className = `btn btn-sm ${danger ? 'btn-danger' : 'btn-primary'}`;
+
+  const cancelBtn = $('appDialogCancel');
+  cancelBtn.textContent = cancelText;
+  cancelBtn.classList.toggle('hidden', mode === 'alert');
+
+  const inputWrap = $('appDialogInputWrap');
+  const inputEl = $('appDialogInput');
+  const errEl = $('appDialogError');
+  errEl.textContent = '';
+
+  if (mode === 'prompt') {
+    inputWrap.classList.remove('hidden');
+    inputEl.value = '';
+    inputEl.placeholder = placeholder;
+  } else {
+    inputWrap.classList.add('hidden');
+  }
+
+  appRuntime.activeDialogCancelVal = mode === 'prompt' ? null : mode === 'confirm' ? false : undefined;
+  appRuntime.activeDialogExpectedText = mode === 'prompt' ? expectedText : null;
+
+  return new Promise((resolve) => {
+    appRuntime.activeDialogResolver = resolve;
+    openModal('appDialogModal');
+    setTimeout(() => {
+      if (mode === 'prompt') inputEl.focus();
+      else if (danger) cancelBtn.focus();
+      else okBtn.focus();
+    }, 30);
+  });
+}
+
+function showAppAlert(message, title = 'MPMG MUSIC Schedule') {
+  return openAppDialog({ title, message, mode: 'alert', okText: '확인' });
+}
+
+export function showAppConfirm(message, opts = {}) {
+  return openAppDialog({
+    title: opts.title || 'MPMG MUSIC Schedule',
+    message,
+    mode: 'confirm',
+    okText: opts.okText || '확인',
+    cancelText: opts.cancelText || '취소',
+    danger: Boolean(opts.danger),
+  });
+}
+
+export function showAppPrompt(message, opts = {}) {
+  return openAppDialog({
+    title: opts.title || 'MPMG MUSIC Schedule',
+    message,
+    mode: 'prompt',
+    okText: opts.okText || '확인',
+    cancelText: opts.cancelText || '취소',
+    danger: Boolean(opts.danger),
+    placeholder: opts.placeholder || '',
+    expectedText: opts.expectedText ?? null,
+  });
+}
+
+export function getTopOpenModal() {
+  const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+  if (openModals.length === 0) return null;
+  return openModals.sort((a, b) => {
+    const za = parseInt(getComputedStyle(a).zIndex, 10) || 0;
+    const zb = parseInt(getComputedStyle(b).zIndex, 10) || 0;
+    return za - zb;
+  })[openModals.length - 1];
+}
+
+export function openModal(id) {
+  const el = $(id);
+  if (!el || !el.classList.contains('hidden')) return;
+  if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+  el.classList.remove('hidden');
+  syncBodyScrollLock();
+  history.pushState({ modalId: id, tab: state.activeTab }, '');
+}
+
+export function closeModal(id, fromPopstate = false) {
+  const el = $(id);
+  if (!el || el.classList.contains('hidden')) return;
+  if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+  el.classList.add('hidden');
+  syncBodyScrollLock();
+  if (!fromPopstate && history.state?.modalId === id) {
+    appRuntime.ignoringPopstateCount++;
+    history.back();
+  }
+  if (id === 'selectSheetModal') {
+    appRuntime.activeSelectSheetTarget = null;
+  }
+  if (id === 'appDialogModal' && appRuntime.activeDialogResolver) {
+    resolveAppDialog(appRuntime.activeDialogCancelVal);
+  }
+}
+
+export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
+  const fieldEl = $('schManagersField');
+  const labelEl = $('schManagersLabel');
+  const box = $('schManagersBox');
+
+  if (infoOnly) {
+    fieldEl.classList.remove('hidden');
+    labelEl.textContent = '담당자 배정';
+    box.innerHTML =
+      '<span style="font-size:12.5px;color:var(--muted);">담당자 배정이 필요 없는 정보 확인용 일정입니다.</span>';
+    return;
+  }
+
+  if (!canModifyManagers) {
+    const assigned = item && hasAnyAssignment(item);
+    if (!assigned) {
+      fieldEl.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    fieldEl.classList.remove('hidden');
+    labelEl.textContent = '배정 현황';
+
+    const deptBlocks = [];
+    if (item.assignments) {
+      for (const dept of DEPT_TASKS) {
+        const deptData = item.assignments[dept.key];
+        if (!deptData) continue;
+        const taskRows = [];
+        for (const task of dept.tasks) {
+          const td = deptData[task.key];
+          if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+            const vBadge = td.vehicle ? `<span class="readonly-vehicle-tag">${esc(td.vehicle)}</span>` : '';
+            taskRows.push(`
+              <div class="readonly-task-row">
+                <span class="readonly-task-label">${esc(task.label)}</span>
+                <span class="readonly-task-val">${esc(td.members.join(', '))}${vBadge}</span>
+              </div>
+            `);
+          }
+        }
+        if (taskRows.length > 0) {
+          deptBlocks.push(`
+            <div class="readonly-assign-dept">
+              <div class="readonly-dept-title dept-${esc(dept.key)}">${esc(dept.label)}</div>
+              ${taskRows.join('')}
+            </div>
+          `);
+        }
+      }
+    }
+    if (deptBlocks.length === 0 && (item.managers || []).length > 0) {
+      deptBlocks.push(`
+        <div class="readonly-assign-dept">
+          <div class="readonly-dept-title dept-default">담당자</div>
+          <div class="readonly-task-row">
+            <span class="readonly-task-val">${esc(item.managers.join(', '))}</span>
+          </div>
+        </div>
+      `);
+    }
+    box.innerHTML = `<div class="readonly-assign-list">${deptBlocks.join('')}</div>`;
+    return;
+  }
+
+  fieldEl.classList.remove('hidden');
+  labelEl.textContent = '담당자 배정';
+
+  const user = getEffectiveUser();
+  const isTeamLeadOnly =
+    !isAdminRole(user?.role) &&
+    !user?.canAssignAllDepts &&
+    (user?.role === 'lead' || user?.role === 'manager');
+  const defaultDeptKey =
+    isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
+
+  const saved = item?.assignments || {};
+  const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
+  const targetDateForHints = item?.date || $('schDate')?.value || getTodayKstStr();
+  const modalBusyMap = getMemberBusyMapForDate(targetDateForHints, item?.id || '');
+  const modalVehUsageMap = getVehicleUsageMapForDate(targetDateForHints, item?.id || '');
+
+  const tabsHtml = DEPT_TASKS.map((dept) => {
+    const deptData = saved[dept.key] || {};
+    const hasAny =
+      (dept.key === 'management' && legacyManagers.length > 0) ||
+      dept.tasks.some((t) => {
+        const td = deptData[t.key];
+        return td && !td.none && ((td.members && td.members.length > 0) || td.vehicle);
+      });
+    return `<button type="button" class="dept-tab-btn dept-${dept.key} ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${hasAny ? '<span class="dept-dot"></span>' : ''}</button>`;
+  }).join('');
+
+  const panelsHtml = DEPT_TASKS.map((dept) => {
+    const deptData = saved[dept.key] || {};
+    const deptManagers = getTeamSortedMembers(dept.key);
+    const canModifyThisDept =
+      canModifyManagers && (!isTeamLeadOnly || dept.key === user.team);
+    const tasksHtml = dept.tasks
+      .map((task) => {
+        const td = deptData[task.key] || {};
+        const isNone = Boolean(td.none);
+        const selected = new Set(
+          Array.isArray(td.members)
+            ? td.members
+            : dept.key === 'management' && task.key === 'field'
+              ? legacyManagers
+              : []
+        );
+        const vehicleVal = td.vehicle || '';
+        // 해당 부서·업무 대상 직원만 표시 (매니지먼트 스타일링은 스타일리스트 전용, 기존 저장값은 해제 가능하도록 보존)
+        const taskMembers = getTaskMemberOptions(dept.key, task);
+        const extraOpts = getTaskExtraOptions(task);
+        const extraSaved = Array.from(selected).filter(
+          (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
+        );
+        const options = [...taskMembers, ...extraSaved, ...extraOpts];
+        const inputType = task.multiple ? 'checkbox' : 'radio';
+        const inputName = `assign_${dept.key}_${task.key}`;
+
+        const hasInternalSelected =
+          !isNone && Array.from(selected).some((m) => !EXTERNAL_LABELS.has(m));
+        const nonePillHtml = `
+          <label class="mgr-pill toggle-pill is-none-pill">
+            <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
+            <span class="toggle-dot"></span>
+            <span>없음</span>
+          </label>
+        `;
+
+        const pillsHtml =
+          options
+            .map((opt) => {
+              const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
+              const busyList = (!isExt && task.key !== 'comm')
+                ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
+                : [];
+              const busyTipAttr = busyList.length > 0
+                ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(targetDateForHints), items: busyList.map((b) => ({ time: b.time, title: b.title })) }))}"`
+                : '';
+              const busyDot = busyList.length > 0 ? `<span class="qa-busy-dot">${busyList.length}</span>` : '';
+              return `
+                <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''} ${busyList.length > 0 ? 'is-busy' : ''}"${busyTipAttr}>
+                  <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
+                  <span class="toggle-dot"></span>
+                  <span>${esc(opt)}</span>${busyDot}
+                </label>
+              `;
+            })
+            .join('') + nonePillHtml;
+
+        return `
+          <div class="task-card" data-task-card="${dept.key}_${task.key}">
+            <div class="task-head">
+              <span class="task-title">${task.label}</span>
+            </div>
+            <div class="task-body">
+              <div class="mgr-check-grid">${pillsHtml}</div>
+              ${
+                task.vehicle
+                  ? (() => {
+                      const curV = hasInternalSelected ? vehicleVal : '';
+                      const deptVehList = getVehiclesForDept(dept.key);
+                      const vOpts = curV && !deptVehList.includes(curV) ? [curV, ...deptVehList] : deptVehList;
+                      return `
+                        <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
+                          <div class="vehicle-dropdown" data-vehicle-dropdown="${dept.key}_${task.key}">
+                            <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
+                            <button type="button" class="vehicle-trigger ${curV ? '' : 'is-empty'}" data-vehicle-trigger="${dept.key}_${task.key}" ${canModifyThisDept ? '' : 'disabled'}>
+                              <span data-vehicle-label>${curV ? esc(curV) : '차량 선택 (없음)'}</span>
+                              <span class="v-caret">▾</span>
+                            </button>
+                            <div class="vehicle-menu hidden">
+                              <button type="button" class="vehicle-option ${!curV ? 'selected' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}">차량 선택 (없음)</button>
+                              ${vOpts
+                                .map((v) => {
+                                  const used = modalVehUsageMap.get(v) || [];
+                                  const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
+                                  const statusTag = used.length > 0
+                                    ? `<span class="v-usage-tag">${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} · ${esc(used[0].artistLabel)}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}</span>`
+                                    : '<span class="v-free-tag">배차가능</span>';
+                                  return `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''} ${used.length > 0 ? 'is-in-use' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}"><span>${esc(v)}</span>${statusTag}</button>`;
+                                })
+                                .join('')}
+                            </div>
+                          </div>
+                        </div>`;
+                    })()
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `<div class="dept-panel ${dept.key === defaultDeptKey ? '' : 'hidden'}" data-dept-panel="${dept.key}">${tasksHtml}</div>`;
+  }).join('');
+
+  box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
+}
+
+export function updateVisibilityHint(vis, teamKey, creatorRole = '') {
+  const el = $('schVisHint');
+  if (!el) return;
+  if (vis === 'private') {
+    if (creatorRole === 'admin') {
+      el.textContent = '본인만 볼 수 있는 개인 일정으로 저장됩니다.';
+    } else {
+      const tMeta = teamKey && teamKey !== 'none' ? TEAM_META[teamKey] : null;
+      el.textContent = tMeta
+        ? `작성자 본인과 ${tMeta.label} 부서장(팀장)에게만 표시됩니다.`
+        : '작성자 본인과 총괄 관리자에게만 표시됩니다.';
+    }
+  } else {
+    el.textContent = '모든 직원에게 공개되는 일정입니다.';
+  }
+}
+
+export function openScheduleModal(scheduleId = null, presetDate = '') {
+  ensureVehicleLoansSubscribed();
+  const user = getEffectiveUser();
+  const resolvedId = scheduleId && typeof scheduleId === 'object' ? (scheduleId.id || '') : scheduleId;
+  const item = findScheduleById(resolvedId);
+  const isNew = !item;
+  const infoOnly = isInfoOnly(item);
+  const canModifyFields = isNew ? Boolean(user?.canCreate) : Boolean(user?.canEdit);
+  const canModifyManagers = !infoOnly && Boolean(user?.canAssign);
+
+  $('scheduleModalTitle').textContent = isNew
+    ? '새 스케줄 등록'
+    : infoOnly
+      ? '일정 상세 (정보 확인용)'
+      : '스케줄 상세 / 담당자 배정';
+  const isDaouEarly = item?.source === 'daouoffice';
+  const artistFieldEl = $('schArtistField');
+  const artistSelEl = $('schArtist');
+  if (isDaouEarly) {
+    artistFieldEl.classList.add('hidden');
+  } else {
+    artistFieldEl.classList.remove('hidden');
+    const allArtists = getAllArtists().filter((a) => !INFO_ONLY_CATEGORIES.has(a));
+    const curArtist = item?.artist || state.filters.artist || '';
+    const artistList = curArtist && !allArtists.includes(curArtist) ? [curArtist, ...allArtists] : allArtists;
+    artistSelEl.innerHTML =
+      '<option value="기타">구분 없음 (기타)</option>' +
+      artistList.map((a) => `<option value="${esc(a)}" ${curArtist === a ? 'selected' : ''}>${esc(getArtistDisplayName(a))}</option>`).join('');
+    artistSelEl.disabled = !canModifyFields;
+  }
+
+  $('schId').value = item?.id || '';
+  $('schTitle').value = item ? formatDisplayTitle(item) : '';
+  const dateVal = item?.date || presetDate || getTodayKstStr();
+  const startVal = item?.startTime || '00:00';
+  const endVal = item?.endTime || '00:00';
+  const allDayVal = !startVal || (startVal === '00:00' && (!endVal || endVal === '00:00'));
+
+  $('schDate').value = dateVal;
+  $('schStart').value = allDayVal ? '09:00' : startVal;
+  $('schEnd').value = allDayVal ? '18:00' : endVal;
+  $('schAllDayToggle').checked = allDayVal;
+  $('schTimeRow').classList.toggle('hidden', allDayVal);
+  $('schLocation').value = item?.location || '';
+  $('schMemo').value = item?.memo || '';
+  updateScheduleMapLinks(item?.location || '', item || { id: '', date: dateVal, startTime: startVal, title: '', artist: '', memo: '' });
+
+  // 메모 마지막 수정자 및 이력 표시 (전 직원 열람 가능)
+  const memoMetaEl = $('schMemoMeta');
+  const memoHistEl = $('schMemoHistoryBox');
+  if (memoHistEl) {
+    memoHistEl.classList.add('hidden');
+    memoHistEl.innerHTML = '';
+  }
+  if (memoMetaEl) {
+    if (item?.memoUpdatedBy) {
+      const tCls = TEAM_META[item.memoUpdatedByTeam] ? TEAM_META[item.memoUpdatedByTeam].cls : '';
+      const tsText = formatShortTimestamp(item.memoUpdatedAtMs || item.memoHistory?.[0]?.at);
+      const histList = Array.isArray(item.memoHistory) ? item.memoHistory : [];
+      const histBtn = histList.length > 1
+        ? `<button type="button" class="memo-history-toggle" id="btnToggleMemoHistory">이력 ${histList.length}</button>`
+        : '';
+      memoMetaEl.classList.remove('hidden');
+      memoMetaEl.innerHTML = `<span>수정</span><span class="memo-editor-name ${tCls}">${esc(item.memoUpdatedBy)}</span>${tsText ? `<span>· ${esc(tsText)}</span>` : ''}${histBtn}`;
+      if (histList.length > 1 && memoHistEl) {
+        memoHistEl.innerHTML = histList.map((h) => {
+          const hCls = TEAM_META[h.team] ? TEAM_META[h.team].cls : '';
+          return `<div class="memo-history-item"><span class="memo-editor-name ${hCls}">${esc(h.by || '알 수 없음')}</span><span>${esc(formatShortTimestamp(h.at))}</span></div>`;
+        }).join('');
+      }
+    } else {
+      memoMetaEl.classList.add('hidden');
+      memoMetaEl.innerHTML = '';
+    }
+  }
+
+  const notice = $('daouNotice');
+  if (item?.source === 'daouoffice') {
+    notice.classList.remove('hidden');
+    const artistLabel = ARTIST_KR_NAMES[item.artist] || item.artist || item.calendarName || '연동 캘린더';
+    if (item.daouDeleted) {
+      notice.textContent = `다우오피스(${artistLabel})에서 취소/제거된 일정입니다. 기록 보존을 위해 앱에 남아 있습니다.`;
+    } else if (infoOnly) {
+      notice.textContent = `다우오피스(${artistLabel})에서 동기화된 정보 확인용 일정입니다.`;
+    } else {
+      notice.innerHTML = `다우오피스(${esc(artistLabel)})에서 자동 동기화된 일정입니다.<br/>담당자 배정 내역은 다음 동기화에서도 유지.`;
+    }
+  } else {
+    notice.classList.add('hidden');
+  }
+
+  renderModalManagerBox(infoOnly, item, canModifyManagers);
+
+  const isDaou = item?.source === 'daouoffice';
+  $('schTitle').disabled = !isNew;
+  $('schLocation').disabled = isDaou || !canModifyFields;
+
+  const showReadonlyDt = isDaou || !canModifyFields;
+  $('schDateTimeReadonlyWrap').classList.toggle('hidden', !showReadonlyDt);
+  $('schDateTimeEditWrap').classList.toggle('hidden', showReadonlyDt);
+  ['schDate', 'schStart', 'schEnd', 'schAllDayToggle'].forEach((id) => {
+    $(id).disabled = showReadonlyDt;
+  });
+  if (showReadonlyDt) {
+    const dObj = new Date(`${dateVal}T00:00:00+09:00`);
+    const dowIdx = isNaN(dObj.getTime()) ? -1 : dObj.getDay();
+    const dowNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const dowCls = dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+    const [yy, mm, dd] = dateVal.split('-');
+    const dateLabel = `${yy}.${mm}.${dd} (${dowIdx >= 0 ? dowNames[dowIdx] : ''})`;
+    const timeText = allDayVal
+      ? '종일'
+      : (endVal && endVal !== startVal ? `${startVal} ~ ${endVal}` : startVal);
+    $('schDateTimeReadonly').innerHTML = `
+      <span class="sch-dt-date-text ${dowCls}">${esc(dateLabel)}</span>
+      <span class="sch-dt-time-pill ${allDayVal ? 'is-allday' : ''}">${esc(timeText)}</span>
+    `;
+  }
+
+  const visField = $('schVisibilityField');
+  if (isDaou) {
+    visField.classList.add('hidden');
+  } else {
+    visField.classList.remove('hidden');
+    const defaultVis = isNew
+      ? 'private'
+      : (item?.visibility === 'private' ? 'private' : 'public');
+    $('schVisPrivate').checked = defaultVis === 'private';
+    $('schVisPublic').checked = defaultVis !== 'private';
+    $('schVisPrivate').disabled = !canModifyFields;
+    $('schVisPublic').disabled = !canModifyFields;
+    updateVisibilityHint(defaultVis, item?.createdByTeam || user?.team, item?.createdByRole || user?.role);
+  }
+  const isAssignedToMe = Boolean(item && (item.managers || []).includes(user?.name));
+  const canModifyMemo = canModifyFields || (user?.role === 'member' && isAssignedToMe);
+  $('schMemo').disabled = !canModifyMemo;
+
+  $('btnCopySingleSchedule').classList.toggle('hidden', isNew);
+  $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
+  $('btnDeleteSchedule').classList.toggle('hidden', isNew || !canDeleteScheduleItem(item, user));
+  syncMobileSelectTrigger($('schArtist'));
+  if (item) markScheduleSeen(item);
+  openModal('scheduleModal');
+  document.querySelector('#scheduleModal .modal').scrollTop = 0;
+
+  const memoEl = $('schMemo');
+  memoEl.style.height = 'auto';
+  const minH = window.innerWidth <= 960 ? 220 : 420;
+  memoEl.style.height = `${Math.max(minH, memoEl.scrollHeight + 8)}px`;
+}
+
+export function updateRoleHintBanner(role) {
+  const normalized = role === 'manager' ? 'lead' : role;
+  $('stfRoleHint').textContent = ROLE_DESCRIPTIONS[normalized] || '';
+}
+
+export function openStaffModal(email = '') {
+  const user = getEffectiveUser();
+  const existing = email ? state.staffList.find((s) => s.email.toLowerCase() === email.toLowerCase()) : null;
+  if (existing?.role === 'admin' && user?.role !== 'admin') {
+    showAppAlert('총괄 관리자의 권한은 수정할 수 없습니다.');
+    return;
+  }
+
+  const isEdit = Boolean(existing);
+  const normalizedRole = existing ? (existing.role === 'manager' ? 'lead' : existing.role) : 'member';
+
+  const badgeEl = $('staffModalModeBadge');
+  badgeEl.textContent = isEdit ? 'EDIT PERMISSIONS' : 'NEW MEMBER';
+  badgeEl.className = `staff-mode-badge ${isEdit ? 'is-edit' : 'is-new'}`;
+
+  $('staffModalTitle').textContent = isEdit ? '직원 권한 수정' : '새 직원 등록';
+  $('staffModalSubtitle').textContent = isEdit
+    ? '소속 팀, 권한 등급 및 세부 허용 권한을 변경합니다.'
+    : '로그인 계정 생성과 소속·권한 설정을 한 번에 완료합니다.';
+
+  const heroEl = $('staffEditHero');
+  if (isEdit) {
+    heroEl.classList.remove('hidden');
+    $('staffHeroAvatar').textContent = (existing.name || existing.email || '?').trim().charAt(0).toUpperCase();
+    $('staffHeroName').textContent = existing.name || '';
+    $('staffHeroEmail').textContent = existing.email || '';
+    $('staffHeroRole').textContent = ROLE_LABELS[normalizedRole] || normalizedRole;
+  } else {
+    heroEl.classList.add('hidden');
+  }
+
+  $('stfOrigEmail').value = existing?.email || '';
+  $('stfName').value = existing?.name || '';
+  $('stfEmail').value = existing?.email || '';
+  $('stfEmail').disabled = isEdit;
+
+  $('stfInitPwWrap').classList.toggle('hidden', isEdit);
+  $('stfInitPassword').value = 'mpmg0014!';
+  $('stfInitPassword').type = 'text';
+  $('stfInitPassword').required = !isEdit;
+  $('btnToggleInitPw').textContent = '숨김';
+
+  $('stfEditPwWrap').classList.toggle('hidden', !isEdit);
+
+  const resolvedTeam = existing?.team || 'none';
+  $('stfTeam').value = resolvedTeam;
+  if ($('stfStylistWrap')) {
+    $('stfStylistWrap').classList.toggle('hidden', resolvedTeam !== 'management');
+  }
+  if ($('stfIsStylist')) {
+    $('stfIsStylist').checked = resolvedTeam === 'management' && isStylistStaff(existing);
+  }
+  $('stfRole').value = normalizedRole;
+  const adminOpt = $('stfRole').querySelector('option[value="admin"]');
+  if (adminOpt) adminOpt.disabled = user?.role !== 'admin';
+  updateRoleHintBanner(normalizedRole);
+
+  const preset = ROLE_PRESETS[normalizedRole] || ROLE_PRESETS.member;
+  $('permCreate').checked = Boolean(existing ? existing.canCreate : preset.canCreate);
+  $('permEdit').checked = Boolean(existing ? existing.canEdit : preset.canEdit);
+  $('permAssign').checked = Boolean(existing ? existing.canAssign : preset.canAssign);
+  $('permAssignAllDepts').checked = Boolean(
+    existing ? (existing.canAssignAllDepts ?? isAdminRole(normalizedRole)) : preset.canAssignAllDepts
+  );
+  $('permDelete').checked = Boolean(existing ? existing.canDelete : preset.canDelete);
+  $('permStats').checked = Boolean(existing ? existing.canStats : preset.canStats);
+  $('permViewLogs').checked = Boolean(
+    existing ? (existing.canViewLogs ?? isAdminRole(normalizedRole)) : preset.canViewLogs
+  );
+  $('permExport').checked = Boolean(existing ? existing.canExport : preset.canExport);
+
+  $('staffFormMsg').textContent = '';
+  $('btnDeleteStaff').classList.toggle('hidden', !isEdit);
+  $('btnSaveStaff').textContent = isEdit ? '변경 저장' : '직원 등록';
+  syncMobileSelectTriggers($('staffModal'));
+  openModal('staffModal');
+}
+
+// =========================================================
+// [v20] 법인 차량 배차표 모달 렌더링
+// =========================================================
+export function renderVehicleBoardModal() {
+  ensureVehicleLoansSubscribed();
+  const user = getEffectiveUser();
+  const canLoan = canManageVehicleLoans(user);
+  const isWeek = state.vbMode === 'week';
+  $('btnVbModeDay').classList.toggle('btn-primary', !isWeek);
+  $('btnVbModeWeek').classList.toggle('btn-primary', isWeek);
+  $('btnAddVehicleLoan')?.classList.toggle('hidden', !canLoan);
+
+  if (!isWeek) {
+    const ds = state.vbDate || getTodayKstStr();
+    $('vbDateLabel').textContent = formatShortDateLabel(ds);
+    const usageMap = getVehicleUsageMapForDate(ds);
+
+    let usedCount = 0;
+    let loanCount = 0;
+    let conflictCount = 0;
+    let mngTotal = 0;
+    let mngFree = 0;
+
+    const renderCarRow = (plate, ownerKey) => {
+      const usages = usageMap.get(plate) || [];
+      const isFree = usages.length === 0;
+      const isMintpaper = ownerKey === 'mintpaper';
+      const hasAllDay = usages.some((u) => isUsageAllDay(u));
+      if (!isFree && !isMintpaper) usedCount++;
+      if (ownerKey === 'management') {
+        mngTotal++;
+        if (isFree) mngFree++;
+      }
+      const plateLoanCnt = usages.filter((u) => u.type === 'loan').length;
+      loanCount += plateLoanCnt;
+      const distinctKeys = new Set(usages.map((u) => u.conflictKey || u.artist)).size;
+      const isConflict = usages.length >= 2 && distinctKeys >= 2;
+      if (isConflict) conflictCount++;
+
+      let badgeHtml;
+      if (isMintpaper && isFree) {
+        badgeHtml = '<span class="badge badge-mintpaper-only">전용 차량 · 별도 관리</span>';
+      } else if (isFree) {
+        badgeHtml = '<span class="badge badge-confirmed">운행 가능</span>';
+      } else if (isConflict) {
+        badgeHtml = `<span class="badge badge-conflict">중복 배차 · ${usages.length}건</span>`;
+      } else if (hasAllDay) {
+        badgeHtml = '<span class="badge badge-allday-lock">종일 배차</span>';
+      } else if (plateLoanCnt === usages.length) {
+        const loneTheme = getLoanTeamTheme(usages[0]?.taskLabel);
+        badgeHtml = `<span class="badge ${loneTheme.badgeCls}">${esc(usages[0]?.taskLabel || '타팀')} 배차 · ${usages.length}건</span>`;
+      } else {
+        badgeHtml = `<span class="badge badge-assigned">시간 배차 · ${usages.length}건</span>`;
+      }
+
+      // 총괄 관리자는 전체 차량, 매니지먼트팀은 매니지먼트 차량 카드 전체 클릭으로 바로 배차
+      const canBookThisCar = canLoan && canBookVehicleForUser(user, ownerKey) && !hasAllDay;
+      const bookableAttrs = canBookThisCar
+        ? ` role="button" tabindex="0" data-open-vehicle-loan="" data-vl-preset-plate="${esc(plate)}" data-vl-preset-date="${esc(ds)}"`
+        : '';
+
+      const itemsHtml = usages.length === 0
+        ? ''
+        : `<div class="vb-car-items">${usages.map((u) => {
+            if (u.type === 'loan') {
+              const lTheme = getLoanTeamTheme(u.taskLabel);
+              const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
+              const cursorStyle = canLoan ? '' : 'cursor:default;';
+              return `
+                <button type="button" class="vb-assign-btn" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};${cursorStyle}" ${dataAttr}>
+                  <div style="min-width:0;flex:1;">
+                    <span style="font-size:11px;font-weight:700;color:${lTheme.text};margin-right:6px;">${esc(u.time)}</span>
+                    <strong style="color:var(--text);">${esc(u.title)}</strong>
+                  </div>
+                  <span class="badge ${lTheme.badgeCls}" style="font-size:11px;">${esc(u.taskLabel)}${canLoan ? ' · 수정' : ''}</span>
+                </button>
+              `;
+            }
+            const theme = getArtistTheme(u.schedule);
+            const mgrStr = u.members.length > 0 ? u.members.join(' · ') : '-';
+            const teamBadgeCls = u.deptKey ? `badge-team-${u.deptKey}` : 'badge-team-management';
+            return `
+              <button type="button" class="vb-assign-btn" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}">
+                <div style="min-width:0;flex:1;">
+                  <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:6px;">${esc(u.time)}</span>
+                  <strong style="color:var(--text);">${esc(u.title)}</strong>
+                </div>
+                <span class="badge ${teamBadgeCls}" style="font-size:11px;">${esc(u.deptLabel)} · ${esc(mgrStr)}</span>
+              </button>
+            `;
+          }).join('')}</div>`;
+
+      const rowStateCls = [
+        isConflict ? 'is-conflict' : isMintpaper ? 'is-external-fleet' : isFree ? 'is-free' : '',
+        canBookThisCar ? 'is-bookable' : '',
+      ].filter(Boolean).join(' ');
+
+      return `
+        <div class="vb-car-row ${rowStateCls}"${bookableAttrs}>
+          <div class="vb-car-head">
+            <span class="vb-car-plate">${esc(plate)}</span>
+            <div class="vb-car-head-right">
+              ${badgeHtml}
+            </div>
+          </div>
+          ${itemsHtml}
+        </div>
+      `;
+    };
+
+    const extraPlates = Array.from(usageMap.keys()).filter((p) => !VEHICLE_LIST.includes(p));
+    const sectionsHtml = VEHICLE_OWNER_GROUPS.map((grp) => {
+      const plates = VEHICLE_META.filter((v) => v.owner === grp.key).map((v) => v.plate);
+      if (grp.key === 'management' && extraPlates.length > 0) {
+        plates.push(...extraPlates);
+      }
+      return `
+        <div class="vb-owner-section">
+          <div class="vb-owner-head">
+            <span class="uc-team ${grp.cls}">${esc(grp.label)}</span>
+            <span class="vb-owner-note">${plates.length}대${grp.note ? ` · ${esc(grp.note)}` : ''}</span>
+          </div>
+          <div class="vb-list">${plates.map((p) => renderCarRow(p, grp.key)).join('')}</div>
+        </div>
+      `;
+    }).join('');
+
+    $('vbSummaryStrip').innerHTML = `
+      <span class="badge badge-confirmed">매니지먼트 가용 ${mngFree}/${mngTotal}대</span>
+      <span class="badge badge-assigned">배차중 ${usedCount}대</span>
+      ${loanCount > 0 ? `<span class="badge badge-loan">타팀 배차 ${loanCount}건</span>` : ''}
+      ${conflictCount > 0 ? `<span class="badge badge-conflict">중복 주의 ${conflictCount}대</span>` : ''}
+    `;
+    $('vbContent').innerHTML = sectionsHtml;
+    return;
+  }
+
+  // 주간 차량 배차표 (민트페이퍼 전용 차량 제외 · 매니지먼트 + 크리에이티브 차량 표시)
+  const weekDates = getWeekDates(state.vbDate || getTodayKstStr());
+  $('vbDateLabel').textContent = formatWeekRangeLabel(weekDates[0], weekDates[6]);
+  const dayMaps = weekDates.map((ds) => getVehicleUsageMapForDate(ds));
+  const allPlates = VEHICLE_META.filter((v) => v.owner !== 'mintpaper').map((v) => v.plate);
+  for (const m of dayMaps) {
+    for (const v of m.keys()) {
+      if (getVehicleOwner(v) !== 'mintpaper' && !allPlates.includes(v)) allPlates.push(v);
+    }
+  }
+
+  let totalBookedSlots = 0;
+  const headCols = weekDates.map((ds) => `<th>${dateBadgeHtml(ds, true)}</th>`).join('');
+  const bodyRows = allPlates.map((plate) => {
+    const owner = getVehicleOwner(plate);
+    const ownerTag = owner === 'creative'
+      ? '<div style="font-size:10px;font-weight:700;color:var(--team-creative-text);margin-top:2px;">크리에이티브</div>'
+      : '<div style="font-size:10px;font-weight:700;color:var(--team-management-text);margin-top:2px;">매니지먼트</div>';
+    const tds = weekDates.map((ds, idx) => {
+      const usages = dayMaps[idx].get(plate) || [];
+      if (usages.length === 0) {
+        return `<td><div class="vb-week-free">-</div></td>`;
+      }
+      totalBookedSlots++;
+      return `<td>${usages.map((u) => {
+        if (u.type === 'loan') {
+          const lTheme = getLoanTeamTheme(u.taskLabel);
+          const dataAttr = canLoan ? `data-open-vehicle-loan="${esc(u.loanId)}"` : '';
+          const curStyle = canLoan ? '' : 'cursor:default;';
+          return `<button type="button" class="vb-week-pill" style="--accent:${lTheme.accent};--row-bg:${lTheme.bg};color:${lTheme.text};${curStyle}" ${dataAttr} title="${esc(`[타팀 배차] ${u.time} ${u.title}`)}">${esc(u.taskLabel)}</button>`;
+        }
+        const theme = getArtistTheme(u.schedule);
+        return `<button type="button" class="vb-week-pill" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(u.scheduleId)}" title="${esc(`${u.time} ${u.title} (${u.members.join(', ')})`)}">${esc(u.artistLabel)} · ${esc(u.members[0] || u.taskLabel)}</button>`;
+      }).join('')}</td>`;
+    }).join('');
+    return `<tr><td><div>${esc(plate)}</div>${ownerTag}</td>${tds}</tr>`;
+  }).join('');
+
+  $('vbSummaryStrip').innerHTML = `
+    <span class="badge badge-assigned">이번 주 배차 슬롯 ${totalBookedSlots}건</span>
+    <span style="color:var(--muted);font-weight:600;">항목을 클릭하면 상세 내용을 확인하거나 수정할 수 있습니다.</span>
+  `;
+  $('vbContent').innerHTML = `
+    <div class="vb-week-wrap">
+      <table class="vb-week-table">
+        <thead><tr><th>차량번호</th>${headCols}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+export function openVehicleBoardModal(presetDate = '') {
+  state.vbDate = presetDate || (state.viewMode === 'calendar' ? state.selectedDate : state.viewMode === 'week' ? state.weekBaseDate : state.listBaseDate) || getTodayKstStr();
+  const targetYear = Number(state.vbDate.slice(0, 4));
+  if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(targetYear);
+  renderVehicleBoardModal();
+  openModal('vehicleBoardModal');
+}
+
+export function refreshVehicleLoanOptions(preferredPlate = '') {
+  const user = getEffectiveUser();
+  const isSuperAdmin = user?.role === 'admin';
+  const dateStr = $('vlDate').value || getTodayKstStr();
+  const editingId = $('vlId').value || '';
+  const curSelected = preferredPlate || $('vlVehicle').value || '';
+
+  const lblEl = $('vlVehicleLabel');
+  if (lblEl) lblEl.textContent = isSuperAdmin ? '차량번호 (전체 차량)' : '차량번호 (매니지먼트 차량)';
+
+  const groups = isSuperAdmin
+    ? VEHICLE_OWNER_GROUPS
+    : VEHICLE_OWNER_GROUPS.filter((g) => g.key === 'management');
+
+  let firstAvailable = '';
+  const allAllowedPlates = [];
+  const buildOpt = (plate) => {
+    allAllowedPlates.push(plate);
+    const st = getVehicleDayStatus(plate, dateStr, editingId);
+    const disabled = st.hasAllDay;
+    if (!disabled && !firstAvailable) firstAvailable = plate;
+    const suffix = st.hasAllDay
+      ? ' (종일 배차 · 불가)'
+      : st.timedUsages.length > 0
+        ? ` (시간 배차 · ${st.timedUsages.map((u) => u.time).join(', ')} 외 가능)`
+        : ' (배차 가능)';
+    return `<option value="${esc(plate)}" ${disabled ? 'disabled' : ''}>${esc(plate + suffix)}</option>`;
+  };
+
+  let htmlOpts = '';
+  if (isSuperAdmin) {
+    htmlOpts = groups.map((grp) => {
+      const plates = getVehiclesForDept(grp.key);
+      return `<optgroup label="${esc(grp.label)}">${plates.map(buildOpt).join('')}</optgroup>`;
+    }).join('');
+  } else {
+    const mngPlates = getVehiclesForDept('management');
+    htmlOpts = mngPlates.map(buildOpt).join('');
+  }
+
+  const selEl = $('vlVehicle');
+  selEl.innerHTML = htmlOpts;
+
+  const canPickPreferred = curSelected && !getVehicleDayStatus(curSelected, dateStr, editingId).hasAllDay && allAllowedPlates.includes(curSelected);
+  if (canPickPreferred) {
+    selEl.value = curSelected;
+  } else if (firstAvailable) {
+    selEl.value = firstAvailable;
+  } else {
+    selEl.value = '';
+  }
+
+  syncMobileSelectTrigger($('vlVehicle'));
+  updateVehicleLoanHint();
+}
+
+export function updateVehicleLoanHint() {
+  const hintEl = $('vlVehicleHint');
+  const saveBtn = $('btnSaveVehicleLoan');
+  const dateStr = $('vlDate').value || getTodayKstStr();
+  const editingId = $('vlId').value || '';
+  const plate = $('vlVehicle').value;
+
+  if (!plate) {
+    hintEl.classList.remove('hidden');
+    hintEl.classList.add('is-error');
+    hintEl.textContent = '선택한 날짜에 모든 매니지먼트 차량이 종일 배차되어 타팀 배차가 불가합니다.';
+    if (saveBtn) saveBtn.disabled = true;
+    return;
+  }
+
+  const st = getVehicleDayStatus(plate, dateStr, editingId);
+  if (st.hasAllDay) {
+    hintEl.classList.remove('hidden');
+    hintEl.classList.add('is-error');
+    hintEl.textContent = `${plate} 차량은 해당 날짜에 종일 배차되어 있어 선택할 수 없습니다.`;
+    if (saveBtn) saveBtn.disabled = true;
+  } else if (st.timedUsages.length > 0) {
+    hintEl.classList.remove('hidden');
+    hintEl.classList.remove('is-error');
+    const listStr = st.timedUsages.map((u) => `${u.time} (${u.title})`).join(' / ');
+    hintEl.textContent = `시간 배차 차량입니다. 기존 일정 시간(${listStr})을 피해 배차해 주세요.`;
+    if (saveBtn) saveBtn.disabled = false;
+  } else {
+    hintEl.classList.add('hidden');
+    hintEl.classList.remove('is-error');
+    hintEl.textContent = '';
+    if (saveBtn) saveBtn.disabled = false;
+  }
+}
+
+export function openVehicleLoanModal(loanId = '', presetPlate = '', presetDate = '') {
+  const user = getEffectiveUser();
+  if (!canManageVehicleLoans(user)) {
+    showToast('타팀 배차 기록은 매니지먼트팀만 관리할 수 있습니다.', 'warn');
+    return;
+  }
+  const existing = loanId ? (state.vehicleLoans || []).find((l) => l.id === loanId) : null;
+  const isEdit = Boolean(existing);
+
+  const dateVal = existing?.date || presetDate || state.vbDate || getTodayKstStr();
+  const startVal = existing?.startTime || '00:00';
+  const endVal = existing?.endTime || '00:00';
+  const isAllDay = !startVal || (startVal === '00:00' && (!endVal || endVal === '00:00'));
+
+  // 만약 presetPlate가 종일 배차된 경우 바로 안내
+  if (!isEdit && presetPlate) {
+    const st = getVehicleDayStatus(presetPlate, dateVal);
+    if (st.hasAllDay) {
+      showToast(`${presetPlate} 차량은 종일 배차되어 타팀 배차가 불가합니다.`, 'warn');
+      return;
+    }
+  }
+
+  $('vehicleLoanModalTitle').textContent = isEdit ? '타팀 배차 수정' : '타팀 배차 기록';
+  $('vlId').value = existing?.id || '';
+  $('vlDate').value = dateVal;
+  $('vlAllDayToggle').checked = isAllDay;
+  $('vlTimeRow').classList.toggle('hidden', isAllDay);
+  $('vlStart').value = isAllDay ? '09:00' : startVal;
+  $('vlEnd').value = isAllDay ? '18:00' : endVal;
+
+  refreshVehicleLoanOptions(existing?.vehicle || presetPlate || '');
+
+  const initTeam = isEdit && ALLOWED_LOAN_TEAMS.includes(existing?.borrowerTeam)
+    ? existing.borrowerTeam
+    : '';
+  $('vlTeam').value = initTeam;
+  document.querySelectorAll('#vlTeamPresets .loan-team-chip').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.vlTeam === initTeam);
+  });
+
+  $('vlBorrower').value = existing?.borrowerName || '';
+  $('vlPurpose').value = existing?.purpose || '';
+
+  const metaEl = $('vlMetaNote');
+  if (isEdit && existing.createdByName) {
+    metaEl.classList.remove('hidden');
+    const ts = formatShortTimestamp(existing.updatedAtMs);
+    metaEl.textContent = `기록자: ${existing.createdByName}${ts ? ` (${ts})` : ''}`;
+  } else {
+    metaEl.classList.add('hidden');
+  }
+
+  $('btnDeleteVehicleLoan').classList.toggle('hidden', !isEdit);
+  openModal('vehicleLoanModal');
+}
+
+export function openMyAccountModal() {
+  const real = getRealStaffProfile();
+  if (!real) return;
+  $('myName').value = real.name || '';
+  $('myEmail').value = real.email || '';
+  $('pwCurrent').value = '';
+  $('pwNew').value = '';
+  $('pwConfirm').value = '';
+  $('pwChangeMsg').textContent = '';
+  syncThemeButtonsUI(getStoredThemeMode(), isDarkThemeActive() ? 'dark' : 'light');
+  openModal('myAccountModal');
+}
+
+// 커스텀 다이얼로그 버튼 및 Enter 이벤트
+export const submitAppDialog = () => {
+  if (!appRuntime.activeDialogResolver) return;
+  const inputWrapHidden = $('appDialogInputWrap').classList.contains('hidden');
+  const resolve = appRuntime.activeDialogResolver;
+  if (!inputWrapHidden) {
+    const val = $('appDialogInput').value;
+    if (appRuntime.activeDialogExpectedText !== null && val.trim() !== appRuntime.activeDialogExpectedText) {
+      $('appDialogError').textContent = `"${appRuntime.activeDialogExpectedText}"를 정확히 입력해 주세요.`;
+      $('appDialogInput').focus();
+      return;
+    }
+    appRuntime.activeDialogResolver = null;
+    appRuntime.activeDialogCancelVal = null;
+    appRuntime.activeDialogExpectedText = null;
+    closeModal('appDialogModal');
+    resolve(val);
+    return;
+  }
+  const isAlert = $('appDialogCancel').classList.contains('hidden');
+  appRuntime.activeDialogResolver = null;
+  appRuntime.activeDialogCancelVal = null;
+  appRuntime.activeDialogExpectedText = null;
+  closeModal('appDialogModal');
+  resolve(isAlert ? undefined : true);
+};
+
+function normalizeBulkTeam(raw) {
+  const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!v || v === '없음' || v === '소속없음' || v === 'none' || v === '-' || v === '기타' || v.includes('mpmg') || v.includes('엠피엠지')) return 'none';
+  if (v.includes('매니지') || v === 'management' || v === 'mng') return 'management';
+  if (v.includes('크리에이') || v.includes('크리') || v === 'creative' || v.includes('영상') || v.includes('사진')) return 'creative';
+  if (v.includes('마케') || v === 'marketing' || v === 'mkt') return 'marketing';
+  if (v.includes('a&r') || v === 'anr' || v.includes('에이앤알') || v === 'md') return 'anr';
+  return 'none';
+}
+
+function normalizeBulkRole(raw, isSuperAdmin) {
+  const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!v || v.includes('팀원') || v === 'member' || v === '직원' || v === '사원' || v === '매니저') return 'member';
+  if (v.includes('총괄') || v === 'admin') return isSuperAdmin ? 'admin' : 'subadmin';
+  if (v.includes('부관리') || v === 'subadmin') return 'subadmin';
+  if (v.includes('팀장') || v.includes('리더') || v === 'lead' || v === 'leader') return 'lead';
+  if (v.includes('열람') || v.includes('뷰어') || v === 'viewer') return 'viewer';
+  return 'member';
+}
+
+export function parseBulkStaffText(text) {
+  const user = getEffectiveUser();
+  const isSuperAdmin = user?.role === 'admin';
+  const existingByEmail = new Map(
+    state.staffList.map((s) => [s.email.toLowerCase(), s])
+  );
+  const seenEmails = new Set();
+  const lines = String(text || '').split(/\r?\n/);
+  const valid = [];
+  const errors = [];
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    const parts = line.includes('\t')
+      ? line.split('\t').map((p) => p.trim())
+      : line.split(',').map((p) => p.trim());
+
+    // 헤더 행 자동 건너뛰기
+    const firstLow = (parts[0] || '').toLowerCase();
+    const secondLow = (parts[1] || '').toLowerCase();
+    if (
+      idx === 0 &&
+      (firstLow === '이름' || firstLow === '성명' || firstLow === 'name') &&
+      (secondLow.includes('이메일') || secondLow.includes('email') || secondLow.includes('메일'))
+    ) {
+      return;
+    }
+
+    const name = (parts[0] || '').trim();
+    const email = (parts[1] || '').trim().toLowerCase();
+    const team = normalizeBulkTeam(parts[2]);
+    const role = normalizeBulkRole(parts[3], isSuperAdmin);
+
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.push({ lineNo: idx + 1, raw: line, reason: '이름 또는 이메일 형식 오류' });
+      return;
+    }
+    if (seenEmails.has(email)) {
+      errors.push({ lineNo: idx + 1, raw: line, reason: '입력 목록 내 중복 이메일' });
+      return;
+    }
+    const existing = existingByEmail.get(email);
+    if (existing?.role === 'admin' && !isSuperAdmin) {
+      errors.push({ lineNo: idx + 1, raw: line, reason: '총괄 관리자 계정은 수정 불가' });
+      return;
+    }
+    seenEmails.add(email);
+    valid.push({
+      name,
+      email,
+      team,
+      role,
+      isUpdate: Boolean(existing),
+      existing,
+    });
+  });
+
+  return { valid, errors };
+}
+
+export function renderBulkPreview() {
+  const text = $('bulkStaffInput').value;
+  const wrap = $('bulkPreviewWrap');
+  const head = $('bulkPreviewHead');
+  const listEl = $('bulkPreviewList');
+  const runBtn = $('btnRunBulkImport');
+
+  if (!text.trim()) {
+    wrap.classList.add('hidden');
+    runBtn.disabled = true;
+    runBtn.textContent = '일괄 등록 실행';
+    return;
+  }
+
+  const { valid, errors } = parseBulkStaffText(text);
+  const newCount = valid.filter((v) => !v.isUpdate).length;
+  const updCount = valid.filter((v) => v.isUpdate).length;
+
+  wrap.classList.remove('hidden');
+  head.innerHTML = `
+    <span>인식됨 <strong>${valid.length}명</strong> (신규 ${newCount} · 수정 ${updCount})</span>
+    ${errors.length > 0 ? `<span class="badge badge-cancelled">오류 ${errors.length}건</span>` : '<span class="badge badge-confirmed">형식 정상</span>'}
+  `;
+
+  const errRows = errors.map(
+    (er) => `
+      <div class="bulk-preview-row is-error">
+        <span class="bulk-preview-left"><strong>${er.lineNo}행</strong> · ${esc(er.reason)}</span>
+        <span style="font-size:11px;opacity:0.85;">${esc(er.raw.slice(0, 42))}</span>
+      </div>
+    `
+  );
+
+  const validRows = valid.map((v) => {
+    const teamMeta = TEAM_META[v.team];
+    const teamBadge = teamMeta
+      ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>`
+      : '<span class="uc-team team-mpmgmusic">MPMG MUSIC</span>';
+    return `
+      <div class="bulk-preview-row">
+        <div class="bulk-preview-left">
+          ${teamBadge}
+          <strong>${esc(v.name)}</strong>
+          <span style="color:var(--muted);">${esc(v.email)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span class="badge badge-artist" style="font-size:10.5px;">${esc(ROLE_LABELS[v.role] || v.role)}</span>
+          <span class="badge ${v.isUpdate ? 'badge-info' : 'badge-confirmed'}" style="font-size:10.5px;">${v.isUpdate ? '업데이트' : '신규'}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  listEl.innerHTML = errRows.concat(validRows).join('') || '<div style="padding:12px;color:var(--muted);font-size:12px;">인식된 직원이 없습니다.</div>';
+  runBtn.disabled = valid.length === 0;
+  runBtn.textContent = valid.length > 0 ? `${valid.length}명 일괄 등록 실행` : '일괄 등록 실행';
+}
+
+export function openBulkStaffModal() {
+  $('bulkStaffInput').value = '';
+  $('bulkInitPassword').value = 'mpmg0014!';
+  $('bulkInitPassword').type = 'text';
+  $('btnToggleBulkPw').textContent = '숨김';
+  $('bulkPreviewWrap').classList.add('hidden');
+  $('bulkProgressWrap').classList.add('hidden');
+  $('bulkResultLog').innerHTML = '';
+  $('btnRunBulkImport').disabled = true;
+  $('btnRunBulkImport').textContent = '일괄 등록 실행';
+  openModal('bulkStaffModal');
+}
+

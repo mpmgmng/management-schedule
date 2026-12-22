@@ -1,0 +1,601 @@
+// MPMG MUSIC Schedule v55 — views-manage.js
+
+import {
+  $,
+  ARTIST_SUMMARY_ORDER,
+  COPY_ICON_SVG,
+  DEPT_TASKS,
+  EXTERNAL_LABELS,
+  INFO_ONLY_CATEGORIES,
+  ROLE_LABELS,
+  TEAM_META,
+  state,
+} from './firebase-state.js?v=55';
+import {
+  dateBadgeHtml,
+  esc,
+  formatDisplayTitle,
+  formatShortDateLabel,
+  formatShortTimestamp,
+  getArtistDisplayName,
+  getArtistTheme,
+  getAssignableStaff,
+  getEffectiveUser,
+  getMemberBusyMapForDate,
+  getTaskExtraOptions,
+  getTaskMemberOptions,
+  getVehicleUsageMapForDate,
+  getVehiclesForDept,
+  getVisibleSchedules,
+  hasAnyAssignment,
+  isAdminRole,
+  isCancelledSchedule,
+  isInfoOnly,
+  isStylistStaff,
+  memoIndicatorHtml,
+  monthNavHtml,
+  renderGroupedDetailList,
+  syncAllMonthLabels,
+  ymKey,
+} from './utils.js?v=55';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=55';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=55';
+import { syncMobileSelectTriggers } from './modals.js?v=55';
+
+export function renderManagersTab() {
+  const curUser = getEffectiveUser();
+  const ym = ymKey(state.year, state.month);
+  syncAllMonthLabels();
+  const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
+
+  const staffEntries = getAssignableStaff();
+  const detailPanel = $('managerDetailPanel');
+
+  if (state.selectedManagerDetail) {
+    const targetName = state.selectedManagerDetail;
+    const targetStaff = staffEntries.find((st) => st.name === targetName);
+    const tTeam = targetStaff ? TEAM_META[targetStaff.team || 'none'] : null;
+    const tTeamHtml = tTeam ? `<span class="uc-team ${tTeam.cls}">${esc(tTeam.label)}</span>` : '';
+    const mine = visible
+      .filter((s) => (s.managers || []).includes(targetName))
+      .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+    detailPanel.classList.remove('hidden');
+    detailPanel.innerHTML = `
+      <div class="tab-sticky-head">
+        <div class="panel-head-inline">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${tTeamHtml}
+            <strong>${esc(targetName)} 님 배정 스케줄</strong>
+            <span class="badge badge-artist">${mine.length}건</span>
+          </div>
+          <div class="panel-head-actions">
+            ${monthNavHtml(state.year, state.month)}
+            <button type="button" class="btn-briefing-copy is-header-icon" data-copy-manager-briefing="${esc(targetName)}" title="${esc(targetName)} 님 월간 배정 스케줄 복사" aria-label="배정 스케줄 복사">${COPY_ICON_SVG}</button>
+            <button type="button" class="btn btn-sm" data-close-manager-detail>닫기</button>
+          </div>
+        </div>
+      </div>
+      ${renderGroupedDetailList(mine)}
+    `;
+  } else {
+    detailPanel.classList.add('hidden');
+    detailPanel.innerHTML = '';
+  }
+
+  const baseTeams = [
+    { key: 'management', label: '매니지먼트' },
+    { key: 'creative', label: '크리에이티브' },
+    { key: 'marketing', label: '마케팅' },
+    { key: 'anr', label: 'A&R' },
+    { key: 'none', label: 'MPMG MUSIC' },
+  ];
+  const myTeamKey = curUser?.team && curUser.team !== 'none' ? curUser.team : '';
+  const orderedTeams = myTeamKey
+    ? [
+        ...baseTeams.filter((t) => t.key === myTeamKey),
+        ...baseTeams.filter((t) => t.key !== myTeamKey),
+      ]
+    : baseTeams;
+  const teamOrder = [{ key: 'all', label: '전체 팀' }, ...orderedTeams];
+
+  $('managerTeamChips').innerHTML = teamOrder.map((t) => {
+    const count = t.key === 'all'
+      ? staffEntries.length
+      : staffEntries.filter((st) => (st.team || 'none') === t.key).length;
+    if (t.key !== 'all' && count === 0) return '';
+    const tCls = TEAM_META[t.key]?.cls || '';
+    const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
+    return `<button type="button" class="chip ${tCls ? `team-chip-${t.key}` : ''} ${state.managerTeamFilter === t.key ? 'active' : ''}" data-mgr-team-filter="${t.key}">${dotHtml}${esc(t.label)} (${count})</button>`;
+  }).join('');
+
+  const groupsToRender = state.managerTeamFilter === 'all'
+    ? teamOrder.filter((t) => t.key !== 'all')
+    : teamOrder.filter((t) => t.key === state.managerTeamFilter);
+
+  const mgrRoleOrder = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+  const sectionsHtml = groupsToRender.map((grp) => {
+    const members = staffEntries
+      .filter((st) => (st.team || 'none') === grp.key)
+      .sort((a, b) => {
+        const ra = mgrRoleOrder[a.role] ?? 9;
+        const rb = mgrRoleOrder[b.role] ?? 9;
+        if (ra !== rb) return ra - rb;
+        return a.name.localeCompare(b.name, 'ko');
+      });
+    if (members.length === 0) return '';
+
+    const teamMeta = TEAM_META[grp.key];
+    const cards = members.map((st) => {
+      const name = st.name;
+      const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
+      const mine = visible.filter((s) => (s.managers || []).includes(name));
+      const weekendDates = new Set(
+        mine
+          .map((s) => s.date)
+          .filter((ds) => {
+            const day = new Date(`${ds}T00:00:00+09:00`).getDay();
+            return day === 0 || day === 6;
+          })
+      );
+      const weekendCount = weekendDates.size;
+      const weekdayJobs = mine.filter((s) => {
+        const day = new Date(`${s.date}T00:00:00+09:00`).getDay();
+        return day !== 0 && day !== 6;
+      }).length;
+
+      let condBadge = '';
+      if (weekendCount >= 3 || mine.length >= 15) {
+        condBadge = '<span class="cond-pill is-high">컨디션 주의</span>';
+      } else if (mine.length > 0) {
+        condBadge = '<span class="cond-pill is-ok">여유</span>';
+      }
+
+      const isSelected = state.selectedManagerDetail === name;
+      return `
+        <button type="button" class="stat-card ${isMe ? 'is-me' : ''} ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;" data-select-manager="${esc(name)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${esc(name)}</strong>
+              ${st.role === 'subadmin' ? '<span class="mgr-role-tag is-admin">부관리자</span>' : (st.role === 'lead' || st.role === 'manager') ? '<span class="mgr-role-tag is-lead">팀장</span>' : ''}
+              ${isMe ? '<span class="me-badge">나</span>' : ''}
+            </div>
+            <span class="badge badge-artist">총 ${mine.length}건</span>
+          </div>
+          <div class="mgr-cond-metrics">
+            <span class="cond-pill">평일 ${weekdayJobs}건</span>
+            <span class="cond-pill ${weekendCount > 0 ? 'is-weekend' : ''}">주말 근무 ${weekendCount}일</span>
+            ${condBadge}
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <div class="team-section-group">
+        <div class="team-section-head">
+          ${teamMeta ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>` : `<span class="badge badge-info">${esc(grp.label)}</span>`}
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">${members.length}명</span>
+        </div>
+        <div class="stat-card-grid">${cards}</div>
+      </div>
+    `;
+  }).filter(Boolean).join('');
+
+  $('managerStatsGrid').innerHTML =
+    sectionsHtml || '<div style="color:var(--muted);padding:16px 0;">등록된 직원이 없습니다.</div>';
+}
+
+export function getDeptTaskCompletion(s, dept) {
+  let done = 0;
+  const total = dept.tasks.length;
+  for (const t of dept.tasks) {
+    const td = s.assignments?.[dept.key]?.[t.key];
+    const hasLegacy =
+      !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
+    if (td?.none || (Array.isArray(td?.members) && td.members.length > 0) || hasLegacy) {
+      done++;
+    }
+  }
+  return { done, total, isComplete: done === total };
+}
+
+export function renderQuickAssignTab() {
+  ensureVehicleLoansSubscribed();
+  const user = getEffectiveUser();
+  const ym = ymKey(state.year, state.month);
+  const visible = getVisibleSchedules()
+    .filter((s) => !isCancelledSchedule(s) && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s))
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+
+  syncAllMonthLabels();
+
+  const restrictToOwnTeam =
+    !isAdminRole(user?.role) &&
+    !user?.canAssignAllDepts &&
+    (user?.role === 'lead' || user?.role === 'manager') &&
+    DEPT_TASKS.some((d) => d.key === user.team);
+
+  const availableDepts = restrictToOwnTeam
+    ? DEPT_TASKS.filter((d) => d.key === user.team)
+    : DEPT_TASKS;
+
+  if (!availableDepts.some((d) => d.key === state.quickAssignDept)) {
+    state.quickAssignDept = availableDepts[0].key;
+  }
+  const activeDept = availableDepts.find((d) => d.key === state.quickAssignDept) || availableDepts[0];
+  const deptMembers = getTeamSortedMembers(activeDept.key);
+
+  let pendingCount = 0;
+  let doneCount = 0;
+  for (const s of visible) {
+    const st = getDeptTaskCompletion(s, activeDept);
+    if (st.isComplete) doneCount++;
+    else pendingCount++;
+  }
+
+  const hasTouchedCompleted = visible.some(
+    (s) => state.qaTouchedIds.has(s.id) && getDeptTaskCompletion(s, activeDept).isComplete
+  );
+
+  $('quickAssignSelectorBar').className = 'qa-top-bar';
+  $('quickAssignSelectorBar').innerHTML = `
+    <div class="qa-selector-row">
+      <span class="qa-selector-label">부서</span>
+      ${availableDepts.map((d) => `
+        <button type="button" class="chip qa-dept-${esc(d.key)} ${d.key === activeDept.key ? 'active' : ''}" data-qa-dept="${esc(d.key)}"><span class="chip-team-dot team-${esc(d.key)}"></span>${esc(d.label)}</button>
+      `).join('')}
+    </div>
+    <div class="qa-status-controls">
+      <button type="button" class="chip ${state.quickAssignFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
+      <button type="button" class="chip ${state.quickAssignFilter === 'all' ? 'active' : ''}" data-qa-filter="all">전체 (${visible.length})</button>
+      ${state.quickAssignFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
+    </div>
+  `;
+
+  const listToShow = visible.filter((s) => {
+    if (state.quickAssignFilter === 'all') return true;
+    const st = getDeptTaskCompletion(s, activeDept);
+    // 작업 중인 카드는 완료되더라도 즉시 사라지지 않도록 유지
+    return !st.isComplete || state.qaTouchedIds.has(s.id);
+  });
+
+  if (listToShow.length === 0) {
+    $('quickAssignList').innerHTML = `
+      <div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">
+        ${visible.length === 0
+          ? '선택 월에 배정 대상 스케줄이 없습니다.'
+          : `선택 월 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
+      </div>`;
+    return;
+  }
+
+  const cardsHtml = listToShow.map((s) => {
+    const theme = getArtistTheme(s);
+    const comp = getDeptTaskCompletion(s, activeDept);
+    const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
+    const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
+    const busyMap = getMemberBusyMapForDate(s.date, s.id);
+    const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
+
+    const taskRowsHtml = activeDept.tasks.map((task) => {
+      const td = s.assignments?.[activeDept.key]?.[task.key] || {};
+      const isNone = Boolean(td.none);
+      const legacyMembers =
+        !s.assignments && activeDept.key === 'management' && task.key === 'field' ? (s.managers || []) : [];
+      const selectedSet = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : legacyMembers));
+      const taskMembers = getTaskMemberOptions(activeDept.key, task);
+      const extraOpts = getTaskExtraOptions(task);
+      const extraSaved = Array.from(selectedSet).filter(
+        (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
+      );
+      const options = [...taskMembers, ...extraSaved, ...extraOpts];
+      const hasInternalSelected = !isNone && Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m));
+      const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
+      const deptVehicles = getVehiclesForDept(activeDept.key);
+      const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
+
+      const pillsHtml = options.map((opt) => {
+        const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
+        const isActive = selectedSet.has(opt);
+        const busyItems = (!isExt && task.key !== 'comm')
+          ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
+          : [];
+        const busyTipAttr = busyItems.length > 0
+          ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(s.date), items: busyItems.map((b) => ({ time: b.time, title: b.title })) }))}"`
+          : '';
+        const busyDot = busyItems.length > 0 ? `<span class="qa-busy-dot">${busyItems.length}</span>` : '';
+        return `
+          <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''} ${busyItems.length > 0 ? 'is-busy' : ''}"
+            data-qa-toggle-member="${esc(s.id)}"
+            data-qa-dept-key="${esc(activeDept.key)}"
+            data-qa-task-key="${esc(task.key)}"
+            data-qa-member="${esc(opt)}"${busyTipAttr}>${esc(opt)}${busyDot}</button>
+        `;
+      }).join('');
+
+      const noneBtnHtml = `
+        <button type="button" class="qa-pill is-none ${isNone ? 'active' : ''}"
+          data-qa-mark-none="${esc(s.id)}"
+          data-qa-dept-key="${esc(activeDept.key)}"
+          data-qa-task-key="${esc(task.key)}">없음</button>
+      `;
+
+      const vehicleHtml = task.vehicle && hasInternalSelected
+        ? `
+          <select class="qa-vehicle-select ${curVehicle ? '' : 'is-empty'}"
+            data-sheet-title="차량 선택"
+            data-qa-vehicle="${esc(s.id)}"
+            data-qa-dept-key="${esc(activeDept.key)}"
+            data-qa-task-key="${esc(task.key)}"
+            aria-label="차량 선택">
+            <option value="">차량 없음</option>
+            ${vOpts.map((v) => {
+              const used = vehUsageMap.get(v) || [];
+              const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
+              const usedTag = used.length > 0
+                ? ` · ${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} (${used[0].artistLabel}${used.length > 1 ? ` 외 ${used.length - 1}` : ''})`
+                : '';
+              return `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v + usedTag)}</option>`;
+            }).join('')}
+          </select>
+        `
+        : '';
+
+      return `
+        <div class="qa-task-row">
+          <div class="qa-task-label">${esc(task.label)}</div>
+          <div class="qa-task-pills">
+            ${pillsHtml}
+            ${noneBtnHtml}
+            ${vehicleHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="qa-card ${comp.isComplete ? 'is-done' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+        <div class="qa-card-head">
+          <div class="qa-card-head-left">
+            ${dateBadgeHtml(s.date, true)}
+            <span class="qa-card-time">${esc(timeLabel(s))}</span>
+            <span class="qa-card-title">${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+          </div>
+          <div class="qa-card-head-right">
+            <span class="qa-status-tag ${statusCls}">${statusText}</span>
+            ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}">전부 없음</button>` : ''}
+            <button type="button" class="btn btn-sm btn-qa-detail" data-open-schedule="${esc(s.id)}">상세</button>
+          </div>
+        </div>
+        <div class="qa-card-body">
+          ${taskRowsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('quickAssignList').innerHTML = `<div class="qa-card-list" data-qa-active-dept="${esc(activeDept.key)}">${cardsHtml}</div>`;
+  syncMobileSelectTriggers($('quickAssignList'));
+}
+
+export function renderArtistsTab() {
+  const ym = ymKey(state.year, state.month);
+  const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+  const map = new Map();
+
+  syncAllMonthLabels();
+
+  for (const code of ARTIST_SUMMARY_ORDER) map.set(code, []);
+  for (const s of visible) {
+    if (!map.has(s.artist)) map.set(s.artist, []);
+    map.get(s.artist).push(s);
+  }
+
+  const detailPanel = $('artistDetailPanel');
+  if (state.selectedArtistSummary) {
+    const artistCode = state.selectedArtistSummary;
+    const artistItems = (map.get(artistCode) || [])
+      .slice()
+      .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+    const displayName = getArtistDisplayName(artistCode);
+
+    detailPanel.classList.remove('hidden');
+    detailPanel.innerHTML = `
+      <div class="tab-sticky-head">
+        <div class="panel-head-inline">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${esc(displayName)} 스케줄</strong>
+            <span class="badge badge-artist">${artistItems.length}건</span>
+          </div>
+          <div class="panel-head-actions">
+            ${monthNavHtml(state.year, state.month)}
+            <button type="button" class="btn-briefing-copy is-header-icon" data-copy-artist-briefing="${esc(artistCode)}" title="${esc(displayName)} 월간 스케줄 복사" aria-label="아티스트 월간 스케줄 복사">${COPY_ICON_SVG}</button>
+            <button type="button" class="btn btn-sm" data-close-artist-detail>닫기</button>
+          </div>
+        </div>
+      </div>
+      ${renderGroupedDetailList(artistItems)}
+    `;
+  } else {
+    detailPanel.classList.add('hidden');
+    detailPanel.innerHTML = '';
+  }
+
+  const orderedKeys = [
+    ...ARTIST_SUMMARY_ORDER,
+    ...Array.from(map.keys()).filter((k) => !ARTIST_SUMMARY_ORDER.includes(k)),
+  ];
+
+  const cards = orderedKeys.map((artist) => {
+    const list = map.get(artist) || [];
+    const active = list.filter((s) => !isCancelledSchedule(s));
+    const cancelled = list.length - active.length;
+    const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
+    const assignable = active.filter((s) => !isInfoOnly(s));
+    const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+    const unassigned = assignable.length - assigned;
+    const infoCount = active.length - assignable.length;
+    const assignPct = assignable.length > 0 ? Math.round((assigned / assignable.length) * 100) : 0;
+    const displayName = getArtistDisplayName(artist);
+    const theme = getArtistTheme({ artist });
+    const isSelected = state.selectedArtistSummary === artist;
+
+    const metricsHtml = infoOnly
+      ? `
+        <span class="artist-metric-pill">참고 일정 ${active.length}건</span>
+        ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+      `
+      : `
+        <span class="artist-metric-pill">스케줄 ${assignable.length}건</span>
+        <span class="artist-metric-pill is-ok">배정 ${assigned}</span>
+        <span class="artist-metric-pill ${unassigned > 0 ? 'is-warn' : ''}">미배정 ${unassigned}</span>
+        ${infoCount > 0 ? `<span class="artist-metric-pill">참고 ${infoCount}건</span>` : ''}
+        ${cancelled ? `<span class="artist-metric-pill">취소 ${cancelled}건</span>` : ''}
+      `;
+
+    return `
+      <button type="button" class="stat-card ${isSelected ? 'is-selected' : ''}" style="text-align:left;cursor:pointer;border-left:4px solid ${theme.accent};background:${theme.bg};" data-jump-artist="${esc(artist)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong>${esc(displayName)}</strong>
+          <span class="badge ${infoOnly ? 'badge-info' : 'badge-confirmed'}">총 ${active.length}건</span>
+        </div>
+        <div class="artist-stat-metrics">${metricsHtml}</div>
+        ${!infoOnly && assignable.length > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${assignPct}%;background:${theme.accent};"></div></div>` : ''}
+      </button>
+    `;
+  });
+
+  $('artistStatsGrid').innerHTML = cards.join('');
+}
+
+export function renderSettingsTab() {
+  const user = getEffectiveUser();
+  const isAdmin = isAdminRole(user?.role);
+  $('staffManagePanel')?.classList.toggle('hidden', !isAdmin);
+  $('btnAddStaff').classList.toggle('hidden', !isAdmin);
+  $('btnBulkAddStaff').classList.toggle('hidden', !isAdmin);
+  $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
+  $('btnExportJson').classList.toggle('hidden', !user?.canExport);
+  const resetZone = $('resetAssignZone');
+  if (resetZone) resetZone.classList.toggle('hidden', !isAdmin);
+
+  const teamOrder = [
+    { key: 'all', label: '전체' },
+    { key: 'management', label: '매니지먼트' },
+    { key: 'creative', label: '크리에이티브' },
+    { key: 'marketing', label: '마케팅' },
+    { key: 'anr', label: 'A&R' },
+    { key: 'none', label: 'MPMG MUSIC' },
+  ];
+
+  $('staffTeamChips').innerHTML = teamOrder.map((t) => {
+    const count = t.key === 'all'
+      ? state.staffList.length
+      : state.staffList.filter((s) => (s.team || 'none') === t.key).length;
+    if (t.key !== 'all' && count === 0) return '';
+    const tCls = TEAM_META[t.key]?.cls || '';
+    const dotHtml = tCls ? `<span class="chip-team-dot ${tCls}"></span>` : '';
+    return `<button type="button" class="chip ${tCls ? `team-chip-${t.key}` : ''} ${state.staffTeamFilter === t.key ? 'active' : ''}" data-staff-team-filter="${t.key}">${dotHtml}${esc(t.label)} (${count})</button>`;
+  }).join('');
+
+  const q = (state.staffSearch || '').toLowerCase();
+  const roleOrder = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+  const groupsToRender = state.staffTeamFilter === 'all'
+    ? teamOrder.filter((t) => t.key !== 'all')
+    : teamOrder.filter((t) => t.key === state.staffTeamFilter);
+
+  const renderStaffRow = (s) => {
+    const roleLabel = ROLE_LABELS[s.role] || s.role;
+    const canEditThis = user?.role === 'admin' || (user?.role === 'subadmin' && s.role !== 'admin');
+    const permBadges = [
+      { flag: s.canCreate, label: '등록' },
+      { flag: s.canEdit, label: '수정' },
+      { flag: s.canAssign, label: '배정' },
+      { flag: s.canAssignAllDepts, label: '타부서 배정' },
+      { flag: s.canDelete, label: '삭제' },
+      { flag: s.canStats, label: '통계' },
+      { flag: s.canViewLogs, label: '활동 로그' },
+      { flag: s.canExport, label: '내보내기' },
+    ].filter((p) => p.flag);
+
+    const permHtml =
+      permBadges.length > 0
+        ? permBadges.map((p) => `<span class="staff-perm-tag is-on">${p.label}</span>`).join('')
+        : `<span class="staff-perm-tag">${s.role === 'viewer' ? '본인 배정 열람만' : '기본 열람'}</span>`;
+
+    const actionHtml = canEditThis
+      ? `<button type="button" class="btn btn-sm" data-edit-staff="${esc(s.email)}">권한 수정</button>`
+      : '<span class="staff-locked-pill" title="총괄 관리자 계정은 총괄 관리자만 수정할 수 있습니다.">보호됨</span>';
+
+    return `
+      <div class="staff-row-item">
+        <div class="staff-row-main">
+          <strong style="font-size:14px;">${esc(s.name)}</strong>
+          <span class="badge badge-artist" style="font-size:11px;">${esc(roleLabel)}</span>
+          ${isStylistStaff(s) ? '<span class="mgr-role-tag">스타일리스트</span>' : ''}
+          <span style="font-size:12px;color:var(--muted);">${esc(s.email)}</span>
+        </div>
+        <div class="staff-row-perms">${permHtml}</div>
+        <div class="staff-row-action">${actionHtml}</div>
+      </div>
+    `;
+  };
+
+  const sectionsHtml = groupsToRender.map((grp) => {
+    const members = state.staffList
+      .filter((s) => {
+        if ((s.team || 'none') !== grp.key) return false;
+        if (q) {
+          const hay = `${s.name} ${s.email} ${ROLE_LABELS[s.role] || s.role} ${grp.label}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ra = roleOrder[a.role] ?? 9;
+        const rb = roleOrder[b.role] ?? 9;
+        if (ra !== rb) return ra - rb;
+        return a.name.localeCompare(b.name, 'ko');
+      });
+
+    if (members.length === 0) return '';
+    const teamMeta = TEAM_META[grp.key];
+    return `
+      <div class="team-section-group">
+        <div class="team-section-head">
+          ${teamMeta ? `<span class="uc-team ${teamMeta.cls}">${esc(teamMeta.label)}</span>` : `<span class="badge badge-info">${esc(grp.label)}</span>`}
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">${members.length}명</span>
+        </div>
+        <div class="staff-row-list">${members.map(renderStaffRow).join('')}</div>
+      </div>
+    `;
+  }).filter(Boolean).join('');
+
+  $('staffList').innerHTML =
+    sectionsHtml || '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center;">조건에 맞는 직원이 없습니다.</div>';
+}
+
+export function renderLogs() {
+  $('logList').innerHTML =
+    state.logs.length === 0
+      ? '<div class="grouped-empty-state">기록된 활동 로그가 없습니다.</div>'
+      : state.logs
+          .map((l) => {
+            const ts = l.createdAt?.toDate ? formatShortTimestamp(l.createdAt.toDate().getTime()) : '';
+            return `
+              <div class="log-item">
+                <div class="log-item-head">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <strong>${esc(l.actorName)}</strong>
+                    <span class="log-item-action">${esc(l.action)}</span>
+                  </div>
+                  ${ts ? `<span class="log-item-time">${esc(ts)}</span>` : ''}
+                </div>
+                <div class="log-item-detail">${esc(l.detail)}</div>
+              </div>
+            `;
+          })
+          .join('');
+}
+

@@ -1,0 +1,1049 @@
+// MPMG MUSIC Schedule v55 — transit.js
+
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=55';
+import {
+  canUseManagementTools,
+  esc,
+  getEffectiveUser,
+  getTodayKstStr,
+  pad2,
+  showToast,
+  timeToMin,
+} from './utils.js?v=55';
+import { openModal } from './modals.js?v=55';
+
+export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
+
+const KORAIL_UNIFIED_URL = 'https://www.korail.com/intro';
+
+const mngTimetableCache = new Map();
+
+let mngTimetableReqSeq = 0;
+
+const REGIONAL_RAIL_KEYWORDS = [
+  '부산', '대구', '대전', '광주', '울산', '익산', '전주', '여수', '강릉', '춘천', '속초',
+  '포항', '창원', '마산', '진주', '청주', '천안', '아산', '경주', '목포', '순천', '원주',
+  '안동', '구미', '군산', '정읍', '김천', '오송', '세종', '영주', '제천', '태백', '동해',
+  '삼척', '평창', '공주', '논산', '통영', '거제', '충주', '서산', '보령'
+];
+
+const FLIGHT_KEYWORDS = [
+  '제주', '서귀포', '김포공항', '인천공항', '김해공항', '청주공항', '대구공항', '광주공항',
+  '여수공항', '울산공항', '일본', '도쿄', '오사카', '후쿠오카', '나고야', '삿포로', '대만',
+  '타이베이', '가오슝', '자이', '방콕', '태국', '홍콩', '싱가포르', '쿠알라룸푸르', '베트남',
+  '뉴욕', '런던', '파리', '미국', '유럽', '해외', '출국', '입국', '항공'
+];
+
+// 주요 공연장·방송국·사옥 좌표 내장 테이블 (즉시 매칭)
+const KR_VENUE_COORDS = [
+  { keys: ['서강로 78', '서강로78', '엠피엠지', 'mpmg', '사무실', '사옥'], lat: 37.5518, lon: 126.9301 },
+  { keys: ['평촌아트홀'], lat: 37.3900, lon: 126.9539 },
+  { keys: ['송도컨벤시아', '송도 컨벤시아'], lat: 37.3886, lon: 126.6458 },
+  { keys: ['목동sbs', '목동 sbs'], lat: 37.5293, lon: 126.8742 },
+  { keys: ['상암mbc', '상암 mbc', 'mbc 신사옥', 'mbc-r'], lat: 37.5811, lon: 126.8907 },
+  { keys: ['상암sbs', 'sbs 프리즘타워', '프리즘타워'], lat: 37.5794, lon: 126.8926 },
+  { keys: ['여의도kbs', 'kbs 별관', 'kbs 신관', 'kbs 본관'], lat: 37.5256, lon: 126.9163 },
+  { keys: ['가빈아트홀'], lat: 37.5091, lon: 127.0642 },
+  { keys: ['대덕문화전당'], lat: 35.8390, lon: 128.5798 },
+  { keys: ['익산예술의전당'], lat: 35.9636, lon: 126.9762 },
+  { keys: ['올림픽공원', '올림픽홀', 'kspo', '체조경기장', '핸드볼경기장', '88잔디마당'], lat: 37.5209, lon: 127.1215 },
+  { keys: ['예스24 라이브홀', '예스24라이브홀', 'yes24 라이브홀'], lat: 37.5457, lon: 127.1072 },
+  { keys: ['블루스퀘어'], lat: 37.5408, lon: 127.0026 },
+  { keys: ['노들섬'], lat: 37.5177, lon: 126.9580 },
+  { keys: ['고척스카이돔', '고척돔'], lat: 37.4982, lon: 126.8671 },
+  { keys: ['킨텍스', 'kintex'], lat: 37.6690, lon: 126.7458 },
+  { keys: ['코엑스', 'coex'], lat: 37.5116, lon: 127.0595 },
+  { keys: ['예술의전당'], lat: 37.4785, lon: 127.0119 },
+  { keys: ['세종문화회관'], lat: 37.5726, lon: 126.9756 },
+  { keys: ['무신사 개러지', '무신사개러지', '롤링홀', '웨스트브릿지', '벨로주'], lat: 37.5519, lon: 126.9228 },
+  { keys: ['방울내로'], lat: 37.5629, lon: 126.9068 },
+  { keys: ['잠원'], lat: 37.5126, lon: 127.0110 },
+  { keys: ['김포공항'], lat: 37.5587, lon: 126.7945 },
+  { keys: ['인천공항', '인천국제공항'], lat: 37.4602, lon: 126.4407 },
+  { keys: ['서울역'], lat: 37.5547, lon: 126.9707 },
+  { keys: ['수서역'], lat: 37.4875, lon: 127.1014 },
+  { keys: ['용산역'], lat: 37.5298, lon: 126.9648 },
+];
+
+const KR_CITY_FALLBACK = [
+  { key: '부산', lat: 35.1796, lon: 129.0756 },
+  { key: '대구', lat: 35.8714, lon: 128.6014 },
+  { key: '인천', lat: 37.4563, lon: 126.7052 },
+  { key: '광주', lat: 35.1595, lon: 126.8526 },
+  { key: '대전', lat: 36.3504, lon: 127.3845 },
+  { key: '울산', lat: 35.5384, lon: 129.3114 },
+  { key: '세종', lat: 36.4800, lon: 127.2890 },
+  { key: '수원', lat: 37.2636, lon: 127.0286 },
+  { key: '안양', lat: 37.3943, lon: 126.9568 },
+  { key: '성남', lat: 37.4200, lon: 127.1267 },
+  { key: '고양', lat: 37.6584, lon: 126.8320 },
+  { key: '용인', lat: 37.2411, lon: 127.1776 },
+  { key: '창원', lat: 35.2280, lon: 128.6811 },
+  { key: '전주', lat: 35.8242, lon: 127.1480 },
+  { key: '익산', lat: 35.9483, lon: 126.9576 },
+  { key: '여수', lat: 34.7604, lon: 127.6622 },
+  { key: '강릉', lat: 37.7519, lon: 128.8761 },
+  { key: '춘천', lat: 37.8813, lon: 127.7298 },
+  { key: '청주', lat: 36.6424, lon: 127.4890 },
+  { key: '천안', lat: 36.8151, lon: 127.1139 },
+  { key: '포항', lat: 36.0190, lon: 129.3435 },
+  { key: '경주', lat: 35.8562, lon: 129.2247 },
+  { key: '원주', lat: 37.3422, lon: 127.9202 },
+  { key: '제주', lat: 33.4996, lon: 126.5312 },
+];
+
+const mngGeoCache = new Map();
+
+const mngRouteCache = new Map();
+
+let mngRouteReqSeq = 0;
+
+const COMPANY_OFFICE_REGEX = /^(?:(?:주식회사|\(주\))\s*)?(?:본사|회사|사무실|사옥|서교동\s*사옥|엠피엠지(?:\s*뮤직)?|mpmg(?:\s*music)?)(?:\s*(?:사옥|본사|사무실|회의실|연습실|스튜디오|로비|지하|b\d|\d+층|\d+호).*|\s*\([^)]*\))?$/i;
+
+export function normalizeCompanyLocation(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const compact = s.replace(/\s+/g, ' ').trim();
+  if (COMPANY_OFFICE_REGEX.test(compact)) return MNG_OFFICE_ORIGIN;
+  const bare = compact.replace(/\([^)]*\)/g, '').trim();
+  if (bare && COMPANY_OFFICE_REGEX.test(bare)) return MNG_OFFICE_ORIGIN;
+  if (/^서울\s*마포구\s*서강로\s*78\b/.test(compact) || /^마포구\s*서강로\s*78\b/.test(compact) || /^서강로\s*78\b/.test(compact)) {
+    return MNG_OFFICE_ORIGIN;
+  }
+  return compact;
+}
+
+function extractKoreanAddressCandidates(rawQuery) {
+  const normalized = normalizeCompanyLocation(rawQuery);
+  if (!normalized) return [];
+  const out = [];
+  const addUnique = (v) => {
+    const t = String(v || '').replace(/\s+/g, ' ').trim();
+    if (t && t.length >= 2 && !out.includes(t)) out.push(t);
+  };
+
+  const noParens = normalized.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  // 1. 순수 도로명 주소 추출 (건물명·상호명·층수 완전 무시)
+  const roadMatch = noParens.match(/(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|특별자치도|도)?\s+)?(?:[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|시|군|구)\s+)*[가-힣0-9]+(?:대로|로|길)\s*\d+(?:-\d+)?/);
+  if (roadMatch) addUnique(roadMatch[0]);
+
+  // 2. 순수 지번 주소 추출 (건물명·상호명·층수 완전 무시)
+  const jibunMatch = noParens.match(/(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|특별자치도|도)?\s+)?(?:[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|시|군|구)\s+)*[가-힣0-9]+(?:읍|면|동|가|리)\s+(?:산\s*)?\d+(?:-\d+)?/);
+  if (jibunMatch) addUnique(jibunMatch[0]);
+
+  // 3. 원본 및 층수/홀명 제거본
+  addUnique(normalized);
+  const cleaned = noParens
+    .replace(/(?:지하\s*)?B?\d+\s*(?:층|호|F)\S*/gi, ' ')
+    .replace(/대공연장|소공연장|드림홀|아트홀\s*내|콘서트홀|스튜디오/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  addUnique(cleaned);
+
+  // 4. 쉼표/슬래시 구분 시 앞/뒤 세그먼트
+  for (const seg of cleaned.split(/[,/|]/)) {
+    addUnique(seg);
+  }
+  return out;
+}
+
+async function geocodeKoreanPlace(rawQuery) {
+  const q = normalizeCompanyLocation(rawQuery);
+  if (!q) return null;
+  const cacheKey = q.toLowerCase();
+  if (mngGeoCache.has(cacheKey)) return mngGeoCache.get(cacheKey);
+
+  const qLow = q.toLowerCase();
+  for (const entry of KR_VENUE_COORDS) {
+    if (entry.keys.some((k) => qLow.includes(k))) {
+      const hit = { lat: entry.lat, lon: entry.lon, approx: false };
+      mngGeoCache.set(cacheKey, hit);
+      return hit;
+    }
+  }
+
+  const candidates = extractKoreanAddressCandidates(q);
+  for (const tryQ of candidates.slice(0, 4)) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&accept-language=ko&q=${encodeURIComponent(tryQ)}`
+      );
+      if (res.ok) {
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr[0]?.lat && arr[0]?.lon) {
+          const hit = { lat: Number(arr[0].lat), lon: Number(arr[0].lon), approx: false };
+          mngGeoCache.set(cacheKey, hit);
+          return hit;
+        }
+      }
+    } catch (_) {}
+  }
+
+  for (const tryQ of candidates.slice(0, 2)) {
+    try {
+      const res = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(tryQ)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const coords = data?.features?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length >= 2) {
+          const hit = { lat: Number(coords[1]), lon: Number(coords[0]), approx: false };
+          mngGeoCache.set(cacheKey, hit);
+          return hit;
+        }
+      }
+    } catch (_) {}
+  }
+
+  for (const c of KR_CITY_FALLBACK) {
+    if (q.includes(c.key)) {
+      const hit = { lat: c.lat, lon: c.lon, approx: true };
+      mngGeoCache.set(cacheKey, hit);
+      return hit;
+    }
+  }
+  return null;
+}
+
+function haversineKm(a, b) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+const MNG_ARRIVAL_BUFFER_MIN = 20;
+
+let currentMngRouteInfo = null;
+
+export const tpState = { ampm: 'PM', hour12: 5, minute: 0 };
+
+// KTX·SRT / 국내선 항공 표준 소요시간 참고 테이블 (공공데이터포털 API 522/지연 시 무중단 안내용)
+const KR_RAIL_GUIDE = [
+  { keys: ['부산', '해운대', '벡스코', '삼락'], dep: '서울', arr: '부산', minDur: 155, headway: '15~25분', hub: '부산역' },
+  { keys: ['대구', '수성', '대덕문화전당'], dep: '서울', arr: '동대구', minDur: 105, headway: '15~25분', hub: '동대구역' },
+  { keys: ['대전'], dep: '서울', arr: '대전', minDur: 60, headway: '10~20분', hub: '대전역' },
+  { keys: ['광주'], dep: '용산', arr: '광주송정', minDur: 110, headway: '20~35분', hub: '광주송정역' },
+  { keys: ['울산'], dep: '서울', arr: '울산', minDur: 135, headway: '20~35분', hub: '울산역' },
+  { keys: ['익산'], dep: '용산', arr: '익산', minDur: 80, headway: '20~30분', hub: '익산역' },
+  { keys: ['전주'], dep: '용산', arr: '전주', minDur: 100, headway: '30~45분', hub: '전주역' },
+  { keys: ['여수'], dep: '용산', arr: '여수EXPO', minDur: 175, headway: '40~60분', hub: '여수엑스포역' },
+  { keys: ['순천'], dep: '용산', arr: '순천', minDur: 155, headway: '40~60분', hub: '순천역' },
+  { keys: ['목포'], dep: '용산', arr: '목포', minDur: 145, headway: '40~60분', hub: '목포역' },
+  { keys: ['강릉'], dep: '서울', arr: '강릉', minDur: 115, headway: '30~60분', hub: '강릉역' },
+  { keys: ['원주'], dep: '청량리', arr: '원주', minDur: 48, headway: '30~50분', hub: '원주역' },
+  { keys: ['춘천'], dep: '용산', arr: '춘천', minDur: 75, headway: '30~50분', hub: '춘천역' },
+  { keys: ['포항'], dep: '서울', arr: '포항', minDur: 145, headway: '40~60분', hub: '포항역' },
+  { keys: ['경주'], dep: '서울', arr: '경주', minDur: 125, headway: '30~50분', hub: '경주역' },
+  { keys: ['안동'], dep: '청량리', arr: '안동', minDur: 125, headway: '60분', hub: '안동역' },
+  { keys: ['구미', '김천'], dep: '서울', arr: '김천(구미)', minDur: 85, headway: '30~45분', hub: '김천구미역' },
+  { keys: ['창원', '마산'], dep: '서울', arr: '창원중앙', minDur: 165, headway: '40~60분', hub: '창원중앙역' },
+  { keys: ['진주'], dep: '서울', arr: '진주', minDur: 205, headway: '60분', hub: '진주역' },
+  { keys: ['청주', '오송', '세종'], dep: '서울', arr: '오송', minDur: 50, headway: '15~25분', hub: '오송역' },
+  { keys: ['천안', '아산'], dep: '서울', arr: '천안아산', minDur: 38, headway: '15~25분', hub: '천안아산역' },
+  { keys: ['공주'], dep: '용산', arr: '공주', minDur: 65, headway: '40~60분', hub: '공주역' },
+  { keys: ['논산'], dep: '용산', arr: '논산', minDur: 85, headway: '50~60분', hub: '논산역' },
+];
+
+const KR_FLIGHT_GUIDE = [
+  { keys: ['제주', '서귀포'], dep: '김포', arr: '제주', minDur: 70, headway: '10~20분' },
+  { keys: ['부산', '김해', '삼락'], dep: '김포', arr: '김해', minDur: 60, headway: '30~45분' },
+  { keys: ['대구'], dep: '김포', arr: '대구', minDur: 55, headway: '일 2~4편' },
+  { keys: ['광주'], dep: '김포', arr: '광주', minDur: 55, headway: '일 4~6편' },
+  { keys: ['여수'], dep: '김포', arr: '여수', minDur: 60, headway: '일 4~6편' },
+  { keys: ['울산'], dep: '김포', arr: '울산', minDur: 60, headway: '일 4~6편' },
+  { keys: ['포항', '경주'], dep: '김포', arr: '포항경주', minDur: 60, headway: '일 2편' },
+  { keys: ['사천', '진주'], dep: '김포', arr: '사천', minDur: 60, headway: '일 2편' },
+];
+
+const MNG_ICONS = {
+  route: '<svg class="mng-head-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>',
+  reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>',
+};
+
+function extractTargetArrivalFromSchedule(scheduleCtx) {
+  const startTime = scheduleCtx?.startTime || '';
+  if (startTime && startTime !== '00:00') return startTime.slice(0, 5);
+  const memo = String(scheduleCtx?.memo ?? $('schMemo')?.value ?? '');
+  if (!memo) return '';
+  const patterns = [
+    /(\d{1,2}:\d{2})\s*(?:현장\s*도착|현장도착|도착)/,
+    /(\d{1,2}:\d{2})\s*(?:콜|집합|출근|스탠바이)/,
+    /(\d{1,2}:\d{2})\s*(?:리허설|사운드체크|사체|녹화|생방|공연|본무대)/,
+  ];
+  for (const re of patterns) {
+    const m = memo.match(re);
+    if (m) {
+      const [hh, mm] = m[1].split(':');
+      const hNum = Number(hh);
+      const mNum = Number(mm);
+      if (hNum >= 0 && hNum <= 23 && mNum >= 0 && mNum <= 59) {
+        return `${pad2(hNum)}:${pad2(mNum)}`;
+      }
+    }
+  }
+  return '';
+}
+
+function detectLongDistKeywords(originText, destText, titleText = '') {
+  const origin = String(originText || '').trim();
+  const dest = String(destText || '').trim();
+  const combined = `${origin} ${dest} ${titleText}`;
+  const matchedRail = REGIONAL_RAIL_KEYWORDS.find((kw) => combined.includes(kw)) || '';
+  const matchedFlight = FLIGHT_KEYWORDS.find((kw) => combined.includes(kw)) || '';
+  const airHubRail = ['부산', '대구', '광주', '여수', '울산', '포항', '진주', '사천'].includes(matchedRail);
+  return {
+    matchedRail,
+    matchedFlight,
+    isLongDist: Boolean(matchedRail || matchedFlight),
+    needRail: Boolean(matchedRail),
+    needFlight: Boolean(matchedFlight) || airHubRail,
+  };
+}
+
+function wgs84ToWebMercator(lat, lng) {
+  const x = (lng * 20037508.34) / 180;
+  const y = (Math.log(Math.tan(((90 + lat) * Math.PI) / 360)) / (Math.PI / 180)) * (20037508.34 / 180);
+  return { x: x.toFixed(6), y: y.toFixed(6) };
+}
+
+function buildNaverTransitUrl(origin, dest, routeData = null) {
+  const oText = String(origin || MNG_OFFICE_ORIGIN).trim();
+  const dText = String(dest || '').trim();
+  if (!dText) return 'https://map.naver.com/p/directions/-/-/-/transit';
+  const oc = routeData?.originCoord;
+  const dc = routeData?.destCoord;
+  if (oc?.lat && oc?.lng && dc?.lat && dc?.lng) {
+    const sm = wgs84ToWebMercator(oc.lat, oc.lng);
+    const em = wgs84ToWebMercator(dc.lat, dc.lng);
+    const sName = encodeURIComponent(String(routeData.originName || oText).replace(/[\/,]/g, ' ').trim());
+    const eName = encodeURIComponent(String(routeData.destName || dText).replace(/[\/,]/g, ' ').trim());
+    return `https://map.naver.com/p/directions/${sm.x},${sm.y},${sName},,ADDRESS_POI/${em.x},${em.y},${eName},,ADDRESS_POI/-/transit/0`;
+  }
+  return `https://map.naver.com/p/search/${encodeURIComponent(dText)}`;
+}
+
+function getMngTargetArrivalTime() {
+  return ($('mngTargetTime')?.value || '').trim();
+}
+
+function syncMngTimeTriggerUI() {
+  const pill = $('btnMngTimeTrigger');
+  if (!pill) return;
+  const val = getMngTargetArrivalTime();
+  if (val) {
+    pill.classList.add('is-set');
+    pill.innerHTML = `${MNG_ICONS.clock}<span>${esc(val)} 도착</span>`;
+  } else {
+    pill.classList.remove('is-set');
+    pill.innerHTML = `${MNG_ICONS.clock}<span>도착 시각</span>`;
+  }
+}
+
+export function setMngTargetArrivalTime(hhmm, triggerRecalc = true) {
+  const inp = $('mngTargetTime');
+  if (inp) inp.value = hhmm || '';
+  syncMngTimeTriggerUI();
+  if (triggerRecalc) {
+    if (currentMngRouteInfo) renderDriveCard(currentMngRouteInfo);
+    refreshMngTimetablesFromInputs(false);
+  }
+}
+
+export function renderTimePickerModalState() {
+  const h24 = tpState.ampm === 'AM'
+    ? (tpState.hour12 === 12 ? 0 : tpState.hour12)
+    : (tpState.hour12 === 12 ? 12 : tpState.hour12 + 12);
+  const disp = $('tpDisplayTime');
+  if (disp) disp.textContent = `${pad2(h24)}:${pad2(tpState.minute)}`;
+
+  document.querySelectorAll('[data-tp-ampm]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tpAmpm === tpState.ampm);
+  });
+
+  const hGrid = $('tpHourGrid');
+  if (hGrid) {
+    const hours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    hGrid.innerHTML = hours.map((h) => {
+      const dispH = tpState.ampm === 'AM' ? (h === 12 ? '00' : pad2(h)) : (h === 12 ? '12' : pad2(h + 12));
+      return `<button type="button" class="tp-cell ${tpState.hour12 === h ? 'active' : ''}" data-tp-hour="${h}">${dispH}</button>`;
+    }).join('');
+  }
+
+  const mGrid = $('tpMinGrid');
+  if (mGrid) {
+    const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    mGrid.innerHTML = mins.map((m) =>
+      `<button type="button" class="tp-cell ${tpState.minute === m ? 'active' : ''}" data-tp-min="${m}">${pad2(m)}</button>`
+    ).join('');
+  }
+}
+
+export function openMngTimePicker() {
+  const cur = getMngTargetArrivalTime() || '17:00';
+  const [hh, mm] = cur.split(':').map(Number);
+  const h24 = Number.isFinite(hh) ? hh : 17;
+  const mVal = Number.isFinite(mm) ? Math.round(mm / 5) * 5 % 60 : 0;
+  tpState.ampm = h24 < 12 ? 'AM' : 'PM';
+  tpState.hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  tpState.minute = mVal;
+  renderTimePickerModalState();
+  openModal('mngTimeModal');
+}
+
+function computeTimeBeforeTarget(totalMinutes) {
+  const targetVal = getMngTargetArrivalTime();
+  if (!targetVal) return '';
+  const targetMin = timeToMin(targetVal);
+  if (targetMin === null || !Number.isFinite(totalMinutes)) return '';
+  let depMin = targetMin - Math.round(totalMinutes);
+  let prevDay = false;
+  if (depMin < 0) {
+    depMin += 1440;
+    prevDay = true;
+  }
+  return `${prevDay ? '전날 ' : ''}${pad2(Math.floor(depMin / 60) % 24)}:${pad2(depMin % 60)}`;
+}
+
+function computeRecommendedDeparture(durationMin, extraBuffer = MNG_ARRIVAL_BUFFER_MIN) {
+  const t = computeTimeBeforeTarget(Math.round(durationMin) + extraBuffer);
+  return t ? `${t} 출발` : '';
+}
+
+function formatCompactDuration(mins) {
+  const mTotal = Math.max(1, Math.round(Number(mins || 0)));
+  const h = Math.floor(mTotal / 60);
+  const m = mTotal % 60;
+  if (h === 0) return `${m}분`;
+  if (m === 0) return `${h}시간`;
+  return `${h}시간 ${m}분`;
+}
+
+function calcLegMinutes(depHHMM, arrHHMM) {
+  const d = timeToMin(depHHMM);
+  const a = timeToMin(arrHHMM);
+  if (d === null || a === null) return null;
+  return a >= d ? a - d : a + 1440 - d;
+}
+
+function getActiveMngWaypoints() {
+  return appRuntime.mngWaypoints
+    .map((w) => normalizeCompanyLocation(w || ''))
+    .filter(Boolean);
+}
+
+export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
+  const container = $('mngStepperInputs');
+  const addBtn = $('btnMngAddWaypoint');
+  if (!container) return;
+
+  const wpCount = appRuntime.mngWaypoints.length;
+  if (addBtn) addBtn.classList.toggle('hidden', wpCount >= 2);
+
+  const wpRowsHtml = appRuntime.mngWaypoints.map((val, idx) => {
+    const lbl = wpCount > 1 ? `경유${idx + 1}` : '경유';
+    return `
+      <label class="mng-stepper-row">
+        <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-waypoint"></span></span>
+        <span class="mng-row-body">
+          <span class="mng-row-lbl is-wp">${lbl}</span>
+          <input type="text" class="mng-addr-input mng-wp-input" data-wp-idx="${idx}" value="${esc(val)}" placeholder="경유지 주소 입력" autocomplete="off" />
+          <button type="button" class="mng-row-mini-btn" data-mng-remove-wp="${idx}" aria-label="경유지 삭제">${MNG_ICONS.remove}</button>
+        </span>
+      </label>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <label class="mng-stepper-row">
+      <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-origin"></span></span>
+      <span class="mng-row-body">
+        <span class="mng-row-lbl">출발</span>
+        <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(originVal)}" placeholder="출발지 입력" autocomplete="off" />
+        <button type="button" id="btnMngMyLocation" class="mng-row-mini-btn ${appRuntime.mngOriginGps ? 'is-gps-active' : ''}" aria-label="현재 위치로 출발지 설정">${MNG_ICONS.gps}</button>
+      </span>
+    </label>
+    ${wpRowsHtml}
+    <label class="mng-stepper-row">
+      <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-dest"></span></span>
+      <span class="mng-row-body">
+        <span class="mng-row-lbl">도착</span>
+        <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(destVal)}" placeholder="도착지 입력" autocomplete="off" />
+      </span>
+    </label>
+  `;
+
+  if (focusWpIdx >= 0) {
+    const targetInp = container.querySelector(`.mng-wp-input[data-wp-idx="${focusWpIdx}"]`);
+    if (targetInp) targetInp.focus();
+  }
+}
+
+export async function applyCurrentLocationToOrigin() {
+  const gpsBtn = $('btnMngMyLocation');
+  if (!navigator.geolocation) {
+    showToast('이 브라우저에서는 현재 위치 기능을 지원하지 않습니다.', 'warn');
+    return;
+  }
+  if (gpsBtn) gpsBtn.classList.add('is-locating');
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      appRuntime.mngOriginGps = { lat, lng };
+      let label = `현재 위치 (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+      // 1순위: Cloudflare Worker 카카오 역지오코딩
+      if (MNG_TRANSIT_PROXY_URL) {
+        try {
+          const r = await fetch(`${MNG_TRANSIT_PROXY_URL}/revgeo?lat=${lat}&lng=${lng}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.ok && d.address) label = d.address;
+          }
+        } catch (_) {}
+      }
+      // 2순위 폴백: OpenStreetMap 역지오코딩
+      if (label.startsWith('현재 위치 (')) {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ko&lat=${lat}&lon=${lng}`);
+          if (r.ok) {
+            const d = await r.json();
+            const a = d?.address || {};
+            const parts = [a.city || a.province, a.borough || a.county || a.suburb, a.road || a.quarter || a.neighbourhood].filter(Boolean);
+            if (parts.length > 0) label = parts.join(' ');
+          }
+        } catch (_) {}
+      }
+
+      const oEl = $('mngOriginInput');
+      if (oEl) oEl.value = label;
+      const btnNow = $('btnMngMyLocation');
+      if (btnNow) {
+        btnNow.classList.remove('is-locating');
+        btnNow.classList.add('is-gps-active');
+      }
+      calculateMngDriveTime(true);
+      refreshMngTimetablesFromInputs(false);
+      showToast('현재 위치가 출발지로 설정되었습니다.');
+    },
+    (err) => {
+      const btnNow = $('btnMngMyLocation');
+      if (btnNow) btnNow.classList.remove('is-locating');
+      const msg =
+        err?.code === 1
+          ? '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 접근을 허용해 주세요.'
+          : '현재 위치를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      showToast(msg, 'warn');
+    },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+  );
+}
+
+function renderDriveCard(obj) {
+  const card = $('btnMngDriveTime');
+  if (!card) return;
+
+  currentMngRouteInfo = obj && !obj.isError && !obj.isIdle && !obj.isLoading ? obj : null;
+
+  if (!obj || obj.isIdle) {
+    card.className = 'mng-drive-card is-idle';
+    card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-sub">${esc(obj?.text || '도착지를 입력하면 최단시간을 계산합니다')}</span></div>`;
+    return;
+  }
+  if (obj.isLoading) {
+    card.className = 'mng-drive-card';
+    card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-sub" style="color:var(--brand-mpmg);">최단 차량 시간 계산 중...</span></div>`;
+    return;
+  }
+  if (obj.isError) {
+    card.className = 'mng-drive-card is-error';
+    card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main mng-drive-error-text" style="font-size:13px;">${esc(obj.text)}</span><span class="mng-drive-sub">시·구 또는 도로명 주소를 입력해 주세요</span></div>`;
+    return;
+  }
+  if (obj.isSame) {
+    card.className = 'mng-drive-card is-idle';
+    card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13px;">${esc(obj.text)}</span><span class="mng-drive-sub">${esc(MNG_OFFICE_ORIGIN)}</span></div>`;
+    return;
+  }
+  if (obj.isSea) {
+    card.className = 'mng-drive-card';
+    card.innerHTML = `<div class="mng-drive-left"><span class="mng-drive-main" style="font-size:13.5px;">항공 이동 구간</span><span class="mng-drive-sub">육로 차량 이동 불가 · 아래 항공 일정을 확인하세요</span></div>`;
+    return;
+  }
+
+  const durText = formatCompactDuration(obj.durationMin);
+  const kmNum = Number(obj.distanceKm || 0);
+  const kmText = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
+  const depPill = computeRecommendedDeparture(obj.durationMin, MNG_ARRIVAL_BUFFER_MIN);
+  const subParts = [kmText];
+  if (obj.toll > 0) subParts.push(`통행료 ${obj.toll.toLocaleString('ko-KR')}원`);
+  subParts.push(obj.isLive ? '최단시간' : '예상 경로');
+
+  let legsHtml = '';
+  if (Array.isArray(obj.legs) && obj.legs.length > 1) {
+    const stopLabels =
+      obj.legs.length === 2
+        ? ['출발', '경유', '도착']
+        : ['출발', '경유1', '경유2', '도착'];
+    const legChips = obj.legs.map((leg, i) => {
+      const fromLbl = stopLabels[i] || `구간${i + 1}`;
+      const toLbl = stopLabels[i + 1] || '도착';
+      return `<span class="mng-leg-item"><span>${fromLbl}→${toLbl}</span><span class="mng-leg-time">${esc(formatCompactDuration(leg.durationMin))}</span></span>`;
+    });
+    legsHtml = `<div class="mng-legs-strip">${legChips.join('')}</div>`;
+  }
+
+  card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
+  card.innerHTML = `
+    <div class="mng-drive-left">
+      <div class="mng-drive-main">
+        ${obj.isLive ? '<span class="mng-live-dot" aria-hidden="true"></span>' : ''}
+        <span class="mng-drive-mode-tag">${Array.isArray(obj.legs) && obj.legs.length > 1 ? '총 차량' : '차량'}</span>
+        <span>${esc(durText)}</span>
+      </div>
+      <div class="mng-drive-sub">${esc(subParts.join(' · '))}</div>
+    </div>
+    ${depPill ? `<div class="mng-drive-right"><span class="mng-depart-pill">${esc(depPill)}</span><span class="mng-depart-sub">여유 ${MNG_ARRIVAL_BUFFER_MIN}분</span></div>` : ''}
+    ${legsHtml}
+  `;
+}
+
+function buildFlightSearchUrl(origin, dest, schDate, schTitle = '') {
+  const ld = detectLongDistKeywords(origin, dest, schTitle);
+  const flightDest = ld.matchedFlight || ld.matchedRail || dest || '제주';
+  const originCity = REGIONAL_RAIL_KEYWORDS.find((kw) => origin.includes(kw)) || FLIGHT_KEYWORDS.find((kw) => origin.includes(kw)) || '서울';
+  const destCity = dest.includes('서울') || dest.includes('마포') ? '서울' : flightDest;
+  const qFlight = originCity === destCity
+    ? `서울에서 ${flightDest} ${schDate} 항공편`
+    : `${originCity}에서 ${destCity} ${schDate} 항공편`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(qFlight)}`;
+}
+
+export function refreshMngTransitLinks(routeData = null) {
+  const localCard = $('mngLocalTransitCard');
+  if (!localCard) return;
+  const origin = normalizeCompanyLocation($('mngOriginInput')?.value || '') || MNG_OFFICE_ORIGIN;
+  const dest = normalizeCompanyLocation($('mngDestInput')?.value || '');
+  const schTitle = $('schTitle')?.value || '';
+  const ld = detectLongDistKeywords(origin, dest, schTitle);
+  const isSea = Boolean(routeData?.isSea);
+  const hasWp = getActiveMngWaypoints().length > 0;
+  const isSame = Boolean(!hasWp && dest && !appRuntime.mngOriginGps && !appRuntime.mngDestGps && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, ''));
+
+  if (!dest || isSame || ld.needRail || ld.needFlight || isSea) {
+    localCard.classList.add('hidden');
+    localCard.innerHTML = '';
+    return;
+  }
+
+  const naverUrl = buildNaverTransitUrl(origin, dest, routeData || currentMngRouteInfo);
+  localCard.classList.remove('hidden');
+  localCard.innerHTML = `
+    <a class="mng-guide-row" href="${naverUrl}" target="_blank" rel="noopener noreferrer">
+      <span class="mng-mode-title">
+        <span class="mng-mode-badge">대중교통</span>
+        <span class="mng-local-transit-title">지하철 · 버스 경로</span>
+      </span>
+      <span class="mng-transit-arrow"><span>길찾기</span>${MNG_ICONS.ext}</span>
+    </a>
+  `;
+}
+
+export async function calculateMngDriveTime(forceRefresh = false) {
+  const origin = normalizeCompanyLocation($('mngOriginInput')?.value || '');
+  const dest = normalizeCompanyLocation($('mngDestInput')?.value || '');
+  const activeWps = getActiveMngWaypoints();
+  if (!$('btnMngDriveTime')) return;
+  refreshMngTransitLinks();
+
+  if ((!origin && !appRuntime.mngOriginGps) || (!dest && !appRuntime.mngDestGps)) {
+    renderDriveCard({ isIdle: true, text: !dest ? '도착지를 입력하면 최단시간을 계산합니다' : '출발지를 입력해 주세요' });
+    return;
+  }
+
+  if (activeWps.length === 0 && !appRuntime.mngOriginGps && !appRuntime.mngDestGps && origin.replace(/\s+/g, '') === dest.replace(/\s+/g, '')) {
+    renderDriveCard({ isSame: true, text: origin === MNG_OFFICE_ORIGIN ? '회사 내 일정 · 이동 없음' : '출발지 · 도착지 동일' });
+    return;
+  }
+
+  const oKey = appRuntime.mngOriginGps ? `${appRuntime.mngOriginGps.lat},${appRuntime.mngOriginGps.lng}` : origin.toLowerCase();
+  const dKey = appRuntime.mngDestGps ? `${appRuntime.mngDestGps.lat},${appRuntime.mngDestGps.lng}` : dest.toLowerCase();
+  const wpKey = activeWps.map((w) => w.toLowerCase()).join('|');
+  const routeKey = `${oKey}__${wpKey}__${dKey}`;
+
+  if (!forceRefresh && mngRouteCache.has(routeKey)) {
+    const cached = mngRouteCache.get(routeKey);
+    refreshMngTransitLinks(cached);
+    renderDriveCard(cached);
+    return;
+  }
+
+  const mySeq = ++mngRouteReqSeq;
+  renderDriveCard({ isLoading: true });
+
+  // 1순위: Cloudflare Worker -> 카카오 모빌리티 실시간 최단시간 (경유지 1~2개 구간별 포함)
+  if (MNG_TRANSIT_PROXY_URL) {
+    try {
+      const qs = new URLSearchParams({ origin: origin || '현재 위치', dest: dest || '도착지', priority: 'TIME' });
+      if (activeWps.length > 0) qs.set('waypoints', activeWps.join('|'));
+      if (appRuntime.mngOriginGps) qs.set('originCoord', `${appRuntime.mngOriginGps.lat},${appRuntime.mngOriginGps.lng}`);
+      if (appRuntime.mngDestGps) qs.set('destCoord', `${appRuntime.mngDestGps.lat},${appRuntime.mngDestGps.lng}`);
+
+      const pRes = await fetch(`${MNG_TRANSIT_PROXY_URL}/drive?${qs.toString()}`);
+      if (mySeq !== mngRouteReqSeq) return;
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        if (pData && pData.ok && Number.isFinite(pData.durationMin)) {
+          const hasRequestedWps = activeWps.length > 0;
+          const serverLegs = Array.isArray(pData.legs) && pData.legs.length === activeWps.length + 1 ? pData.legs : null;
+          // 구버전 Worker로 경유지가 무시된 경우 OSRM 다중 경유 폴백으로 내려감
+          if (!hasRequestedWps || serverLegs) {
+            const resObj = {
+              isError: false,
+              isLive: true,
+              durationMin: pData.durationMin,
+              distanceKm: Number(pData.distanceKm || 0),
+              toll: pData.toll || 0,
+              legs: serverLegs,
+              originName: pData.originName || origin,
+              destName: pData.destName || dest,
+              originCoord: pData.originCoord || appRuntime.mngOriginGps || null,
+              destCoord: pData.destCoord || appRuntime.mngDestGps || null,
+            };
+            mngRouteCache.set(routeKey, resObj);
+            refreshMngTransitLinks(resObj);
+            renderDriveCard(resObj);
+            return;
+          }
+        }
+        if (pData && pData.code === 'SEA_ROUTE') {
+          const resObj = { isSea: true, originCoord: pData.originCoord || null, destCoord: pData.destCoord || null };
+          mngRouteCache.set(routeKey, resObj);
+          refreshMngTransitLinks(resObj);
+          renderDriveCard(resObj);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 2순위 폴백: 내장/오픈 좌표 + OSRM 단일/다중 경유 경로
+  const stopCoords = await Promise.all([
+    appRuntime.mngOriginGps ? Promise.resolve({ lat: appRuntime.mngOriginGps.lat, lon: appRuntime.mngOriginGps.lng }) : geocodeKoreanPlace(origin),
+    ...activeWps.map((w) => geocodeKoreanPlace(w)),
+    appRuntime.mngDestGps ? Promise.resolve({ lat: appRuntime.mngDestGps.lat, lon: appRuntime.mngDestGps.lng }) : geocodeKoreanPlace(dest),
+  ]);
+  if (mySeq !== mngRouteReqSeq) return;
+
+  const missingIdx = stopCoords.findIndex((c) => !c);
+  if (missingIdx !== -1) {
+    const missingLbl =
+      missingIdx === 0
+        ? '출발지'
+        : missingIdx === stopCoords.length - 1
+          ? '도착지'
+          : activeWps.length > 1
+            ? `경유${missingIdx}`
+            : '경유지';
+    renderDriveCard({ isError: true, text: `${missingLbl} 주소를 찾지 못했습니다` });
+    return;
+  }
+
+  const hasJeju = stopCoords.some((c) => c.lat < 33.7);
+  const hasMainland = stopCoords.some((c) => c.lat > 34.0);
+  if (hasJeju && hasMainland) {
+    const resObj = { isSea: true };
+    mngRouteCache.set(routeKey, resObj);
+    renderDriveCard(resObj);
+    return;
+  }
+
+  let distKm = 0;
+  let durMin = 0;
+  let legs = null;
+  try {
+    const coordParam = stopCoords.map((c) => `${c.lon},${c.lat}`).join(';');
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordParam}?overview=false`;
+    const res = await fetch(osrmUrl);
+    if (res.ok) {
+      const data = await res.json();
+      const route = data?.routes?.[0];
+      if (route && Number.isFinite(route.duration) && Number.isFinite(route.distance)) {
+        if (Array.isArray(route.legs) && route.legs.length > 1) {
+          legs = route.legs.map((lg) => {
+            const lKm = (lg.distance || 0) / 1000;
+            const lMin = Math.max(1, Math.round(((lg.duration || 0) / 60) * (lKm < 45 ? 1.18 : 1.08)));
+            return { durationMin: lMin, distanceKm: Number(lKm.toFixed(1)) };
+          });
+          durMin = legs.reduce((acc, lg) => acc + lg.durationMin, 0);
+          distKm = route.distance / 1000;
+        } else {
+          distKm = route.distance / 1000;
+          durMin = (route.duration / 60) * (distKm < 45 ? 1.18 : 1.08);
+        }
+      }
+    }
+  } catch (_) {}
+  if (mySeq !== mngRouteReqSeq) return;
+
+  if (!durMin || !Number.isFinite(durMin)) {
+    const calcLegs = [];
+    for (let i = 0; i < stopCoords.length - 1; i++) {
+      const segKm = haversineKm(stopCoords[i], stopCoords[i + 1]) * 1.28;
+      const segMin = Math.max(1, Math.round((segKm / (segKm < 30 ? 32 : 72)) * 60));
+      calcLegs.push({ durationMin: segMin, distanceKm: Number(segKm.toFixed(1)) });
+    }
+    distKm = calcLegs.reduce((a, b) => a + b.distanceKm, 0);
+    durMin = calcLegs.reduce((a, b) => a + b.durationMin, 0);
+    if (calcLegs.length > 1) legs = calcLegs;
+  }
+
+  const resObj = {
+    isError: false,
+    isLive: false,
+    durationMin: Math.round(durMin),
+    distanceKm: Number(distKm.toFixed(1)),
+    toll: 0,
+    legs,
+    originName: origin,
+    destName: dest,
+    originCoord: { lat: stopCoords[0].lat, lng: stopCoords[0].lon },
+    destCoord: { lat: stopCoords[stopCoords.length - 1].lat, lng: stopCoords[stopCoords.length - 1].lon },
+  };
+  mngRouteCache.set(routeKey, resObj);
+  refreshMngTransitLinks(resObj);
+  renderDriveCard(resObj);
+}
+
+function buildFallbackGuideCard(kind, originText, destText, serverLastMile = 0) {
+  const isRail = kind === 'rail';
+  const table = isRail ? KR_RAIL_GUIDE : KR_FLIGHT_GUIDE;
+  const destHit = table.find((r) => r.keys.some((k) => destText.includes(k)));
+  const origHit = table.find((r) => r.keys.some((k) => originText.includes(k)));
+  const isReverse = !destHit && Boolean(origHit);
+  const rule = destHit || origHit;
+  if (!rule) return '';
+
+  const dep = isReverse ? rule.arr : rule.dep;
+  const arr = isReverse ? rule.dep : rule.arr;
+  const lastMile = serverLastMile > 0 ? serverLastMile : (isRail ? 20 : 30);
+  const extraAirportPad = isRail ? 0 : 15;
+  const boardBy = computeTimeBeforeTarget(rule.minDur + lastMile + MNG_ARRIVAL_BUFFER_MIN + extraAirportPad);
+  const schDate = $('schDate')?.value || getTodayKstStr();
+  const href = isRail ? KORAIL_UNIFIED_URL : buildFlightSearchUrl(originText, destText, schDate, $('schTitle')?.value || '');
+  const lmLabel = isRail ? `역→현장 ${lastMile}분` : `공항→현장 ${lastMile}분`;
+
+  return `
+    <div class="mng-mode-card is-clickable ${isRail ? 'is-rail' : 'is-air'}">
+      <a class="mng-guide-row" href="${href}" target="_blank" rel="noopener noreferrer">
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+          <div class="mng-mode-title">
+            <span class="mng-mode-badge">${isRail ? 'KTX · SRT' : '항공'}</span>
+            <span>${esc(dep)}→${esc(arr)}</span>
+            <span class="mng-guide-time">약 ${esc(formatCompactDuration(rule.minDur))}</span>
+          </div>
+          <div class="mng-mode-sub">${esc(lmLabel)} · 배차 ${esc(rule.headway)}</div>
+        </div>
+        ${boardBy ? `<span class="mng-guide-board">${esc(boardBy)} 전 탑승</span>` : ''}
+      </a>
+    </div>
+  `;
+}
+
+async function fetchMngTimetables(originText, destText, dateStr, targetTime, needRail, needFlight, force = false) {
+  const box = $('mngTimetableBox');
+  if (!box || !MNG_TRANSIT_PROXY_URL || (!needRail && !needFlight)) {
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    return;
+  }
+  const cacheKey = `${originText}|${destText}|${dateStr}|${targetTime || ''}|${needRail ? 1 : 0}|${needFlight ? 1 : 0}`;
+  const flightUrl = buildFlightSearchUrl(originText, destText, dateStr, $('schTitle')?.value || '');
+
+  const renderRows = (railRes, flightRes) => {
+    const cards = [];
+    if (needRail) {
+      if (railRes?.ok && Array.isArray(railRes.items) && railRes.items.length > 0) {
+        const items = railRes.items.slice(0, 3);
+        const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
+        const minDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
+        const lmText = railRes.lastMileMin > 0 ? ` · 역→현장 ${railRes.lastMileMin}분` : '';
+        const recIdx = targetTime ? items.length - 1 : 0;
+        const pills = items.map((it, idx) => {
+          const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
+          const durTxt = dMin ? formatCompactDuration(dMin) : '';
+          return `<a class="mng-tt-pill is-rail ${idx === recIdx ? 'is-rec' : ''}" href="${KORAIL_UNIFIED_URL}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.trainType)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
+        }).join('');
+        cards.push(`
+          <div class="mng-mode-card is-rail">
+            <div class="mng-mode-head">
+              <span class="mng-mode-title"><span class="mng-mode-badge">KTX · SRT</span><span>${esc(railRes.depStation || '서울')}→${esc(railRes.arrStation || '')}</span></span>
+              <span class="mng-mode-sub">${minDur ? `최소 ${esc(minDur)}` : ''}${esc(lmText)}</span>
+            </div>
+            <div class="mng-tt-pills">${pills}</div>
+          </div>
+        `);
+      } else {
+        const fbRail = buildFallbackGuideCard('rail', originText, destText, railRes?.lastMileMin || 0);
+        if (fbRail) cards.push(fbRail);
+      }
+    }
+
+    if (needFlight) {
+      if (flightRes?.ok && Array.isArray(flightRes.items) && flightRes.items.length > 0) {
+        const items = flightRes.items.slice(0, 3);
+        const durations = items.map((it) => it.durationMin || calcLegMinutes(it.depTime, it.arrTime)).filter(Boolean);
+        const minDur = durations.length > 0 ? formatCompactDuration(Math.min(...durations)) : '';
+        const lmText = flightRes.lastMileMin > 0 ? ` · 공항→현장 ${flightRes.lastMileMin}분` : '';
+        const recIdx = targetTime ? items.length - 1 : 0;
+        const pills = items.map((it, idx) => {
+          const dMin = it.durationMin || calcLegMinutes(it.depTime, it.arrTime);
+          const durTxt = dMin ? formatCompactDuration(dMin) : '';
+          return `<a class="mng-tt-pill is-air ${idx === recIdx ? 'is-rec' : ''}" href="${flightUrl}" target="_blank" rel="noopener noreferrer"><span class="tt-kind">${esc(it.airline)}</span><span>${esc(it.depTime)}→${esc(it.arrTime)}</span>${durTxt ? `<span class="tt-dur">${esc(durTxt)}</span>` : ''}</a>`;
+        }).join('');
+        cards.push(`
+          <div class="mng-mode-card is-air">
+            <div class="mng-mode-head">
+              <span class="mng-mode-title"><span class="mng-mode-badge">항공</span><span>${esc(flightRes.depAirport || '김포')}→${esc(flightRes.arrAirport || '')}</span></span>
+              <span class="mng-mode-sub">${minDur ? `비행 ${esc(minDur)}` : ''}${esc(lmText)}</span>
+            </div>
+            <div class="mng-tt-pills">${pills}</div>
+          </div>
+        `);
+      } else {
+        const fbAir = buildFallbackGuideCard('flight', originText, destText, flightRes?.lastMileMin || 0);
+        if (fbAir) cards.push(fbAir);
+      }
+    }
+
+    if (cards.length > 0) {
+      box.classList.remove('hidden');
+      box.innerHTML = cards.join('');
+    } else {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+    }
+  };
+
+  if (!force && mngTimetableCache.has(cacheKey)) {
+    const c = mngTimetableCache.get(cacheKey);
+    renderRows(c.rail, c.flight);
+    return;
+  }
+
+  const mySeq = ++mngTimetableReqSeq;
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="mng-tt-note">열차·항공 시간표 조회 중...</div>';
+
+  const timeParam = targetTime ? `&time=${encodeURIComponent(targetTime)}&buffer=${MNG_ARRIVAL_BUFFER_MIN}` : '';
+  const originParam = originText ? `&origin=${encodeURIComponent(originText)}` : '';
+  const [railRes, flightRes] = await Promise.all([
+    needRail
+      ? fetch(`${MNG_TRANSIT_PROXY_URL}/train?dest=${encodeURIComponent(destText)}${originParam}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null),
+    needFlight
+      ? fetch(`${MNG_TRANSIT_PROXY_URL}/flight?dest=${encodeURIComponent(destText)}${originParam}&date=${encodeURIComponent(dateStr)}${timeParam}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  if (mySeq !== mngTimetableReqSeq) return;
+  mngTimetableCache.set(cacheKey, { rail: railRes, flight: flightRes });
+  renderRows(railRes, flightRes);
+}
+
+export function refreshMngTimetablesFromInputs(force = false, scheduleCtx = null) {
+  const origin = ($('mngOriginInput')?.value || '').trim() || MNG_OFFICE_ORIGIN;
+  const dest = ($('mngDestInput')?.value || '').trim();
+  const schDate = scheduleCtx?.date ?? $('schDate')?.value ?? getTodayKstStr();
+  const schTitle = scheduleCtx?.title ?? $('schTitle')?.value ?? '';
+  const targetTime = getMngTargetArrivalTime();
+
+  if (!dest) {
+    const box = $('mngTimetableBox');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    return;
+  }
+  const ld = detectLongDistKeywords(origin, dest, schTitle);
+  if (ld.needRail || ld.needFlight) {
+    fetchMngTimetables(origin, `${dest} ${schTitle}`.trim(), schDate, targetTime, ld.needRail, ld.needFlight, force);
+  } else {
+    const box = $('mngTimetableBox');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  }
+}
+
+export function updateScheduleMapLinks(locText, scheduleCtx = null) {
+  const box = $('schMapLinks');
+  const transitBox = $('mngTransitPanel');
+  const q = normalizeCompanyLocation(locText || '');
+
+  if (box) {
+    if (q) {
+      const enc = encodeURIComponent(q);
+      $('schNaverMapLink').href = `https://map.naver.com/p/search/${enc}`;
+      $('schKakaoMapLink').href = `https://map.kakao.com/link/search/${enc}`;
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+  }
+
+  if (!transitBox) return;
+  const user = getEffectiveUser();
+  if (!canUseManagementTools(user)) {
+    transitBox.classList.add('hidden');
+    transitBox.innerHTML = '';
+    return;
+  }
+
+  const autoArrival = extractTargetArrivalFromSchedule(scheduleCtx);
+  appRuntime.currentMngAutoArrival = autoArrival;
+  appRuntime.mngWaypoints = [];
+  appRuntime.mngOriginGps = null;
+  appRuntime.mngDestGps = null;
+
+  transitBox.classList.remove('hidden');
+  transitBox.innerHTML = `
+    <input type="hidden" id="mngTargetTime" value="${esc(autoArrival)}" />
+    <div class="mng-transit-head">
+      <div class="mng-head-left">
+        ${MNG_ICONS.route}
+        <span class="mng-transit-title">이동 · 교통</span>
+      </div>
+      <div class="mng-head-actions">
+        <button type="button" id="btnMngTimeTrigger" class="mng-time-pill ${autoArrival ? 'is-set' : ''}">${MNG_ICONS.clock}<span>${autoArrival ? `${esc(autoArrival)} 도착` : '도착 시각'}</span></button>
+        <button type="button" id="btnMngResetAddr" class="mng-icon-btn" aria-label="기본값 복원">${MNG_ICONS.reset}</button>
+      </div>
+    </div>
+    <div class="mng-route-stepper">
+      <div id="mngStepperInputs" class="mng-stepper-inputs"></div>
+      <div class="mng-swap-col">
+        <button type="button" id="btnMngAddWaypoint" class="mng-add-wp-btn" aria-label="경유지 추가">${MNG_ICONS.plus}</button>
+        <button type="button" id="btnMngSwapAddr" class="mng-swap-btn" aria-label="출발 도착 전환">${MNG_ICONS.swap}</button>
+      </div>
+    </div>
+    <div class="mng-summary-stack">
+      <button type="button" id="btnMngDriveTime" class="mng-drive-card is-idle"></button>
+      <div id="mngLocalTransitCard" class="mng-mode-card is-transit is-clickable hidden"></div>
+      <div id="mngTimetableBox" class="mng-timetable-box hidden"></div>
+    </div>
+  `;
+
+  renderMngStepperRows(MNG_OFFICE_ORIGIN, q);
+  calculateMngDriveTime(false);
+  refreshMngTimetablesFromInputs(false, scheduleCtx);
+}
+
