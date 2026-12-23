@@ -2425,9 +2425,7 @@
   }
 }
 
-/* [v64] PC 주간 뷰 날짜 헤더 *건 제거 (모바일 주간 뷰 및 목록 뷰는 유지) */
-@media (min-width: 961px) {
-  .week-day-head .date-count-text {
-    display: none;
-  }
+/* [v65] 주간 뷰 아래 목록 날짜 우측 *건 제거 (PC/모바일 공통 · 모바일 상단 7일 스트립 *건 및 목록 뷰 *건 유지) */
+.week-day-head .date-count-text {
+  display: none;
 }

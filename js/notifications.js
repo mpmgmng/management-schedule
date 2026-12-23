@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=64';
+} from './firebase-state.js?v=65';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -47,20 +47,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=64';
+} from './utils.js?v=65';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=64';
+} from './data-sync.js?v=65';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=64';
-import { getDeptTaskCompletion } from './views-manage.js?v=64';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=64';
+} from './views-schedule.js?v=65';
+import { getDeptTaskCompletion } from './views-manage.js?v=65';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=65';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -995,7 +995,10 @@ function renderBriefingInto(cardEl, { isDock = true } = {}) {
   if (showList) {
     if (activeItems.length > 0) {
       const rows = activeItems.map((it) => {
-        const tStr = isAllDaySchedule(it) ? '종일' : (timeLabel(it) || '시간미정');
+        const fullTimeStr = isAllDaySchedule(it) ? '종일' : (timeLabel(it) || '시간미정');
+        const compactTimeStr = isAllDaySchedule(it)
+          ? '종일'
+          : (it.startTime && it.startTime !== '00:00' ? String(it.startTime).slice(0, 5) : '미정');
         const label = formatNotificationScheduleLabel(it.artist, getDisplayTitle(it));
         const isTodayItem = it.date === todayYmd;
         const isPastItem = Boolean(it.date && it.date < todayYmd);
@@ -1004,9 +1007,9 @@ function renderBriefingInto(cardEl, { isDock = true } = {}) {
           ? `<span class="briefing-inline-day ${isTodayItem ? 'is-today' : ''}">${esc(formatBriefingWeekDayTag(it.date, todayYmd))}</span>`
           : '';
         return `
-          <button type="button" class="notif-summary-preview ${rowStateCls}" data-notif-preview-sch="${esc(it.id)}">
+          <button type="button" class="notif-summary-preview ${rowStateCls}" data-notif-preview-sch="${esc(it.id)}" title="${esc(`${fullTimeStr} · ${label}`)}">
             ${dayTag}
-            <span class="notif-summary-preview-time">${esc(tStr)}</span>
+            <span class="notif-summary-preview-time ${isAllDaySchedule(it) ? 'is-allday' : ''}">${esc(compactTimeStr)}</span>
             <span class="notif-summary-preview-text">${esc(label)}</span>
           </button>
         `;

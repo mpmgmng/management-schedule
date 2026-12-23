@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=64';
+} from './firebase-state.js?v=65';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -53,10 +53,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=64';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=64';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=64';
-import { updateScheduleMapLinks } from './transit.js?v=64';
+} from './utils.js?v=65';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=65';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=65';
+import { updateScheduleMapLinks } from './transit.js?v=65';
 
 let lockedScrollY = 0;
 
@@ -293,6 +293,12 @@ export function closeModal(id, fromPopstate = false) {
   const el = $(id);
   if (!el || el.classList.contains('hidden')) return;
   if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+  const sheet = el.querySelector('.modal');
+  if (sheet) {
+    sheet.style.transform = '';
+    sheet.style.transition = '';
+  }
+  el.style.backgroundColor = '';
   el.classList.add('hidden');
   syncBodyScrollLock();
   if (!fromPopstate && history.state?.modalId === id) {

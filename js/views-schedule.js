@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=64';
+} from './firebase-state.js?v=65';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -49,12 +49,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=64';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=64';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=64';
-import { renderAnnualTab } from './views-annual.js?v=64';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=64';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=64';
+} from './utils.js?v=65';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=65';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=65';
+import { renderAnnualTab } from './views-annual.js?v=65';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=65';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=65';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1209,25 +1209,18 @@ function renderMySchedulesTab() {
   }).length;
   const weekdayJobs = mine.length - weekendJobs;
 
-  const todaySubText = todayMine.length > 0
-    ? `${formatDisplayTitle(todayMine[0])}${todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : ''}`
-    : '오늘 날짜 리스트 보기';
-
   const stripEl = $('mySummaryStrip');
   if (stripEl) {
     stripEl.innerHTML = `
-      <button type="button" class="my-summary-card is-highlight is-today-jump" data-my-jump-today="1" title="오늘 일정 위치로 바로 이동">
-        <span class="my-sum-label-row">
-          <span class="my-sum-label">오늘 일정</span>
-          <span class="my-sum-jump-pill">이동 ↵</span>
-        </span>
-        <span class="my-sum-value">${todayMine.length > 0 ? `${todayMine.length}건` : '일정 없음'}</span>
-        <span class="my-sum-sub">${esc(todaySubText)}</span>
+      <button type="button" class="my-today-action-btn ${todayMine.length > 0 ? 'has-items' : ''}" data-my-jump-today="1" title="오늘 일정 위치로 바로 이동">
+        <span class="my-today-btn-label">오늘 일정</span>
+        <span class="my-today-btn-count">${todayMine.length}건</span>
+        <span class="my-today-btn-arrow" aria-hidden="true">↓</span>
       </button>
-      <div class="my-summary-card">
-        <span class="my-sum-label">${state.month}월 총 배정</span>
-        <span class="my-sum-value">${mine.length}건</span>
-        <span class="my-sum-sub">평일 ${weekdayJobs}건 · 주말 ${weekendJobs}건</span>
+      <div class="my-month-stat-bar" aria-label="${state.month}월 배정 요약">
+        <span class="my-month-stat-total">${state.month}월 총 <strong>${mine.length}건</strong></span>
+        <span class="my-month-stat-sep" aria-hidden="true"></span>
+        <span class="my-month-stat-detail">평일 ${weekdayJobs} · 주말 ${weekendJobs}</span>
       </div>
     `;
   }
@@ -1594,26 +1587,40 @@ export function showCalDayTooltip(cell) {
 
 export function hideDeptTooltip() {
   clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = null;
   floatingTip.classList.add('hidden');
-  floatingTip.classList.remove('is-cal-preview');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm');
 }
 
-export function showBusyTooltip(el) {
+export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   if (!el) return;
   clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
   floatingTip.classList.remove('is-cal-preview');
+  floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
+  if (mobileConfirmHint && el.classList) {
+    el.classList.add('is-busy-preview');
+  }
   try {
     const data = JSON.parse(el.dataset.busyTip || '{}');
     const rows = (data.items || []).map(
       (it) => `<div class="tip-row"><span class="tip-task">${esc(it.time)}</span><span class="tip-members">${esc(it.title)}</span></div>`
     ).join('');
+    const hintHtml = mobileConfirmHint
+      ? '<div class="tip-confirm-hint">한 번 더 누르면 이 일정에 배정됩니다</div>'
+      : '';
     floatingTip.innerHTML = `
       <div style="font-size:11px;font-weight:800;color:#fcd34d;margin-bottom:2px;">${esc(data.date || '')} ${esc(data.name || '')} 당일 기배정</div>
       ${rows}
+      ${hintHtml}
     `;
   } catch (_) {
     floatingTip.textContent = '당일 다른 일정 배정됨';
@@ -1621,10 +1628,10 @@ export function showBusyTooltip(el) {
   floatingTip.classList.remove('hidden');
   const rect = el.getBoundingClientRect();
   const tipRect = floatingTip.getBoundingClientRect();
-  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
-  const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
-  floatingTip.style.top = `${top}px`;
-  floatingTip.style.left = `${left}px`;
+  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : Math.min(window.innerHeight - tipRect.height - 8, rect.bottom + 8);
+  const left = Math.min(Math.max(8, rect.left + rect.width / 2 - tipRect.width / 2), window.innerWidth - tipRect.width - 8);
+  floatingTip.style.top = `${Math.max(8, top)}px`;
+  floatingTip.style.left = `${Math.max(8, left)}px`;
 }
 
 // 모바일 좌우 스와이프로 탭 자연스럽게 전환 (가로 스크롤 영역 자동 보호)

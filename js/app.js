@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=64';
+} from './firebase-state.js?v=65';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=64';
+} from './utils.js?v=65';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=64';
+} from './data-sync.js?v=65';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -112,8 +112,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=64';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=64';
+} from './views-schedule.js?v=65';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=65';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -125,7 +125,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=64';
+} from './views-annual.js?v=65';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -139,7 +139,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=64';
+} from './transit.js?v=65';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -164,8 +164,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=64';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=64';
+} from './modals.js?v=65';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=65';
 
 let isLoggingInNow = false;
 
@@ -1433,8 +1433,10 @@ $('btnResetAllAssign').addEventListener('click', () => runAssignmentReset('all')
 
 // 팝업 내부 드래그 후 바깥에서 마우스를 뗄 때 닫히는 오동작 방지
 let backdropPointerDownId = '';
+let lastPointerType = 'mouse';
 
 document.addEventListener('pointerdown', (e) => {
+  lastPointerType = e.pointerType || 'mouse';
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
 });
 
@@ -1507,6 +1509,36 @@ document.addEventListener('click', (e) => {
       showDeptTooltip(deptChip);
     }
     return;
+  }
+
+  // [v65] 모바일 빠른 배정·상세 배정: 당일 기배정(숫자 배지) 직원은 1차 탭 시 기배정 일정 먼저 노출, 2차 탭 시 배정
+  const isTouchLike = lastPointerType !== 'mouse' || window.innerWidth <= 960;
+  const busyTargetEl = e.target.closest('[data-busy-tip]');
+  if (busyTargetEl && isTouchLike) {
+    const tappedDot = Boolean(e.target.closest('.qa-busy-dot'));
+    const isQaPill = busyTargetEl.hasAttribute('data-qa-toggle-member');
+    const isModalPill = busyTargetEl.classList.contains('mgr-pill');
+    const alreadySelected = isQaPill
+      ? busyTargetEl.classList.contains('active')
+      : isModalPill
+        ? Boolean(busyTargetEl.querySelector('input[data-task-member]')?.checked)
+        : false;
+    const isTipOpenForThis =
+      appRuntime.activeTipChip === busyTargetEl && !floatingTip.classList.contains('hidden');
+
+    if (tappedDot) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isTipOpenForThis) hideDeptTooltip();
+      else showBusyTooltip(busyTargetEl, { mobileConfirmHint: !alreadySelected });
+      return;
+    }
+    if (!alreadySelected && !isTipOpenForThis) {
+      e.preventDefault();
+      e.stopPropagation();
+      showBusyTooltip(busyTargetEl, { mobileConfirmHint: true });
+      return;
+    }
   }
   hideDeptTooltip();
 
@@ -2775,3 +2807,121 @@ $('weekBoardGrid')?.addEventListener('scroll', () => {
     });
   });
 }, { passive: true });
+
+// [v65] 모바일 바텀시트 최상단 스와이프(아래로 당기기)로 자연스럽게 닫기
+function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
+  const backdrop = $(backdropId);
+  const sheet = backdrop?.querySelector('.modal');
+  if (!backdrop || !sheet) return;
+
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let canDrag = false;
+  let dragging = false;
+  let currentDy = 0;
+
+  const resetSheetStyle = (animate = false) => {
+    if (animate) {
+      sheet.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+      sheet.style.transform = 'translate3d(0, 0, 0)';
+      backdrop.style.backgroundColor = '';
+      setTimeout(() => {
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+      }, 210);
+    } else {
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+      backdrop.style.backgroundColor = '';
+    }
+  };
+
+  sheet.addEventListener('touchstart', (e) => {
+    if (window.innerWidth > 960 || e.touches.length !== 1) {
+      canDrag = false;
+      dragging = false;
+      return;
+    }
+    const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
+    const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
+    const atVeryTop = !scrollEl || scrollEl.scrollTop <= 1;
+    canDrag = touchedHandleOrHead || atVeryTop;
+    dragging = false;
+    currentDy = 0;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+  }, { passive: true });
+
+  sheet.addEventListener('touchmove', (e) => {
+    if (!canDrag || window.innerWidth > 960 || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!dragging) {
+      if (dy < -6) {
+        canDrag = false;
+        return;
+      }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        canDrag = false;
+        return;
+      }
+      if (dy > 8 && dy > Math.abs(dx) * 1.15) {
+        const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
+        const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
+        if (!touchedHandleOrHead && scrollEl && scrollEl.scrollTop > 1) {
+          canDrag = false;
+          return;
+        }
+        dragging = true;
+        sheet.style.transition = 'none';
+      } else {
+        return;
+      }
+    }
+
+    if (e.cancelable) e.preventDefault();
+    currentDy = Math.max(0, dy);
+    sheet.style.transform = `translate3d(0, ${currentDy}px, 0)`;
+    const alpha = Math.max(0.14, 0.48 * (1 - Math.min(currentDy / 340, 0.7)));
+    backdrop.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`;
+  }, { passive: false });
+
+  const finishDrag = () => {
+    if (!dragging) {
+      canDrag = false;
+      return;
+    }
+    const elapsed = Date.now() - startTime;
+    const dy = currentDy;
+    dragging = false;
+    canDrag = false;
+    currentDy = 0;
+
+    if (dy >= 72 || (dy >= 36 && elapsed < 260)) {
+      sheet.style.transition = 'transform 0.17s ease-out';
+      sheet.style.transform = 'translate3d(0, 100%, 0)';
+      backdrop.style.backgroundColor = 'rgba(15, 23, 42, 0)';
+      setTimeout(() => {
+        closeModal(backdropId);
+      }, 165);
+    } else {
+      resetSheetStyle(true);
+    }
+  };
+
+  sheet.addEventListener('touchend', finishDrag, { passive: true });
+  sheet.addEventListener('touchcancel', () => {
+    if (dragging) {
+      dragging = false;
+      canDrag = false;
+      currentDy = 0;
+      resetSheetStyle(true);
+    }
+  }, { passive: true });
+}
+
+bindBottomSheetPullClose('calDayModal', '.cal-day-sheet-body');
+bindBottomSheetPullClose('impersonateModal', '.imp-modal-body');

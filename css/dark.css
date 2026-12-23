@@ -1706,3 +1706,43 @@
   border-color: rgba(96, 165, 250, 0.65);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
 }
+
+/* [v65] 다크모드 알림창 시간 배지 · 내 일정 컴팩트 1행 요약 바 */
+[data-theme="dark"] .notif-summary-preview-time {
+  background: rgba(129, 140, 248, 0.2);
+  color: #c7d2fe;
+}
+[data-theme="dark"] .notif-summary-preview-time.is-allday {
+  background: var(--surface-3);
+  color: #94a3b8;
+}
+[data-theme="dark"] .my-today-action-btn {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, rgba(30, 41, 59, 0.92) 100%);
+  border-color: rgba(96, 165, 250, 0.42);
+  color: #bfdbfe;
+}
+[data-theme="dark"] .my-today-action-btn.has-items {
+  border-color: rgba(96, 165, 250, 0.62);
+}
+[data-theme="dark"] .my-today-btn-count {
+  background: #3b82f6;
+  color: #ffffff;
+}
+[data-theme="dark"] .my-today-action-btn:not(.has-items) .my-today-btn-count {
+  background: var(--surface-3);
+  color: #94a3b8;
+}
+[data-theme="dark"] .my-month-stat-bar {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: #94a3b8;
+}
+[data-theme="dark"] .my-month-stat-total {
+  color: var(--text);
+}
+[data-theme="dark"] .my-month-stat-total strong {
+  color: #93c5fd;
+}
+[data-theme="dark"] .my-month-stat-sep {
+  background: #334155;
+}

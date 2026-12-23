@@ -3077,3 +3077,219 @@ button.my-summary-card.is-today-jump:active {
     padding: 8px 10px;
   }
 }
+
+/* =========================================================
+   [v65] 알림창 시간/날짜 열 정밀 정렬 · 내 일정 컴팩트 1행 요약 바 · 기배정 모바일 2단계 힌트
+   ========================================================= */
+/* 1. 알림창 브리핑 시간·날짜 칼럼 수직/수평 정밀 정렬 */
+.notif-summary-preview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 31px;
+  padding: 5px 8px;
+  line-height: 1.25;
+}
+.briefing-inline-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 20px;
+  padding: 0 5px;
+  line-height: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.notif-summary-preview-time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(41, 41, 140, 0.08);
+  color: var(--brand-mpmg);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.notif-summary-preview-time.is-allday {
+  background: #f1f5f9;
+  color: #475569;
+}
+.notif-summary-preview-text {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2. 내 일정 상단 고정 컴팩트 요약 바 (클릭 버튼 vs 월간 현황 명확 구분) */
+#tab-myschedules .tab-sticky-head .my-summary-grid.is-two-col {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+.my-today-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 100%);
+  color: var(--brand-mpmg);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s, border-color 0.14s, box-shadow 0.14s, background-color 0.14s;
+}
+.my-today-action-btn.has-items {
+  border-color: rgba(37, 99, 235, 0.42);
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+}
+@media (hover: hover) and (pointer: fine) {
+  .my-today-action-btn:hover {
+    border-color: var(--primary);
+    background: #e0edff;
+  }
+}
+.my-today-action-btn:active {
+  transform: scale(0.975);
+}
+.my-today-btn-label {
+  line-height: 1;
+}
+.my-today-btn-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--brand-mpmg);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.my-today-action-btn:not(.has-items) .my-today-btn-count {
+  background: #e2e8f0;
+  color: #64748b;
+}
+.my-today-btn-arrow {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.78;
+}
+
+.my-month-stat-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.my-month-stat-total {
+  color: var(--text);
+  font-weight: 700;
+}
+.my-month-stat-total strong {
+  color: var(--brand-mpmg);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.my-month-stat-sep {
+  width: 1px;
+  height: 12px;
+  background: #cbd5e1;
+  flex-shrink: 0;
+}
+.my-month-stat-detail {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. 모바일 기배정 2단계 탭 툴팁 & 선택 대기 포커스 링 */
+.qa-pill.is-busy-preview,
+.mgr-pill.is-busy-preview {
+  box-shadow: 0 0 0 2px #f59e0b !important;
+  border-color: #d97706 !important;
+}
+.tip-confirm-hint {
+  margin-top: 2px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #93c5fd;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  #tab-myschedules .tab-sticky-head .my-summary-grid.is-two-col {
+    display: flex;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .my-today-action-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .my-month-stat-bar {
+    height: 36px;
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 11.5px;
+    justify-content: center;
+  }
+  .my-month-stat-detail {
+    font-size: 11px;
+  }
+  .floating-tooltip {
+    max-width: calc(100vw - 16px);
+  }
+  .modal.modal-cal-day .sheet-handle,
+  .modal.modal-impersonate .sheet-handle {
+    width: 42px;
+    height: 4px;
+    margin: 10px auto 2px;
+  }
+}
