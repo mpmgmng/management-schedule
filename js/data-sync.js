@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=63.2';
+} from './firebase-state.js?v=64';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -38,11 +38,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=63.2';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=63.2';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=63.2';
-import { renderAnnualTab } from './views-annual.js?v=63.2';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=63.2';
+} from './utils.js?v=64';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=64';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=64';
+import { renderAnnualTab } from './views-annual.js?v=64';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=64';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +50,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=63.2';
+} from './notifications.js?v=64';
 
 let lastUpdateCheckAt = 0;
 
@@ -785,9 +785,7 @@ async function flushCoalescedQaWrite(schId) {
       assignments: entry.latestAssignments,
     };
     if (typeof queueQuickAssignPush === 'function') {
-      for (const dk of entry.deptKeys) {
-        queueQuickAssignPush(entry.firstPrev, nextSnap, dk);
-      }
+      queueQuickAssignPush(entry.firstPrev, nextSnap);
     }
   } catch (err) {
     if (!qaWritePendingMap.has(schId)) {

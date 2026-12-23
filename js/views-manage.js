@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=63.2';
+} from './firebase-state.js?v=64';
 import {
   dateBadgeHtml,
   esc,
@@ -38,10 +38,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=63.2';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=63.2';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=63.2';
-import { syncMobileSelectTriggers } from './modals.js?v=63.2';
+} from './utils.js?v=64';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=64';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=64';
+import { syncMobileSelectTriggers } from './modals.js?v=64';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -158,7 +158,7 @@ export function renderManagersTab() {
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong>${esc(name)}</strong>
-              ${st.role === 'subadmin' ? '<span class="mgr-role-tag is-admin">부관리자</span>' : (st.role === 'lead' || st.role === 'manager') ? '<span class="mgr-role-tag is-lead">팀장</span>' : ''}
+              ${st.role === 'subadmin' ? '<span class="mgr-role-tag is-admin">부관리자</span>' : (st.role === 'lead' || st.role === 'manager') ? '<span class="mgr-role-tag is-lead">LEADER</span>' : ''}
               ${isMe ? '<span class="me-badge">나</span>' : ''}
             </div>
             <span class="badge badge-artist">총 ${mine.length}건</span>

@@ -484,8 +484,8 @@ export const COPY_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="curre
 export const SHORT_ROLE_LABELS = {
   admin: '총괄',
   subadmin: '부관리자',
-  lead: '팀장',
-  manager: '팀장',
+  lead: 'LEADER',
+  manager: 'LEADER',
   member: '팀원',
   viewer: '열람자',
 };

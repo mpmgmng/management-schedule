@@ -21,8 +21,8 @@ import {
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
   state,
-} from './firebase-state.js?v=63.2';
-import { isUsageAllDay } from './data-sync.js?v=63.2';
+} from './firebase-state.js?v=64';
+import { isUsageAllDay } from './data-sync.js?v=64';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +30,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=63.2';
-import { renderVehicleBoardModal } from './modals.js?v=63.2';
+} from './views-schedule.js?v=64';
+import { renderVehicleBoardModal } from './modals.js?v=64';
 
 export function getStoredThemeMode() {
   try {
@@ -484,7 +484,7 @@ export function renderDateGroupItemsHtml(group, options = {}) {
 }
 
 export function renderDateGroupBlock(dateStr, group, options = {}) {
-  const { headerRightHtml = '', markPast = false } = options;
+  const { headerRightHtml = '', markPast = false, hideCount = false } = options;
   const bodyHtml = renderDateGroupItemsHtml(group, options);
   const todayStr = getTodayKstStr();
   const blockCls = dateStr === todayStr
@@ -496,7 +496,7 @@ export function renderDateGroupBlock(dateStr, group, options = {}) {
       <div class="grouped-date-head">
         ${dateBadgeHtml(dateStr, true)}
         ${ddayPillHtml(dateStr)}
-        <span class="date-count-text">${group ? group.length : 0}건</span>
+        ${hideCount ? '' : `<span class="date-count-text">${group ? group.length : 0}건</span>`}
         ${headerRightHtml}
       </div>
       <div class="grouped-date-items">${bodyHtml}</div>

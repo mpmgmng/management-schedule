@@ -2424,3 +2424,10 @@
     gap: 5px;
   }
 }
+
+/* [v64] PC 주간 뷰 날짜 헤더 *건 제거 (모바일 주간 뷰 및 목록 뷰는 유지) */
+@media (min-width: 961px) {
+  .week-day-head .date-count-text {
+    display: none;
+  }
+}

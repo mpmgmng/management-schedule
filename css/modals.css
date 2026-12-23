@@ -616,6 +616,7 @@
       }
       .toast-banner { bottom: 80px; }
       .my-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+      .my-summary-grid.is-two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .m-tab { font-size: 10.5px; letter-spacing: -0.04em; padding: 0 2px; white-space: nowrap; min-width: 0; }
       .modal-backdrop {
         align-items: flex-end;

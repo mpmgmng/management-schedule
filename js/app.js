@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=63.2';
+} from './firebase-state.js?v=64';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=63.2';
+} from './utils.js?v=64';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=63.2';
+} from './data-sync.js?v=64';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -103,6 +103,7 @@ import {
   renderActiveTab,
   renderAppShell,
   renderSchedulesTab,
+  scrollMySchedulesToToday,
   showBusyTooltip,
   showCalDayTooltip,
   showDeptTooltip,
@@ -111,8 +112,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=63.2';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=63.2';
+} from './views-schedule.js?v=64';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=64';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -124,7 +125,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=63.2';
+} from './views-annual.js?v=64';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -138,7 +139,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=63.2';
+} from './transit.js?v=64';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -163,8 +164,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=63.2';
-import { initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=63.2';
+} from './modals.js?v=64';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=64';
 
 let isLoggingInNow = false;
 
@@ -1459,6 +1460,24 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('[data-my-jump-today]')) {
+    const todayStr = getTodayKstStr();
+    const [y, m] = todayStr.split('-').map(Number);
+    if (state.year !== y || state.month !== m) {
+      state.year = y;
+      state.month = m;
+      state.selectedDate = todayStr;
+      pushNavHistory();
+      if (!ensureSchedulesCoverMonth(y, m)) renderActiveTab();
+      requestAnimationFrame(() => {
+        scrollMySchedulesToToday({ behavior: 'smooth', highlight: true, notifyEmpty: true });
+      });
+    } else {
+      scrollMySchedulesToToday({ behavior: 'smooth', highlight: true, notifyEmpty: true });
+    }
+    return;
+  }
+
   const tabBtn = e.target.closest('[data-tab]');
   if (tabBtn) {
     switchTab(tabBtn.dataset.tab);
@@ -2633,11 +2652,13 @@ document.addEventListener('visibilitychange', () => {
     checkForAppUpdate(false);
   } else if (document.visibilityState === 'hidden') {
     if (typeof flushAllCoalescedQaWrites === 'function') flushAllCoalescedQaWrites();
+  if (typeof flushAllPendingQaPushes === 'function') flushAllPendingQaPushes();
   }
 });
 
 window.addEventListener('pagehide', () => {
   if (typeof flushAllCoalescedQaWrites === 'function') flushAllCoalescedQaWrites();
+  if (typeof flushAllPendingQaPushes === 'function') flushAllPendingQaPushes();
 });
 
 window.addEventListener('pageshow', (e) => {

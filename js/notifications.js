@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=63.2';
+} from './firebase-state.js?v=64';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -47,20 +47,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=63.2';
+} from './utils.js?v=64';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=63.2';
+} from './data-sync.js?v=64';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=63.2';
-import { getDeptTaskCompletion } from './views-manage.js?v=63.2';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=63.2';
+} from './views-schedule.js?v=64';
+import { getDeptTaskCompletion } from './views-manage.js?v=64';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=64';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -68,7 +68,7 @@ import { closeModal, openModal, openScheduleModal, showAppConfirm } from './moda
 const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
 const RELEASE_CACHE_KEY = 'mpmg_release_notes_cache_v1';
 const RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
-const QA_PUSH_DEBOUNCE_MS = 25000;
+const QA_PUSH_DEBOUNCE_MS = 4000;
 const DAILY_BRIEFING_HOUR_KST = 10;
 const DAILY_BRIEFING_STORAGE_PREFIX = 'mpmg_daily_briefing_10am_v1_';
 const NOTIF_DOCK_COLLAPSED_KEY = 'mpmg_notif_dock_collapsed_v1';
@@ -1386,37 +1386,6 @@ function buildScheduleDiffPhrase(prev, next) {
   return diffs.join(', ');
 }
 
-function buildAssigneeDetailSnippet(item, targetNames = []) {
-  if (!item) return '';
-  const nameSet = new Set(targetNames || []);
-  const tasks = [];
-  const vehicles = [];
-  if (item.assignments && typeof item.assignments === 'object') {
-    for (const dept of DEPT_TASKS) {
-      const dData = item.assignments[dept.key];
-      if (!dData) continue;
-      for (const t of dept.tasks) {
-        const td = dData[t.key];
-        if (!td || td.none || !Array.isArray(td.members)) continue;
-        const matched = nameSet.size === 0 || td.members.some((m) => nameSet.has(m));
-        if (!matched) continue;
-        const taskLabel = `${dept.label} ${t.label}`;
-        if (!tasks.includes(taskLabel)) tasks.push(taskLabel);
-        if (td.vehicle && !vehicles.includes(td.vehicle)) vehicles.push(td.vehicle);
-      }
-    }
-  }
-  const parts = [];
-  if (!isAllDaySchedule(item) && item.startTime) {
-    parts.push(timeLabel(item) || item.startTime);
-  }
-  if (tasks.length > 0) parts.push(tasks.slice(0, 2).join(', '));
-  if (vehicles.length > 0) parts.push(vehicles.join(', '));
-  const loc = String(item.location || '').trim();
-  if (loc) parts.push(loc);
-  return parts.length > 0 ? ` · ${parts.join(' / ')}` : '';
-}
-
 function findConflictTeamsForSchedule(nextItem, dayList) {
   const targetMgrs = getConflictManagers(nextItem);
   const targetVehs = getAssignedVehicles(nextItem);
@@ -1480,6 +1449,63 @@ function findConflictTeamsForSchedule(nextItem, dayList) {
   return Array.from(teams);
 }
 
+function getMemberTaskAssignments(item, memberName) {
+  const tasks = [];
+  const vehicles = [];
+  const target = String(memberName || '').trim();
+  if (!item || !target) return { tasks, vehicles };
+
+  if (item.assignments && typeof item.assignments === 'object') {
+    for (const dept of DEPT_TASKS) {
+      const dData = item.assignments[dept.key];
+      if (!dData || typeof dData !== 'object') continue;
+      for (const t of dept.tasks) {
+        const td = dData[t.key];
+        if (!td || td.none || !Array.isArray(td.members)) continue;
+        if (!td.members.some((m) => String(m || '').trim() === target)) continue;
+        const label = `${dept.label} ${t.label}`;
+        if (!tasks.includes(label)) tasks.push(label);
+        if (td.vehicle && !vehicles.includes(td.vehicle)) vehicles.push(td.vehicle);
+      }
+    }
+  }
+  if (tasks.length === 0 && Array.isArray(item.managers) && item.managers.some((m) => String(m || '').trim() === target)) {
+    tasks.push('일정 담당');
+  }
+  return { tasks, vehicles };
+}
+
+function hasDeptAssignmentChange(prev, next, deptKey) {
+  const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+  if (!deptDef) return false;
+  for (const t of deptDef.tasks) {
+    const pTd = prev?.assignments?.[deptKey]?.[t.key];
+    const nTd = next?.assignments?.[deptKey]?.[t.key];
+    const pNone = Boolean(pTd?.none);
+    const nNone = Boolean(nTd?.none);
+    const pMembers = pNone || !Array.isArray(pTd?.members) ? [] : pTd.members;
+    const nMembers = nNone || !Array.isArray(nTd?.members) ? [] : nTd.members;
+    const pVeh = pNone ? '' : String(pTd?.vehicle || '');
+    const nVeh = nNone ? '' : String(nTd?.vehicle || '');
+    if (pNone !== nNone || pVeh !== nVeh || !sameStringSet(pMembers, nMembers)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function formatSinglePersonSnippet(item, taskLabels, vehicles) {
+  const parts = [];
+  if (!isAllDaySchedule(item) && item.startTime) {
+    parts.push(timeLabel(item) || item.startTime);
+  }
+  if (taskLabels.length > 0) parts.push(taskLabels.join(', '));
+  if (vehicles.length > 0) parts.push(vehicles.join(', '));
+  const loc = String(item.location || '').trim();
+  if (loc) parts.push(loc);
+  return parts.length > 0 ? ` · ${parts.join(' / ')}` : '';
+}
+
 export function notifyScheduleChange({ mode, prev, next, actor }) {
   const actorEmail = String(actor?.email || '').toLowerCase();
   const pendingJobs = [];
@@ -1487,11 +1513,9 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
   const targetItem = next || prev;
   if (!targetItem || targetItem.visibility === 'private') return;
 
-  if (mode === 'update' && prev && next) {
-    const coreChanged = hasCoreScheduleFieldChange(prev, next);
-    const assignChanged = hasAssignmentStructChange(prev, next);
-    if (!coreChanged && !assignChanged) return;
-  }
+  const coreChanged = mode === 'update' && prev && next ? hasCoreScheduleFieldChange(prev, next) : false;
+  const assignChanged = mode === 'update' && prev && next ? hasAssignmentStructChange(prev, next) : false;
+  if (mode === 'update' && prev && next && !coreChanged && !assignChanged) return;
 
   const titleText = formatNotificationScheduleLabel(targetItem.artist, getDisplayTitle(targetItem));
   const dateShort = formatShortDateLabel(targetItem.date);
@@ -1506,19 +1530,27 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
   const nextMgrs = new Set(nextAllMgrs);
   const addedMgrs = Array.from(nextMgrs).filter((m) => !prevMgrs.has(m));
   const removedMgrs = Array.from(prevMgrs).filter((m) => !nextMgrs.has(m));
-  const keptMgrs = Array.from(nextMgrs).filter((m) => prevMgrs.has(m));
+  const allInvolvedNames = new Set([...prevMgrs, ...nextMgrs]);
 
-  const filterMemberViewer = (names) =>
-    state.staffList
-      .filter((s) => names.includes(s.name) && (s.role === 'member' || s.role === 'viewer') && s.email && s.email.toLowerCase() !== actorEmail)
-      .map((s) => s.email.toLowerCase());
+  // [v64] 직급(LEADER/부관리자/팀원/열람자) 구분 없이 실제 업무에 배정된 모든 비관리자 직원에게 알림 전달
+  const getAssignedRecipientStaff = (namesSet) =>
+    state.staffList.filter(
+      (s) =>
+        s &&
+        s.active !== false &&
+        s.role !== 'admin' &&
+        s.email &&
+        s.email.toLowerCase() !== actorEmail &&
+        namesSet.has(s.name)
+    );
 
   if (mode === 'delete' || (next && isCancelledSchedule(next) && !isCancelledSchedule(prev))) {
     const cancelBody = `${dateShort} ${titleText} 일정이 취소되었습니다.${byActor('처리')}`;
-    const affected = filterMemberViewer(Array.from(prevMgrs));
-    if (affected.length > 0) {
+    const affectedEmails = getAssignedRecipientStaff(prevMgrs).map((s) => s.email.toLowerCase());
+    const affectedSet = new Set(affectedEmails);
+    if (affectedEmails.length > 0) {
       pendingJobs.push({
-        emails: affected,
+        emails: affectedEmails,
         title: '일정 취소 안내',
         body: cancelBody,
         url: './',
@@ -1526,7 +1558,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         scheduleId: targetItem.id,
       });
     }
-    const subEmails = getSubadminEmails(actorEmail);
+    const subEmails = getSubadminEmails(actorEmail).filter((em) => !affectedSet.has(em));
     if (subEmails.length > 0) {
       pendingJobs.push({
         emails: subEmails,
@@ -1539,7 +1571,8 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
     if (!isInfoOnly(prev || targetItem)) {
       const prevAssignedTeams = DEPT_TASKS.filter((d) => getDeptMemberNames(prev || targetItem, d.key).length > 0).map((d) => d.key);
-      const leaderCancelEmails = getLeaderEmails(prevAssignedTeams.length > 0 ? prevAssignedTeams : null, actorEmail);
+      const leaderCancelEmails = getLeaderEmails(prevAssignedTeams.length > 0 ? prevAssignedTeams : null, actorEmail)
+        .filter((em) => !affectedSet.has(em));
       if (leaderCancelEmails.length > 0) {
         pendingJobs.push({
           emails: leaderCancelEmails,
@@ -1555,61 +1588,105 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     return;
   }
 
-  const addedEmails = filterMemberViewer(addedMgrs);
-  if (addedEmails.length > 0) {
-    const detailSnippet = buildAssigneeDetailSnippet(targetItem, addedMgrs);
-    pendingJobs.push({
-      emails: addedEmails,
-      title: '새 일정 배정',
-      body: `${dateShort} ${titleText}${detailSnippet}${byActor('배정')}`,
-      url: schUrl,
-      tag: `assign-add-${targetItem.id}`,
-      scheduleId: targetItem.id,
-    });
-  }
+  // [v64] 소통뿐 아니라 각 팀의 모든 세부 업무(현장·추가지원·스타일링·촬영·사진 등)를 직원별로 정밀 비교해 누락 없이 개인화 알림 발송
+  const personallyNotifiedEmails = new Set();
+  const involvedStaff = getAssignedRecipientStaff(allInvolvedNames);
+  const coreDiffPhrase = coreChanged ? buildScheduleDiffPhrase(prev, next) : '';
 
-  const removedEmails = filterMemberViewer(removedMgrs);
-  if (removedEmails.length > 0) {
-    pendingJobs.push({
-      emails: removedEmails,
-      title: '일정 배정 해제',
-      body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.${byActor('변경')}`,
-      url: './',
-      tag: `assign-rem-${targetItem.id}`,
-      scheduleId: targetItem.id,
-    });
-  }
+  for (const staff of involvedStaff) {
+    const email = staff.email.toLowerCase();
+    const prevDetail = getMemberTaskAssignments(prev, staff.name);
+    const nextDetail = getMemberTaskAssignments(next, staff.name);
+    const hadBefore = prevDetail.tasks.length > 0;
+    const hasNow = nextDetail.tasks.length > 0;
 
-  if (mode === 'update' && keptMgrs.length > 0) {
-    const keptEmails = filterMemberViewer(keptMgrs);
-    if (keptEmails.length > 0) {
-      const diffPhrase = buildScheduleDiffPhrase(prev, next);
-      const bodyStr = diffPhrase
-        ? `${dateShort} ${titleText} · ${diffPhrase}${byActor('수정')}`
-        : `${dateShort} ${titleText} 일정이 수정되었습니다.${byActor('수정')}`;
+    if (!hadBefore && hasNow) {
+      const snippet = formatSinglePersonSnippet(targetItem, nextDetail.tasks, nextDetail.vehicles);
       pendingJobs.push({
-        emails: keptEmails,
-        title: '배정 일정 변경',
-        body: bodyStr,
+        emails: [email],
+        title: '새 일정 배정',
+        body: `${dateShort} ${titleText}${snippet}${byActor('배정')}`,
         url: schUrl,
-        tag: `assign-upd-${targetItem.id}`,
+        tag: `assign-add-${targetItem.id}-${safeNotifDocId(email)}`,
         scheduleId: targetItem.id,
       });
+      personallyNotifiedEmails.add(email);
+    } else if (hadBefore && !hasNow) {
+      pendingJobs.push({
+        emails: [email],
+        title: '일정 배정 해제',
+        body: `${dateShort} ${titleText} 일정 배정이 해제되었습니다.${byActor('변경')}`,
+        url: './',
+        tag: `assign-rem-${targetItem.id}-${safeNotifDocId(email)}`,
+        scheduleId: targetItem.id,
+      });
+      personallyNotifiedEmails.add(email);
+    } else if (hadBefore && hasNow && mode === 'update') {
+      const addedTasks = nextDetail.tasks.filter((t) => !prevDetail.tasks.includes(t));
+      const removedTasks = prevDetail.tasks.filter((t) => !nextDetail.tasks.includes(t));
+      const vehicleChanged = !sameStringSet(prevDetail.vehicles, nextDetail.vehicles);
+      const personalTaskChanged = addedTasks.length > 0 || removedTasks.length > 0 || vehicleChanged;
+
+      if (addedTasks.length > 0) {
+        const vehText = nextDetail.vehicles.length > 0 ? ` / ${nextDetail.vehicles.join(', ')}` : '';
+        const coreSuffix = coreDiffPhrase ? ` · ${coreDiffPhrase}` : '';
+        pendingJobs.push({
+          emails: [email],
+          title: '세부 업무 추가 배정',
+          body: `${dateShort} ${titleText} · ${addedTasks.join(', ')} 추가 배정${vehText}${coreSuffix}${byActor('배정')}`,
+          url: schUrl,
+          tag: `assign-sub-${targetItem.id}-${safeNotifDocId(email)}`,
+          scheduleId: targetItem.id,
+        });
+        personallyNotifiedEmails.add(email);
+      } else if (personalTaskChanged) {
+        const parts = [];
+        if (removedTasks.length > 0) parts.push(`${removedTasks.join(', ')} 해제`);
+        if (vehicleChanged) {
+          parts.push(nextDetail.vehicles.length > 0 ? `차량 ${nextDetail.vehicles.join(', ')}` : '차량 배정 해제');
+        }
+        if (coreDiffPhrase) parts.push(coreDiffPhrase);
+        pendingJobs.push({
+          emails: [email],
+          title: '배정 업무 변경',
+          body: `${dateShort} ${titleText} · ${parts.join(' / ')} (현재: ${nextDetail.tasks.join(', ')})${byActor('수정')}`,
+          url: schUrl,
+          tag: `assign-chg-${targetItem.id}-${safeNotifDocId(email)}`,
+          scheduleId: targetItem.id,
+        });
+        personallyNotifiedEmails.add(email);
+      } else if (coreChanged) {
+        const bodyStr = coreDiffPhrase
+          ? `${dateShort} ${titleText} · ${coreDiffPhrase}${byActor('수정')}`
+          : `${dateShort} ${titleText} 일정이 수정되었습니다.${byActor('수정')}`;
+        pendingJobs.push({
+          emails: [email],
+          title: '배정 일정 변경',
+          body: bodyStr,
+          url: schUrl,
+          tag: `assign-upd-${targetItem.id}-${safeNotifDocId(email)}`,
+          scheduleId: targetItem.id,
+        });
+        personallyNotifiedEmails.add(email);
+      }
     }
   }
 
+  // D-2 긴급 일정 부서 LEADER 알림 (세부 업무 변경 포함, 이미 개인 알림 받은 LEADER 중복 제외)
   if (isUrgentD2 && next && !isInfoOnly(next)) {
     for (const dept of DEPT_TASKS) {
+      if (!hasDeptAssignmentChange(prev, next, dept.key)) continue;
       const prevTeamMgrs = getDeptMemberNames(prev, dept.key);
       const nextTeamMgrs = getDeptMemberNames(next, dept.key);
-      if (sameStringSet(prevTeamMgrs, nextTeamMgrs)) continue;
-      const teamLeaders = getLeaderEmails([dept.key], actorEmail);
+      const teamLeaders = getLeaderEmails([dept.key], actorEmail).filter((em) => !personallyNotifiedEmails.has(em));
       if (teamLeaders.length === 0) continue;
-      const changeText = formatAssigneeChangePhrase(prevTeamMgrs, nextTeamMgrs);
+      const changeText = sameStringSet(prevTeamMgrs, nextTeamMgrs)
+        ? `${dept.label} 세부 업무·배차가 변경되었습니다.`
+        : `담당자가 ${formatAssigneeChangePhrase(prevTeamMgrs, nextTeamMgrs)}`;
       pendingJobs.push({
         emails: teamLeaders,
         title: prevTeamMgrs.length === 0 ? '긴급 신규 배정' : '긴급 배정 변경',
-        body: `${dateShort} ${titleText} 담당자가 ${changeText}${byActor('수정')}`,
+        body: `${dateShort} ${titleText} ${changeText}${byActor('수정')}`,
         url: schUrl,
         tag: `lead-d2-${targetItem.id}-${dept.key}`,
         scheduleId: targetItem.id,
@@ -1617,7 +1694,8 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
   }
 
-  const subEmails = getSubadminEmails(actorEmail);
+  // 부관리자 알림 (팀 배정 완료 / 세부 업무 포함 배정 수정, 이미 개인 알림 받은 부관리자 중복 제외)
+  const subEmails = getSubadminEmails(actorEmail).filter((em) => !personallyNotifiedEmails.has(em));
   if (subEmails.length > 0 && next && !isInfoOnly(next)) {
     const newlyCompletedDepts = DEPT_TASKS.filter((d) => {
       const wasDone = prev ? getDeptTaskCompletion(prev, d).isComplete : false;
@@ -1625,10 +1703,11 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
       return !wasDone && nowDone;
     }).map((d) => d.label);
 
-    const overallChanged = !sameStringSet(prevAllMgrs, nextAllMgrs);
+    const overallMgrChanged = !sameStringSet(prevAllMgrs, nextAllMgrs);
+    const anyStructChanged = mode === 'create' ? nextAllMgrs.length > 0 : assignChanged;
 
     if (newlyCompletedDepts.length > 0) {
-      const changeSuffix = overallChanged ? ` · 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}` : '';
+      const changeSuffix = overallMgrChanged ? ` · 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}` : '';
       pendingJobs.push({
         emails: subEmails,
         title: '팀 배정 완료',
@@ -1637,12 +1716,14 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         tag: `sub-done-${targetItem.id}`,
         scheduleId: targetItem.id,
       });
-    } else if (overallChanged) {
-      const changeText = formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs);
+    } else if (anyStructChanged) {
+      const changeText = overallMgrChanged
+        ? `일정의 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}`
+        : '일정의 세부 업무·배차가 수정되었습니다.';
       pendingJobs.push({
         emails: subEmails,
         title: removedMgrs.length > 0 && addedMgrs.length === 0 ? '배정 해제 알림' : '배정 수정 알림',
-        body: `${dateShort} ${titleText} 일정의 담당자가 ${changeText}${byActor('수정')}`,
+        body: `${dateShort} ${titleText} ${changeText}${byActor('수정')}`,
         url: schUrl,
         tag: `sub-chg-${targetItem.id}`,
         scheduleId: targetItem.id,
@@ -1650,6 +1731,7 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
   }
 
+  // 인원·차량 충돌 알림
   if (next && !isCancelledSchedule(next)) {
     const dayList = (state.schedulesByDate.get(next.date) || []).filter((s) => s.id !== next.id);
     dayList.push(next);
@@ -1673,8 +1755,9 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
   sendWorkerPushBatch(pendingJobs);
 }
 
-export function queueQuickAssignPush(prevItem, nextItem, deptKey) {
-  const key = `${nextItem.id}:${deptKey}`;
+export function queueQuickAssignPush(prevItem, nextItem) {
+  const key = String(nextItem?.id || '');
+  if (!key) return;
   const existing = qaPushPendingMap.get(key);
   if (existing) clearTimeout(existing.timer);
   const basePrev = existing ? existing.firstPrev : prevItem;
@@ -1683,7 +1766,17 @@ export function queueQuickAssignPush(prevItem, nextItem, deptKey) {
     qaPushPendingMap.delete(key);
     notifyScheduleChange({ mode: 'update', prev: basePrev, next: nextItem, actor });
   }, QA_PUSH_DEBOUNCE_MS);
-  qaPushPendingMap.set(key, { firstPrev: basePrev, timer });
+  qaPushPendingMap.set(key, { firstPrev: basePrev, nextItem, actor, timer });
+}
+
+export function flushAllPendingQaPushes() {
+  for (const [key, entry] of Array.from(qaPushPendingMap.entries())) {
+    if (entry?.timer) clearTimeout(entry.timer);
+    qaPushPendingMap.delete(key);
+    if (entry?.nextItem) {
+      notifyScheduleChange({ mode: 'update', prev: entry.firstPrev, next: entry.nextItem, actor: entry.actor });
+    }
+  }
 }
 
 // =========================================================

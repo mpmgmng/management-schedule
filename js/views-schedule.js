@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=63.2';
+} from './firebase-state.js?v=64';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -46,14 +46,15 @@ import {
   renderGroupedDetailList,
   renderMyChangesBannerInto,
   shiftDateStr,
+  showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=63.2';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=63.2';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=63.2';
-import { renderAnnualTab } from './views-annual.js?v=63.2';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=63.2';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=63.2';
+} from './utils.js?v=64';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=64';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=64';
+import { renderAnnualTab } from './views-annual.js?v=64';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=64';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=64';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1132,6 +1133,52 @@ export function openCalDayModal(dateStr) {
   if (modalInner) modalInner.scrollTop = 0;
 }
 
+export function scrollMySchedulesToToday({ behavior = 'auto', highlight = false, notifyEmpty = false } = {}) {
+  const mainEl = getMainScrollEl();
+  const listEl = $('mySchedulesList');
+  if (!mainEl || !listEl) return false;
+
+  const todayStr = getTodayKstStr();
+  const blocks = Array.from(listEl.querySelectorAll('.grouped-date-block[data-group-date]'));
+  const todayBlock = blocks.find((el) => el.dataset.groupDate === todayStr);
+  const targetBlock =
+    todayBlock ||
+    blocks.find((el) => el.dataset.groupDate && el.dataset.groupDate > todayStr);
+
+  if (targetBlock) {
+    const stickyHead = document.querySelector('#tab-myschedules .tab-sticky-head');
+    const stickyH = stickyHead ? Math.round(stickyHead.getBoundingClientRect().height) : 0;
+    const mainTop = mainEl.getBoundingClientRect().top;
+    const targetTop = targetBlock.getBoundingClientRect().top;
+    const nextScroll = Math.max(0, mainEl.scrollTop + (targetTop - mainTop) - stickyH - 8);
+    try {
+      mainEl.scrollTo({ top: nextScroll, behavior });
+    } catch (_) {
+      mainEl.scrollTop = nextScroll;
+    }
+    if (highlight) {
+      targetBlock.classList.remove('is-jump-flash');
+      void targetBlock.offsetWidth;
+      targetBlock.classList.add('is-jump-flash');
+      setTimeout(() => targetBlock.classList.remove('is-jump-flash'), 1200);
+    }
+    if (notifyEmpty && !todayBlock) {
+      showToast('오늘 배정된 일정이 없어 가장 가까운 예정 일정으로 이동했습니다.');
+    }
+    return Boolean(todayBlock);
+  }
+
+  try {
+    mainEl.scrollTo({ top: 0, behavior });
+  } catch (_) {
+    mainEl.scrollTop = 0;
+  }
+  if (notifyEmpty) {
+    showToast('오늘 배정된 일정이 없습니다.');
+  }
+  return false;
+}
+
 function renderMySchedulesTab() {
   const user = getEffectiveUser();
   if (!user) return;
@@ -1144,52 +1191,43 @@ function renderMySchedulesTab() {
     : '';
   $('mySchedulesTitle').innerHTML = `${teamBadgeHtml}<span>${esc(user.name)} 님 배정 일정</span>`;
 
-  const mine = getVisibleSchedules()
-    .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isMySchedule(s, user))
+  const allMyActive = getVisibleSchedules()
+    .filter((s) => !isCancelledSchedule(s) && isMySchedule(s, user));
+
+  const mine = allMyActive
+    .filter((s) => s.date.startsWith(ym))
     .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
   const todayStr = getTodayKstStr();
-  const upcoming = mine.find((s) => s.date >= todayStr);
-  const weekendDays = new Set(
-    mine
-      .map((s) => s.date)
-      .filter((ds) => {
-        const d = new Date(`${ds}T00:00:00+09:00`).getDay();
-        return d === 0 || d === 6;
-      })
-  ).size;
+  const todayMine = allMyActive
+    .filter((s) => s.date === todayStr)
+    .sort((a, b) => `${a.startTime || ''}`.localeCompare(`${b.startTime || ''}`));
+
   const weekendJobs = mine.filter((s) => {
     const d = new Date(`${s.date}T00:00:00+09:00`).getDay();
     return d === 0 || d === 6;
   }).length;
+  const weekdayJobs = mine.length - weekendJobs;
 
-  const nextDdayDiff = upcoming ? getDdayDiff(upcoming.date) : null;
-  const nextDdayLabel =
-    nextDdayDiff === 0
-      ? '오늘 일정'
-      : nextDdayDiff === 1
-        ? '내일 (D-1)'
-        : nextDdayDiff !== null
-          ? `D-${nextDdayDiff}`
-          : '예정 일정 없음';
+  const todaySubText = todayMine.length > 0
+    ? `${formatDisplayTitle(todayMine[0])}${todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : ''}`
+    : '오늘 날짜 리스트 보기';
 
   const stripEl = $('mySummaryStrip');
   if (stripEl) {
     stripEl.innerHTML = `
-      <div class="my-summary-card is-highlight">
-        <span class="my-sum-label">다가오는 내 일정</span>
-        <span class="my-sum-value">${esc(nextDdayLabel)}</span>
-        <span class="my-sum-sub">${upcoming ? esc(formatDisplayTitle(upcoming)) : '이번 달 남은 배정 없음'}</span>
-      </div>
+      <button type="button" class="my-summary-card is-highlight is-today-jump" data-my-jump-today="1" title="오늘 일정 위치로 바로 이동">
+        <span class="my-sum-label-row">
+          <span class="my-sum-label">오늘 일정</span>
+          <span class="my-sum-jump-pill">이동 ↵</span>
+        </span>
+        <span class="my-sum-value">${todayMine.length > 0 ? `${todayMine.length}건` : '일정 없음'}</span>
+        <span class="my-sum-sub">${esc(todaySubText)}</span>
+      </button>
       <div class="my-summary-card">
         <span class="my-sum-label">${state.month}월 총 배정</span>
         <span class="my-sum-value">${mine.length}건</span>
-        <span class="my-sum-sub">평일 ${mine.length - weekendJobs}건 · 총 ${new Set(mine.map((s) => s.date)).size}일</span>
-      </div>
-      <div class="my-summary-card ${weekendDays > 0 ? 'is-comp' : ''}">
-        <span class="my-sum-label">${state.month}월 주말</span>
-        <span class="my-sum-value">${weekendDays > 0 ? `${weekendDays}일` : '없음'}</span>
-        <span class="my-sum-sub">${weekendJobs > 0 ? `주말 ${weekendJobs}건` : '평일만 배정'}</span>
+        <span class="my-sum-sub">평일 ${weekdayJobs}건 · 주말 ${weekendJobs}건</span>
       </div>
     `;
   }
@@ -1199,30 +1237,16 @@ function renderMySchedulesTab() {
   const listEl = $('mySchedulesList');
   const isCurrentMonth = ym === todayStr.slice(0, 7);
   listEl.classList.remove('my-schedules-scroll');
-  listEl.innerHTML = renderGroupedDetailList(mine, { markPast: isCurrentMonth });
+  listEl.innerHTML = renderGroupedDetailList(mine, { markPast: isCurrentMonth, hideCount: true });
 
   // 이번 달 조회 시 단일 메인 스크롤(.main)에서 오늘(또는 가장 가까운 다가오는) 일정이 바로 보이도록 자동 정렬
   requestAnimationFrame(() => {
-    const mainEl = getMainScrollEl();
-    if (!mainEl || !listEl) return;
     if (!isCurrentMonth) {
-      mainEl.scrollTop = 0;
+      const mainEl = getMainScrollEl();
+      if (mainEl) mainEl.scrollTop = 0;
       return;
     }
-    const blocks = Array.from(listEl.querySelectorAll('.grouped-date-block[data-group-date]'));
-    const targetBlock =
-      blocks.find((el) => el.dataset.groupDate === todayStr) ||
-      blocks.find((el) => el.dataset.groupDate && el.dataset.groupDate > todayStr);
-    if (targetBlock) {
-      const stickyHead = document.querySelector('#tab-myschedules .tab-sticky-head');
-      const stickyH = stickyHead ? Math.round(stickyHead.getBoundingClientRect().height) : 0;
-      const mainTop = mainEl.getBoundingClientRect().top;
-      const targetTop = targetBlock.getBoundingClientRect().top;
-      const nextScroll = Math.max(0, mainEl.scrollTop + (targetTop - mainTop) - stickyH - 8);
-      mainEl.scrollTop = nextScroll;
-    } else {
-      mainEl.scrollTop = 0;
-    }
+    scrollMySchedulesToToday({ behavior: 'auto', highlight: false, notifyEmpty: false });
   });
 }
 
