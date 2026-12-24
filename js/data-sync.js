@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=67';
+} from './firebase-state.js?v=68';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -35,15 +35,15 @@ import {
   isMySchedule,
   normalizeArtistCode,
   pad2,
-  mergeServerSeenStore,
+  applyServerSeenState,
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=67';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=67';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=67';
-import { renderAnnualTab } from './views-annual.js?v=67';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=67';
+} from './utils.js?v=68';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=68';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=68';
+import { renderAnnualTab } from './views-annual.js?v=68';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=68';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=67';
+} from './notifications.js?v=68';
 
 let lastUpdateCheckAt = 0;
 
@@ -231,12 +231,11 @@ export function saveUserChipFilters() {
 
 let saveSeenPrefsTimer = null;
 
-// [v67] PC ↔ 모바일 '업데이트(내 일정 변경 N건)' 기기 간 동기화 (기존 user_prefs 1문서에 병합 저장)
-export function saveUserSeenPrefs(email, ackAtMs, seenItemsMap) {
+// [v68] PC ↔ 모바일 '업데이트(내 일정 변경 N건)' 단일 진실 서버 저장 (user_prefs.seenV2)
+export function saveUserSeenPrefs(email, ackAtMs, seenItemsMap, opts = {}) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (!cleanEmail || state.impersonateEmail) return;
-  clearTimeout(saveSeenPrefsTimer);
-  saveSeenPrefsTimer = setTimeout(async () => {
+  const doWrite = async () => {
     try {
       const entries = Object.entries(seenItemsMap || {});
       const trimmed = {};
@@ -252,17 +251,29 @@ export function saveUserSeenPrefs(email, ackAtMs, seenItemsMap) {
           };
         }
       }
+      const nowMs = Date.now();
       await setDoc(
         getUserPrefDocRef(cleanEmail),
         {
           changesAckAtMs: Number(ackAtMs || 0),
-          seenItems: trimmed,
+          seenV2: {
+            initialized: true,
+            ackAtMs: Number(ackAtMs || 0),
+            updatedAt: nowMs,
+            items: trimmed,
+          },
           seenSyncedAt: serverTimestamp(),
         },
         { merge: true }
       );
     } catch (_) {}
-  }, 600);
+  };
+  clearTimeout(saveSeenPrefsTimer);
+  if (opts?.immediate) {
+    doWrite();
+  } else {
+    saveSeenPrefsTimer = setTimeout(doWrite, 350);
+  }
 }
 
 export async function writeLog(action, detail) {
@@ -387,6 +398,7 @@ function subscribeSchedulesRange(startStr, endStr, tagYear = null) {
       arr.push(item);
     }
     state.schedulesByDate = byDate;
+    state.schedulesLoaded = true;
     recomputeMyChanges();
     const patched = Boolean(onlyModifiedIds && tryPatchSchedulesInDOM(onlyModifiedIds, prevById));
     if (!patched) {
@@ -519,6 +531,7 @@ export function startRealtimeListeners(user) {
       state.staffList = list;
       state.staffLoaded = true;
       updateImpersonateOptions();
+      recomputeMyChanges();
       if (!wasLoaded && typeof flushPendingLandingNavigation === 'function') {
         flushPendingLandingNavigation();
       }
@@ -560,7 +573,7 @@ export function startRealtimeListeners(user) {
       .catch(() => {});
   }
 
-  // [v67] 개인 필터 + PC↔모바일 변경 확인(seen) 상태 1회 조회 동기화 (세션당 1 read)
+  // [v68] 개인 필터 + PC↔모바일 변경 확인(seenV2) 단일 문서 실시간 동기화 (세션 초기 1 read, 기기 간 1초 내 일치)
   if (user?.email) {
     const emailLower = user.email.toLowerCase();
     try {
@@ -573,36 +586,35 @@ export function startRealtimeListeners(user) {
         appRuntime.lastSavedChipFiltersSig = localRaw;
       }
     } catch (_) {}
-    getDoc(getUserPrefDocRef(user.email))
-      .then((snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data() || {};
-        const saved = data.chipFilters || {};
-        const norm = {};
-        let changed = false;
-        for (const key of CHIP_FILTER_KEYS) {
-          const nextVal = Boolean(saved[key]);
-          norm[key] = nextVal;
-          if (state.filters[key] !== nextVal) {
+    state.userPrefsUnsub = onSnapshot(
+      getUserPrefDocRef(user.email),
+      (snap) => {
+        const data = snap.exists() ? (snap.data() || {}) : {};
+        if (data.chipFilters && typeof data.chipFilters === 'object') {
+          const norm = {};
+          for (const key of CHIP_FILTER_KEYS) {
+            const nextVal = Boolean(data.chipFilters[key]);
+            norm[key] = nextVal;
             state.filters[key] = nextVal;
-            changed = true;
           }
+          appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
+          try {
+            localStorage.setItem(`mpmg_chip_filters_${emailLower}`, appRuntime.lastSavedChipFiltersSig);
+          } catch (_) {}
         }
-        appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
-        try {
-          localStorage.setItem(`mpmg_chip_filters_${emailLower}`, appRuntime.lastSavedChipFiltersSig);
-        } catch (_) {}
-
-        const seenMerged = mergeServerSeenStore(emailLower, {
-          changesAckAtMs: Number(data.changesAckAtMs || 0),
-          seenItems: data.seenItems && typeof data.seenItems === 'object' ? data.seenItems : null,
-        });
-        if ((changed || seenMerged) && state.staffLoaded) {
-          recomputeMyChanges();
+        applyServerSeenState(emailLower, data);
+        state.userPrefsLoaded = true;
+        recomputeMyChanges();
+        if (state.staffLoaded) {
           scheduleCoalescedRender();
         }
-      })
-      .catch(() => {});
+      },
+      () => {
+        state.userPrefsLoaded = true;
+        recomputeMyChanges();
+        if (state.staffLoaded) scheduleCoalescedRender();
+      }
+    );
   }
 
   if (typeof startV42Listeners === 'function') startV42Listeners(user);
@@ -641,7 +653,22 @@ export function stopRealtimeListeners() {
     cancelAnimationFrame(renderBatchFrame);
     renderBatchFrame = 0;
   }
+  if (saveChipFiltersTimer) {
+    clearTimeout(saveChipFiltersTimer);
+    saveChipFiltersTimer = null;
+  }
+  if (saveSeenPrefsTimer) {
+    clearTimeout(saveSeenPrefsTimer);
+    saveSeenPrefsTimer = null;
+  }
   state.staffLoaded = false;
+  state.schedulesLoaded = false;
+  state.userPrefsLoaded = false;
+  state.serverSeenState = null;
+  if (state.userPrefsUnsub) {
+    try { state.userPrefsUnsub(); } catch (_) {}
+    state.userPrefsUnsub = null;
+  }
   if (state.vehicleLoansUnsub) {
     try { state.vehicleLoansUnsub(); } catch (_) {}
     state.vehicleLoansUnsub = null;
@@ -665,6 +692,40 @@ export function stopRealtimeListeners() {
     state.annualRecordsUnsub = null;
   }
   state.annualSubscribedYear = null;
+
+  // [v68] 로그아웃→재로그인 시 새로고침(F5/당겨서 새로고침)과 100% 동일한 초기 상태 보장
+  const todayStr = getTodayKstStr();
+  const [ty, tm] = todayStr.split('-').map(Number);
+  state.staffList = [];
+  state.schedules = [];
+  state.schedulesByDate = new Map();
+  state.myChangesMap = new Map();
+  state.calDayMap = new Map();
+  state.calConflictsMap = new Map();
+  state.qaTouchedIds.clear();
+  state.activeTab = 'schedules';
+  state.viewMode = 'list';
+  state.year = ty;
+  state.month = tm;
+  state.selectedDate = todayStr;
+  state.listBaseDate = todayStr;
+  state.weekBaseDate = todayStr;
+  state.selectedArtistSummary = '';
+  state.selectedManagerDetail = '';
+  state.filters = {
+    myOnly: false,
+    unassignedOnly: false,
+    conflictOnly: false,
+    hideCancelled: false,
+    hideAttendance: false,
+    hideInfoOnly: false,
+    artist: '',
+    manager: '',
+    search: '',
+  };
+  appRuntime.lastSavedChipFiltersSig = '';
+  appRuntime.myChangesExpanded = false;
+
   if (typeof stopV42Listeners === 'function') stopV42Listeners();
 }
 

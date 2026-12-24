@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=67';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=67';
+} from './firebase-state.js?v=68';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=68';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=67';
-import { renderVehicleBoardModal } from './modals.js?v=67';
+} from './views-schedule.js?v=68';
+import { renderVehicleBoardModal } from './modals.js?v=68';
 
 export function getStoredThemeMode() {
   try {
@@ -1000,7 +1000,8 @@ export function buildArtistsSummaryBriefingText(year, month) {
 
 // [v20] 직원용 내 변경사항 추적 (NEW / 시간변경 / 장소변경 / 날짜변경 / 변경)
 function getSeenStorageKey(email) {
-  return `mpmg_seen_v1_${String(email || '').toLowerCase()}`;
+  // [v68] 구 기기별 localStorage(mpmg_seen_v1_*) 오염 차단 → 서버 user_prefs.seenV2 단일 진실 미러 키로 전환
+  return `mpmg_seen_v2_${String(email || '').toLowerCase()}`;
 }
 
 function readSeenStore(email) {
@@ -1031,40 +1032,27 @@ function buildSeenSnapshotForItem(s, isMine) {
   };
 }
 
-export function mergeServerSeenStore(email, serverData) {
+export function applyServerSeenState(email, serverData) {
   const cleanEmail = String(email || '').trim().toLowerCase();
-  if (!cleanEmail || !serverData) return false;
-  const store = readSeenStore(cleanEmail) || { initialized: true, updatedAt: 0, ackAtMs: 0, items: {} };
-  let changed = false;
+  if (!cleanEmail) return false;
+  const v2 = serverData?.seenV2 && typeof serverData.seenV2 === 'object' ? serverData.seenV2 : null;
+  const legacyAck = Number(serverData?.changesAckAtMs || 0);
 
-  const srvAck = Number(serverData.changesAckAtMs || 0);
-  if (srvAck > Number(store.ackAtMs || 0)) {
-    store.ackAtMs = srvAck;
-    store.initialized = true;
-    changed = true;
+  if (v2 && v2.initialized) {
+    const normalized = {
+      initialized: true,
+      ackAtMs: Math.max(Number(v2.ackAtMs || 0), legacyAck),
+      updatedAt: Number(v2.updatedAt || v2.ackAtMs || Date.now()),
+      items: v2.items && typeof v2.items === 'object' ? v2.items : {},
+    };
+    state.serverSeenState = { email: cleanEmail, store: normalized };
+    writeSeenStore(cleanEmail, normalized);
+    return true;
   }
 
-  const srvItems = serverData.seenItems && typeof serverData.seenItems === 'object' ? serverData.seenItems : null;
-  if (srvItems) {
-    if (!store.items || typeof store.items !== 'object') store.items = {};
-    for (const [id, srvSnap] of Object.entries(srvItems)) {
-      if (!srvSnap || typeof srvSnap !== 'object') continue;
-      const cur = store.items[id];
-      const srvTs = Number(srvSnap.updatedAtMs || 0);
-      const curTs = Number(cur?.updatedAtMs || 0);
-      if (!cur || srvTs > curTs || (srvTs === curTs && srvSnap.assigned && !cur.assigned)) {
-        store.items[id] = srvSnap;
-        changed = true;
-      }
-    }
-    store.initialized = true;
-  }
-
-  if (changed) {
-    store.updatedAt = Math.max(Number(store.updatedAt || 0), srvAck || Date.now());
-    writeSeenStore(cleanEmail, store);
-  }
-  return changed;
+  // 서버에 아직 v2 스냅샷이 없는 최초 1회 상태
+  state.serverSeenState = { email: cleanEmail, store: null, legacyAck };
+  return false;
 }
 
 export function recomputeMyChanges() {
@@ -1073,26 +1061,49 @@ export function recomputeMyChanges() {
   state.myChangesMap = map;
   if (!user || !user.email || user.role === 'admin') return;
 
+  // [v68] 직원 명단·일정·서버 user_prefs가 모두 로드되기 전에는 계산/초기화 금지
+  // (새로고침 vs 로그아웃→재로그인 간 레이스 컨디션 및 빈 스냅샷 오염 원천 차단)
+  if (!state.staffLoaded || !state.schedulesLoaded) return;
+  const isImp = Boolean(state.impersonateEmail);
+  if (!isImp && !state.userPrefsLoaded) return;
+
   const email = user.email.toLowerCase();
   const todayStr = getTodayKstStr();
   const mySchedules = getVisibleSchedules().filter(
     (s) => !isCancelledSchedule(s) && s.date >= todayStr && isMySchedule(s, user)
   );
 
-  let store = readSeenStore(email);
+  // 시점 전환(관리자 미리보기) 중에는 서버/로컬 스냅샷을 오염시키지 않고 최근 12시간 기준 읽기 전용 계산
+  let store = null;
+  if (!isImp && state.serverSeenState && state.serverSeenState.email === email && state.serverSeenState.store) {
+    store = state.serverSeenState.store;
+  } else if (!isImp) {
+    store = readSeenStore(email);
+  }
+
+  let needInitialServerPersist = false;
   let storeDirty = false;
   if (!store || !store.initialized) {
-    const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+    const legacyAck = !isImp && state.serverSeenState?.email === email ? Number(state.serverSeenState.legacyAck || 0) : 0;
+    const cutoff = Math.max(Date.now() - 12 * 60 * 60 * 1000, legacyAck);
     const initItems = {};
     for (const s of mySchedules) {
-      const isRecentNew = s.createdAtMs && s.createdAtMs >= cutoff;
-      const isRecentUpd = s.updatedAtMs && s.updatedAtMs >= cutoff;
-      if (!isRecentNew && !isRecentUpd) {
+      const latestMs = Math.max(Number(s.updatedAtMs || 0), Number(s.createdAtMs || 0));
+      if (!latestMs || latestMs <= cutoff) {
         initItems[s.id] = buildSeenSnapshotForItem(s, true);
       }
     }
-    store = { initialized: true, updatedAt: Date.now(), ackAtMs: Number(store?.ackAtMs || 0), items: initItems };
-    storeDirty = true;
+    store = {
+      initialized: true,
+      updatedAt: Date.now(),
+      ackAtMs: legacyAck,
+      items: initItems,
+    };
+    if (!isImp) {
+      state.serverSeenState = { email, store };
+      storeDirty = true;
+      needInitialServerPersist = true;
+    }
   }
 
   const ackAtMs = Number(store.ackAtMs || 0);
@@ -1101,11 +1112,13 @@ export function recomputeMyChanges() {
     const itemLatestMs = Math.max(Number(s.updatedAtMs || 0), Number(s.createdAtMs || 0));
     const prev = seenItems[s.id];
 
-    // 다른 기기(PC↔모바일)에서 '모두 확인'한 시점 이전의 변경분은 자동 동기화 처리
+    // 다른 기기(PC↔모바일)에서 '모두 확인'한 시점 이전 변경분은 양쪽 기기 동일하게 확인 처리
     if (ackAtMs > 0 && itemLatestMs > 0 && itemLatestMs <= ackAtMs) {
       if (!prev || Number(prev.updatedAtMs || 0) < Number(s.updatedAtMs || 0) || !prev.assigned) {
-        seenItems[s.id] = buildSeenSnapshotForItem(s, true);
-        storeDirty = true;
+        if (!isImp) {
+          seenItems[s.id] = buildSeenSnapshotForItem(s, true);
+          storeDirty = true;
+        }
       }
       continue;
     }
@@ -1123,9 +1136,12 @@ export function recomputeMyChanges() {
     }
   }
 
-  if (storeDirty) {
+  if (!isImp && storeDirty) {
     store.items = seenItems;
     writeSeenStore(email, store);
+  }
+  if (!isImp && needInitialServerPersist) {
+    saveUserSeenPrefs(email, store.ackAtMs || 0, store.items, { immediate: true });
   }
   if (map.size === 0) {
     appRuntime.myChangesExpanded = false;
@@ -1134,17 +1150,24 @@ export function recomputeMyChanges() {
 
 export function markScheduleSeen(scheduleItem) {
   const user = getEffectiveUser();
-  if (!user || !user.email || !scheduleItem || user.role === 'admin') return;
+  if (!user || !user.email || !scheduleItem || user.role === 'admin' || state.impersonateEmail) return;
   if (!state.myChangesMap.has(scheduleItem.id)) return;
   const email = user.email.toLowerCase();
-  const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), ackAtMs: 0, items: {} };
+  const baseStore =
+    (state.serverSeenState?.email === email && state.serverSeenState.store) ||
+    readSeenStore(email) ||
+    { initialized: true, updatedAt: Date.now(), ackAtMs: 0, items: {} };
+  const nextStore = {
+    initialized: true,
+    ackAtMs: Number(baseStore.ackAtMs || 0),
+    updatedAt: Date.now(),
+    items: { ...(baseStore.items || {}) },
+  };
   const isMine = isMySchedule(scheduleItem, user);
-  store.items[scheduleItem.id] = buildSeenSnapshotForItem(scheduleItem, isMine);
-  store.updatedAt = Date.now();
-  writeSeenStore(email, store);
-  if (!state.impersonateEmail) {
-    saveUserSeenPrefs(email, store.ackAtMs || 0, store.items);
-  }
+  nextStore.items[scheduleItem.id] = buildSeenSnapshotForItem(scheduleItem, isMine);
+  state.serverSeenState = { email, store: nextStore };
+  writeSeenStore(email, nextStore);
+  saveUserSeenPrefs(email, nextStore.ackAtMs, nextStore.items, { immediate: true });
   recomputeMyChanges();
   renderAppShell();
   renderActiveTab();
@@ -1152,25 +1175,30 @@ export function markScheduleSeen(scheduleItem) {
 
 export function markAllMyChangesSeen() {
   const user = getEffectiveUser();
-  if (!user || !user.email) return;
+  if (!user || !user.email || state.impersonateEmail) return;
   const email = user.email.toLowerCase();
   const now = Date.now();
-  const store = readSeenStore(email) || { initialized: true, updatedAt: now, ackAtMs: now, items: {} };
+  const baseStore =
+    (state.serverSeenState?.email === email && state.serverSeenState.store) ||
+    readSeenStore(email) ||
+    { initialized: true, updatedAt: now, ackAtMs: now, items: {} };
+  const nextItems = { ...(baseStore.items || {}) };
   for (const s of getVisibleSchedules()) {
     if (isCancelledSchedule(s)) continue;
-    const isMine = isMySchedule(s, user);
-    if (isMine) {
-      store.items[s.id] = buildSeenSnapshotForItem(s, true);
+    if (isMySchedule(s, user)) {
+      nextItems[s.id] = buildSeenSnapshotForItem(s, true);
     }
   }
-  store.initialized = true;
-  store.updatedAt = now;
-  store.ackAtMs = now;
+  const nextStore = {
+    initialized: true,
+    updatedAt: now,
+    ackAtMs: now,
+    items: nextItems,
+  };
   appRuntime.myChangesExpanded = false;
-  writeSeenStore(email, store);
-  if (!state.impersonateEmail) {
-    saveUserSeenPrefs(email, now, store.items);
-  }
+  state.serverSeenState = { email, store: nextStore };
+  writeSeenStore(email, nextStore);
+  saveUserSeenPrefs(email, now, nextItems, { immediate: true });
   recomputeMyChanges();
   renderAppShell();
   renderActiveTab();
@@ -1245,7 +1273,7 @@ export function renderMyChangesBannerInto(el) {
 
   el.innerHTML = `
     <div class="my-changes-top">
-      <button type="button" class="my-changes-toggle" data-toggle-my-changes="1" aria-expanded="${expanded ? 'true' : 'false'}" title="클릭하여 변경된 일정 목록 보기">
+      <button type="button" class="my-changes-toggle" data-toggle-my-changes="1" aria-expanded="${expanded ? 'true' : 'false'}">
         <span class="change-pill is-new" style="margin-right:0;">업데이트</span>
         <span class="my-changes-summary-txt">내 일정에 ${esc(parts.join(' · '))}이 있습니다.</span>
         <span class="my-changes-chevron" aria-hidden="true">${expanded ? '▴' : '▾'}</span>

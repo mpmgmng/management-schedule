@@ -2760,3 +2760,73 @@
     font-size: 12px;
   }
 }
+
+/* =========================================================
+   [v68] PC 호버 블록(업데이트 · 기배정 · 캘린더) 스케줄명 1줄 정렬
+   ========================================================= */
+.floating-tooltip.is-changes-tip,
+.floating-tooltip.is-busy-tip {
+  max-width: min(460px, calc(100vw - 24px));
+  gap: 5px;
+}
+.tip-change-head {
+  font-size: 11px;
+  font-weight: 800;
+  color: #93c5fd;
+  margin-bottom: 1px;
+}
+.tip-change-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  min-width: 0;
+  width: 100%;
+}
+.tip-change-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tip-change-pill.is-new {
+  background: rgba(59, 130, 246, 0.25);
+  color: #93c5fd;
+}
+.tip-change-pill.is-changed {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fcd34d;
+}
+.tip-change-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tip-change-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.floating-tooltip.is-cal-preview {
+  max-width: min(390px, calc(100vw - 24px));
+}
+.floating-tooltip.is-cal-preview .cal-tip-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

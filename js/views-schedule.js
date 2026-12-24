@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=67';
+} from './firebase-state.js?v=68';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -51,12 +51,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=67';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=67';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=67';
-import { renderAnnualTab } from './views-annual.js?v=67';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=67';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=67';
+} from './utils.js?v=68';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=68';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=68';
+import { renderAnnualTab } from './views-annual.js?v=68';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=68';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=68';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1485,7 +1485,7 @@ export function showDeptTooltip(chip) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = chip;
-  floatingTip.classList.remove('is-cal-preview');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm');
   try {
     const rows = JSON.parse(chip.dataset.deptTip || '[]');
     floatingTip.innerHTML = rows
@@ -1617,7 +1617,7 @@ export function hideDeptTooltip() {
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = null;
   floatingTip.classList.add('hidden');
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip');
 }
 
 export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
@@ -1628,7 +1628,8 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip');
+  floatingTip.classList.add('is-busy-tip');
   floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
   if (mobileConfirmHint && el.classList) {
     el.classList.add('is-busy-preview');
@@ -1636,7 +1637,7 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   try {
     const data = JSON.parse(el.dataset.busyTip || '{}');
     const rows = (data.items || []).map(
-      (it) => `<div class="tip-row"><span class="tip-task">${esc(it.time)}</span><span class="tip-members">${esc(it.title)}</span></div>`
+      (it) => `<div class="tip-change-row"><span class="tip-change-date">${esc(it.time)}</span><span class="tip-change-title">${esc(it.title)}</span></div>`
     ).join('');
     const hintHtml = mobileConfirmHint
       ? '<div class="tip-confirm-hint">한 번 더 누르면 이 일정에 배정됩니다</div>'
@@ -1665,23 +1666,23 @@ export function showMyChangesTooltip(el) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip');
+  floatingTip.classList.add('is-changes-tip');
 
   const rows = entries.map(({ schedule: s, info }) => {
     const dt = formatShortDateLabel(s.date);
+    const pillCls = info.type === 'new' ? 'is-new' : 'is-changed';
     return `
-      <div class="tip-row" style="align-items:flex-start;">
-        <span class="tip-task" style="color:${info.type === 'new' ? '#93c5fd' : '#fcd34d'};min-width:54px;">${esc(info.label)}</span>
-        <span class="tip-members" style="flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:1px;">
-          <span>${esc(dt)} · ${esc(formatDisplayTitle(s))}</span>
-          <span style="font-size:10.5px;color:#cbd5e1;font-weight:500;">${esc(info.detail)}</span>
-        </span>
+      <div class="tip-change-row">
+        <span class="tip-change-pill ${pillCls}">${esc(info.label)}</span>
+        <span class="tip-change-date">${esc(dt)}</span>
+        <span class="tip-change-title">${esc(formatDisplayTitle(s))}</span>
       </div>
     `;
   }).join('');
 
   floatingTip.innerHTML = `
-    <div style="font-size:11px;font-weight:800;color:#93c5fd;margin-bottom:2px;">내 일정 변경 내역 (${entries.length}건 · 클릭하여 바로 열기)</div>
+    <div class="tip-change-head">내 일정 변경 내역 (${entries.length}건)</div>
     ${rows}
   `;
   floatingTip.classList.remove('hidden');
