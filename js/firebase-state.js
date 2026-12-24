@@ -83,6 +83,7 @@ export const appRuntime = {
   parsedExpenseDraft: null,
   parsedMultiyearDraft: null,
   lastSavedChipFiltersSig: '',
+  myChangesExpanded: false,
 };
 
 const firebaseConfig = {

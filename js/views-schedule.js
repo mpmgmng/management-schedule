@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=66';
+} from './firebase-state.js?v=67';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -17,6 +17,8 @@ import {
   ddayPillHtml,
   esc,
   formatDisplayTitle,
+  formatShortDateLabel,
+  getMyChangedScheduleEntries,
   formatWeekRangeLabel,
   getAllArtists,
   getArtistDisplayName,
@@ -49,12 +51,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=66';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=66';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=66';
-import { renderAnnualTab } from './views-annual.js?v=66';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=66';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=66';
+} from './utils.js?v=67';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=67';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=67';
+import { renderAnnualTab } from './views-annual.js?v=67';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=67';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=67';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -972,7 +974,7 @@ function renderWeekView(weekDates, items, conflicts) {
   const gridEl = $('weekBoardGrid');
   gridEl.innerHTML = colsHtml;
 
-  // [v60] 모바일 주간 뷰: 주간 목록 독립 스크롤 영역에서 오늘 날짜로 자동 이동
+  // [v67] 모바일 주간 뷰: 목록 뷰와 동일한 단일 메인 스크롤(.main) 사용 + 월~일 바만 상단 고정
   const targetDs = weekDates.includes(todayStr) ? todayStr : weekDates[0];
   if (stripEl) {
     stripEl.querySelectorAll('.week-strip-btn').forEach((b) => {
@@ -981,11 +983,19 @@ function renderWeekView(weekDates, items, conflicts) {
   }
   if (window.innerWidth <= 960) {
     requestAnimationFrame(() => {
+      const mainEl = getMainScrollEl();
       const col = $(`weekCol-${targetDs}`);
-      if (col && gridEl) {
-        const gTop = gridEl.getBoundingClientRect().top;
-        const cTop = col.getBoundingClientRect().top;
-        gridEl.scrollTop = Math.max(0, gridEl.scrollTop + (cTop - gTop));
+      if (!mainEl) return;
+      if (col && targetDs === todayStr) {
+        const stickyBar = $('schedStickyBar');
+        const stickyH = stickyBar ? Math.round(stickyBar.getBoundingClientRect().height) : 0;
+        const stripH = stripEl ? Math.round(stripEl.getBoundingClientRect().height) : 0;
+        const mainTop = mainEl.getBoundingClientRect().top;
+        const colTop = col.getBoundingClientRect().top;
+        const nextTop = Math.max(0, mainEl.scrollTop + (colTop - mainTop) - stickyH - stripH - 4);
+        mainEl.scrollTop = nextTop;
+      } else if (!weekDates.includes(todayStr)) {
+        mainEl.scrollTop = 0;
       }
     });
   }
@@ -1646,6 +1656,43 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   const left = Math.min(Math.max(8, rect.left + rect.width / 2 - tipRect.width / 2), window.innerWidth - tipRect.width - 8);
   floatingTip.style.top = `${Math.max(8, top)}px`;
   floatingTip.style.left = `${Math.max(8, left)}px`;
+}
+
+export function showMyChangesTooltip(el) {
+  if (!el || appRuntime.myChangesExpanded) return;
+  const entries = getMyChangedScheduleEntries();
+  if (entries.length === 0) return;
+  clearCalTipTimer();
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = el;
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm');
+
+  const rows = entries.map(({ schedule: s, info }) => {
+    const dt = formatShortDateLabel(s.date);
+    return `
+      <div class="tip-row" style="align-items:flex-start;">
+        <span class="tip-task" style="color:${info.type === 'new' ? '#93c5fd' : '#fcd34d'};min-width:54px;">${esc(info.label)}</span>
+        <span class="tip-members" style="flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:1px;">
+          <span>${esc(dt)} · ${esc(formatDisplayTitle(s))}</span>
+          <span style="font-size:10.5px;color:#cbd5e1;font-weight:500;">${esc(info.detail)}</span>
+        </span>
+      </div>
+    `;
+  }).join('');
+
+  floatingTip.innerHTML = `
+    <div style="font-size:11px;font-weight:800;color:#93c5fd;margin-bottom:2px;">내 일정 변경 내역 (${entries.length}건 · 클릭하여 바로 열기)</div>
+    ${rows}
+  `;
+  floatingTip.classList.remove('hidden');
+  const rect = el.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const top = rect.bottom + 8 + tipRect.height < window.innerHeight - 8
+    ? rect.bottom + 8
+    : Math.max(8, rect.top - tipRect.height - 8);
+  const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
+  floatingTip.style.top = `${top}px`;
+  floatingTip.style.left = `${left}px`;
 }
 
 // 모바일 좌우 스와이프로 탭 자연스럽게 전환 (가로 스크롤 영역 자동 보호)

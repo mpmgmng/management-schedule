@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=66';
+} from './firebase-state.js?v=67';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -35,14 +35,15 @@ import {
   isMySchedule,
   normalizeArtistCode,
   pad2,
+  mergeServerSeenStore,
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=66';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=66';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=66';
-import { renderAnnualTab } from './views-annual.js?v=66';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=66';
+} from './utils.js?v=67';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=67';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=67';
+import { renderAnnualTab } from './views-annual.js?v=67';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=67';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -50,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=66';
+} from './notifications.js?v=67';
 
 let lastUpdateCheckAt = 0;
 
@@ -226,6 +227,42 @@ export function saveUserChipFilters() {
       console.warn('개인 필터 저장 실패:', e.message);
     }
   }, 1500);
+}
+
+let saveSeenPrefsTimer = null;
+
+// [v67] PC ↔ 모바일 '업데이트(내 일정 변경 N건)' 기기 간 동기화 (기존 user_prefs 1문서에 병합 저장)
+export function saveUserSeenPrefs(email, ackAtMs, seenItemsMap) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || state.impersonateEmail) return;
+  clearTimeout(saveSeenPrefsTimer);
+  saveSeenPrefsTimer = setTimeout(async () => {
+    try {
+      const entries = Object.entries(seenItemsMap || {});
+      const trimmed = {};
+      for (const [k, v] of entries.slice(-80)) {
+        if (k && v && typeof v === 'object') {
+          trimmed[k] = {
+            assigned: Boolean(v.assigned),
+            date: String(v.date || ''),
+            startTime: String(v.startTime || ''),
+            endTime: String(v.endTime || ''),
+            location: String(v.location || ''),
+            updatedAtMs: Number(v.updatedAtMs || 0),
+          };
+        }
+      }
+      await setDoc(
+        getUserPrefDocRef(cleanEmail),
+        {
+          changesAckAtMs: Number(ackAtMs || 0),
+          seenItems: trimmed,
+          seenSyncedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (_) {}
+  }, 600);
 }
 
 export async function writeLog(action, detail) {
@@ -523,51 +560,49 @@ export function startRealtimeListeners(user) {
       .catch(() => {});
   }
 
-  // [v62] 개인 필터 설정 로컬 캐시 즉시 반영 + 6시간 TTL 내 서버 재조회 생략
+  // [v67] 개인 필터 + PC↔모바일 변경 확인(seen) 상태 1회 조회 동기화 (세션당 1 read)
   if (user?.email) {
     const emailLower = user.email.toLowerCase();
-    const prefTsKey = `mpmg_chip_filters_ts_${emailLower}`;
-    let needPrefFetch = true;
     try {
       const localRaw = localStorage.getItem(`mpmg_chip_filters_${emailLower}`);
-      const lastTs = Number(localStorage.getItem(prefTsKey) || 0);
       if (localRaw) {
         const localSaved = JSON.parse(localRaw);
         for (const key of CHIP_FILTER_KEYS) {
           state.filters[key] = Boolean(localSaved[key]);
         }
         appRuntime.lastSavedChipFiltersSig = localRaw;
-        if (lastTs > 0 && Date.now() - lastTs < 6 * 60 * 60 * 1000) {
-          needPrefFetch = false;
-        }
       }
     } catch (_) {}
-    if (needPrefFetch) {
-      getDoc(getUserPrefDocRef(user.email))
-        .then((snap) => {
-          try { localStorage.setItem(prefTsKey, String(Date.now())); } catch (_) {}
-          if (!snap.exists()) return;
-          const saved = snap.data()?.chipFilters || {};
-          const norm = {};
-          let changed = false;
-          for (const key of CHIP_FILTER_KEYS) {
-            const nextVal = Boolean(saved[key]);
-            norm[key] = nextVal;
-            if (state.filters[key] !== nextVal) {
-              state.filters[key] = nextVal;
-              changed = true;
-            }
+    getDoc(getUserPrefDocRef(user.email))
+      .then((snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() || {};
+        const saved = data.chipFilters || {};
+        const norm = {};
+        let changed = false;
+        for (const key of CHIP_FILTER_KEYS) {
+          const nextVal = Boolean(saved[key]);
+          norm[key] = nextVal;
+          if (state.filters[key] !== nextVal) {
+            state.filters[key] = nextVal;
+            changed = true;
           }
-          appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
-          try {
-            localStorage.setItem(`mpmg_chip_filters_${emailLower}`, appRuntime.lastSavedChipFiltersSig);
-          } catch (_) {}
-          if (changed && state.staffLoaded && state.activeTab === 'schedules') {
-            renderSchedulesTab();
-          }
-        })
-        .catch(() => {});
-    }
+        }
+        appRuntime.lastSavedChipFiltersSig = JSON.stringify(norm);
+        try {
+          localStorage.setItem(`mpmg_chip_filters_${emailLower}`, appRuntime.lastSavedChipFiltersSig);
+        } catch (_) {}
+
+        const seenMerged = mergeServerSeenStore(emailLower, {
+          changesAckAtMs: Number(data.changesAckAtMs || 0),
+          seenItems: data.seenItems && typeof data.seenItems === 'object' ? data.seenItems : null,
+        });
+        if ((changed || seenMerged) && state.staffLoaded) {
+          recomputeMyChanges();
+          scheduleCoalescedRender();
+        }
+      })
+      .catch(() => {});
   }
 
   if (typeof startV42Listeners === 'function') startV42Listeners(user);

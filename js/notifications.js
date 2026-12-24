@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=66';
+} from './firebase-state.js?v=67';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -47,20 +47,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=66';
+} from './utils.js?v=67';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=66';
+} from './data-sync.js?v=67';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=66';
-import { getDeptTaskCompletion } from './views-manage.js?v=66';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=66';
+} from './views-schedule.js?v=67';
+import { getDeptTaskCompletion } from './views-manage.js?v=67';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=67';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -85,8 +85,11 @@ let lastReleaseFetchAt = 0;
 let notifFilterMode = 'all';
 let notifBannerDismissedSig = '';
 let notifInitialSnapshotDone = false;
+let notifServerSynced = false;
+let dailyBriefingFallbackTimer = 0;
 let knownNotifIds = new Set();
 let urgentIntroShownEmail = '';
+const recentPopupSigMap = new Map();
 let dailyBriefingTimerId = 0;
 let dockResizeTimer = 0;
 let notifBriefingScope = 'today';
@@ -208,6 +211,19 @@ function showRichNotifPopup(opts = {}) {
   const durationMs = Number(opts.durationMs ?? meta.durationMs) || 5000;
   const title = formatNotifDisplayTitle(opts.title || '알림', badge);
   const body = String(opts.body || '');
+  const rawTag = String(opts.tag || '');
+  const isBriefingLike = /^d0-briefing-/i.test(rawTag) || /오늘\s*일정\s*브리핑/.test(String(opts.title || ''));
+  const dedupSig = isBriefingLike
+    ? `briefing|${getKstNowParts().ymd}`
+    : `${rawTag || title}|${body}`;
+  const nowMs = Date.now();
+  const prevShownAt = recentPopupSigMap.get(dedupSig) || 0;
+  if (nowMs - prevShownAt < 60 * 1000) return;
+  recentPopupSigMap.set(dedupSig, nowMs);
+  if (recentPopupSigMap.size > 40) {
+    const firstKey = recentPopupSigMap.keys().next().value;
+    if (firstKey !== undefined) recentPopupSigMap.delete(firstKey);
+  }
   const notifId = String(opts.id || '');
   const scheduleId = String(opts.scheduleId || '');
   const urlStr = String(opts.url || '');
@@ -362,6 +378,14 @@ export function stopV42Listeners() {
     clearInterval(dailyBriefingTimerId);
     dailyBriefingTimerId = 0;
   }
+  if (dailyBriefingFallbackTimer) {
+    clearTimeout(dailyBriefingFallbackTimer);
+    dailyBriefingFallbackTimer = 0;
+  }
+  notifInitialSnapshotDone = false;
+  notifServerSynced = false;
+  knownNotifIds = new Set();
+  recentPopupSigMap.clear();
   activeNotifDocEmail = '';
   urgentIntroShownEmail = '';
   state.notifications = [];
@@ -416,7 +440,7 @@ export function syncNotificationListenerForEffectiveUser() {
   const targetEmail = eff && eff.role !== 'admin' && eff.email ? eff.email.toLowerCase() : '';
   if (targetEmail === activeNotifDocEmail && (state.notifUnsub || !targetEmail)) {
     updateNotifBadgeUI();
-    maybeTriggerDaily10AmBriefing();
+    if (notifServerSynced) maybeTriggerDaily10AmBriefing();
     return;
   }
   if (state.notifUnsub) {
@@ -426,6 +450,11 @@ export function syncNotificationListenerForEffectiveUser() {
   activeNotifDocEmail = targetEmail;
   state.notifications = [];
   notifInitialSnapshotDone = false;
+  notifServerSynced = false;
+  if (dailyBriefingFallbackTimer) {
+    clearTimeout(dailyBriefingFallbackTimer);
+    dailyBriefingFallbackTimer = 0;
+  }
   knownNotifIds = new Set();
   notifBannerDismissedSig = '';
   updateNotifBadgeUI();
@@ -436,10 +465,40 @@ export function syncNotificationListenerForEffectiveUser() {
   state.notifUnsub = onSnapshot(notifDocRef, (snap) => {
     const cutoffMs = Date.now() - 30 * 86400 * 1000;
     const rawItems = snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
-    const nextList = rawItems
+    const sortedItems = rawItems
       .filter((it) => it && it.id && (!it.createdAtMs || Number(it.createdAtMs) >= cutoffMs))
-      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
-      .slice(0, 30);
+      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+    // 동일 날짜 중복 10:00 브리핑 태그(d0-briefing-YYYY-MM-DD) 1건으로 자동 정리
+    const seenBriefingTags = new Set();
+    const nextList = [];
+    for (const it of sortedItems) {
+      const tag = String(it.tag || '');
+      if (/^d0-briefing-\d{4}-\d{2}-\d{2}$/.test(tag)) {
+        if (seenBriefingTags.has(tag)) continue;
+        seenBriefingTags.add(tag);
+      }
+      nextList.push(it);
+      if (nextList.length >= 30) break;
+    }
+
+    const fromCache = Boolean(snap.metadata?.fromCache);
+    if (!fromCache) {
+      notifServerSynced = true;
+      if (dailyBriefingFallbackTimer) {
+        clearTimeout(dailyBriefingFallbackTimer);
+        dailyBriefingFallbackTimer = 0;
+      }
+    } else if (!notifServerSynced && !dailyBriefingFallbackTimer) {
+      dailyBriefingFallbackTimer = setTimeout(() => {
+        dailyBriefingFallbackTimer = 0;
+        notifServerSynced = true;
+        maybeTriggerDaily10AmBriefing();
+      }, 2200);
+    }
+
+    const todayKstYmd = getKstNowParts().ymd;
+    const todayBriefingKey = `${DAILY_BRIEFING_STORAGE_PREFIX}${docId}_${todayKstYmd}`;
 
     if (!notifInitialSnapshotDone && !state.impersonateEmail) {
       if (urgentIntroShownEmail !== targetEmail) {
@@ -466,9 +525,22 @@ export function syncNotificationListenerForEffectiveUser() {
     } else if (notifInitialSnapshotDone && !state.impersonateEmail) {
       const freshUnread = nextList.filter((n) => !n.read && !knownNotifIds.has(n.id));
       if (freshUnread.length > 0) {
-        const toShow = freshUnread.slice(0, 2);
+        const filteredFresh = [];
+        for (const item of freshUnread) {
+          const isTodayServerBriefing =
+            msToKstYmd(item.createdAtMs) === todayKstYmd &&
+            (/^d0-briefing-/.test(String(item.tag || '')) || /오늘\s*일정\s*브리핑/.test(String(item.title || '')));
+          if (isTodayServerBriefing) {
+            let alreadyShownToday = false;
+            try { alreadyShownToday = localStorage.getItem(todayBriefingKey) === '1'; } catch (_) {}
+            if (alreadyShownToday) continue;
+            try { localStorage.setItem(todayBriefingKey, '1'); } catch (_) {}
+          }
+          filteredFresh.push(item);
+        }
+        const toShow = filteredFresh.slice(0, 2);
         toShow.forEach((item, idx) => {
-          const extra = idx === 0 && freshUnread.length > 2 ? ` (외 ${freshUnread.length - 2}건)` : '';
+          const extra = idx === 0 && filteredFresh.length > 2 ? ` (외 ${filteredFresh.length - 2}건)` : '';
           showRichNotifPopup({
             ...item,
             body: `${item.body || ''}${extra}`,
@@ -482,7 +554,9 @@ export function syncNotificationListenerForEffectiveUser() {
     notifInitialSnapshotDone = true;
     state.notifications = nextList;
     updateNotifBadgeUI();
-    maybeTriggerDaily10AmBriefing();
+    if (notifServerSynced) {
+      maybeTriggerDaily10AmBriefing();
+    }
   }, () => {});
 }
 
@@ -750,6 +824,8 @@ function maybeTriggerDaily10AmBriefing() {
   const user = getEffectiveUser();
   if (!user || user.role === 'admin' || state.impersonateEmail) return;
   if (!state.staffLoaded || state.schedules.length === 0) return;
+  // 서버 알림함 동기화 완료 전 실행 금지 (서버 10:00 브리핑과 로컬 브리핑 중복 팝업 원천 차단)
+  if (!notifInitialSnapshotDone || !notifServerSynced) return;
 
   const kst = getKstNowParts();
   if (kst.hour < DAILY_BRIEFING_HOUR_KST) return;
@@ -830,8 +906,8 @@ function renderInappNotifBanner() {
   const textEl = $('inappNotifBannerText');
   if (!banner || !textEl) return;
   const user = getEffectiveUser();
-  // 데스크톱 우측 고정 알림창이 이미 열려 있으면 상단 배너는 중복 숨김
-  if (!user || user.role === 'admin' || isDesktopDockActive()) {
+  // 모바일(<=960px)은 상단 종 아이콘 배지로 충분하므로 고정 배너 제거(화면 공간 확보), PC도 사이드바 열림 시 숨김
+  if (!user || user.role === 'admin' || window.innerWidth <= 960 || isDesktopDockActive()) {
     banner.classList.add('hidden');
     return;
   }
@@ -870,6 +946,7 @@ export function updateNotifBadgeUI() {
     badge.textContent = badgeText;
     badge.classList.toggle('hidden', unread === 0);
   }
+  $('btnNotifications')?.classList.toggle('has-unread', unread > 0);
   if (dockBadge) {
     dockBadge.textContent = unread > 99 ? '99+' : String(unread);
     dockBadge.classList.toggle('hidden', unread === 0);

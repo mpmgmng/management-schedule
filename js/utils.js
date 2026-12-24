@@ -20,9 +20,10 @@ import {
   THEME_SUN_SVG,
   VEHICLE_META,
   VEHICLE_OWNER_MAP,
+  appRuntime,
   state,
-} from './firebase-state.js?v=66';
-import { isUsageAllDay } from './data-sync.js?v=66';
+} from './firebase-state.js?v=67';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=67';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -30,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=66';
-import { renderVehicleBoardModal } from './modals.js?v=66';
+} from './views-schedule.js?v=67';
+import { renderVehicleBoardModal } from './modals.js?v=67';
 
 export function getStoredThemeMode() {
   try {
@@ -1030,6 +1031,42 @@ function buildSeenSnapshotForItem(s, isMine) {
   };
 }
 
+export function mergeServerSeenStore(email, serverData) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !serverData) return false;
+  const store = readSeenStore(cleanEmail) || { initialized: true, updatedAt: 0, ackAtMs: 0, items: {} };
+  let changed = false;
+
+  const srvAck = Number(serverData.changesAckAtMs || 0);
+  if (srvAck > Number(store.ackAtMs || 0)) {
+    store.ackAtMs = srvAck;
+    store.initialized = true;
+    changed = true;
+  }
+
+  const srvItems = serverData.seenItems && typeof serverData.seenItems === 'object' ? serverData.seenItems : null;
+  if (srvItems) {
+    if (!store.items || typeof store.items !== 'object') store.items = {};
+    for (const [id, srvSnap] of Object.entries(srvItems)) {
+      if (!srvSnap || typeof srvSnap !== 'object') continue;
+      const cur = store.items[id];
+      const srvTs = Number(srvSnap.updatedAtMs || 0);
+      const curTs = Number(cur?.updatedAtMs || 0);
+      if (!cur || srvTs > curTs || (srvTs === curTs && srvSnap.assigned && !cur.assigned)) {
+        store.items[id] = srvSnap;
+        changed = true;
+      }
+    }
+    store.initialized = true;
+  }
+
+  if (changed) {
+    store.updatedAt = Math.max(Number(store.updatedAt || 0), srvAck || Date.now());
+    writeSeenStore(cleanEmail, store);
+  }
+  return changed;
+}
+
 export function recomputeMyChanges() {
   const user = getEffectiveUser();
   const map = new Map();
@@ -1043,8 +1080,8 @@ export function recomputeMyChanges() {
   );
 
   let store = readSeenStore(email);
+  let storeDirty = false;
   if (!store || !store.initialized) {
-    // 최초 접속 시 기준 스냅샷 생성 (최근 12시간 이내 신규/수정된 본인 배정 건만 NEW/변경 표시)
     const cutoff = Date.now() - 12 * 60 * 60 * 1000;
     const initItems = {};
     for (const s of mySchedules) {
@@ -1054,13 +1091,25 @@ export function recomputeMyChanges() {
         initItems[s.id] = buildSeenSnapshotForItem(s, true);
       }
     }
-    store = { initialized: true, updatedAt: Date.now(), items: initItems };
-    writeSeenStore(email, store);
+    store = { initialized: true, updatedAt: Date.now(), ackAtMs: Number(store?.ackAtMs || 0), items: initItems };
+    storeDirty = true;
   }
 
+  const ackAtMs = Number(store.ackAtMs || 0);
   const seenItems = store.items || {};
   for (const s of mySchedules) {
+    const itemLatestMs = Math.max(Number(s.updatedAtMs || 0), Number(s.createdAtMs || 0));
     const prev = seenItems[s.id];
+
+    // 다른 기기(PC↔모바일)에서 '모두 확인'한 시점 이전의 변경분은 자동 동기화 처리
+    if (ackAtMs > 0 && itemLatestMs > 0 && itemLatestMs <= ackAtMs) {
+      if (!prev || Number(prev.updatedAtMs || 0) < Number(s.updatedAtMs || 0) || !prev.assigned) {
+        seenItems[s.id] = buildSeenSnapshotForItem(s, true);
+        storeDirty = true;
+      }
+      continue;
+    }
+
     if (!prev || !prev.assigned) {
       map.set(s.id, { type: 'new', label: 'NEW', detail: '새로 배정된 일정입니다.' });
     } else if (prev.date !== s.date) {
@@ -1073,6 +1122,14 @@ export function recomputeMyChanges() {
       map.set(s.id, { type: 'changed', label: '변경', detail: '일정 내용 또는 배정이 업데이트되었습니다.' });
     }
   }
+
+  if (storeDirty) {
+    store.items = seenItems;
+    writeSeenStore(email, store);
+  }
+  if (map.size === 0) {
+    appRuntime.myChangesExpanded = false;
+  }
 }
 
 export function markScheduleSeen(scheduleItem) {
@@ -1080,11 +1137,14 @@ export function markScheduleSeen(scheduleItem) {
   if (!user || !user.email || !scheduleItem || user.role === 'admin') return;
   if (!state.myChangesMap.has(scheduleItem.id)) return;
   const email = user.email.toLowerCase();
-  const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
+  const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), ackAtMs: 0, items: {} };
   const isMine = isMySchedule(scheduleItem, user);
   store.items[scheduleItem.id] = buildSeenSnapshotForItem(scheduleItem, isMine);
   store.updatedAt = Date.now();
   writeSeenStore(email, store);
+  if (!state.impersonateEmail) {
+    saveUserSeenPrefs(email, store.ackAtMs || 0, store.items);
+  }
   recomputeMyChanges();
   renderAppShell();
   renderActiveTab();
@@ -1094,7 +1154,8 @@ export function markAllMyChangesSeen() {
   const user = getEffectiveUser();
   if (!user || !user.email) return;
   const email = user.email.toLowerCase();
-  const store = readSeenStore(email) || { initialized: true, updatedAt: Date.now(), items: {} };
+  const now = Date.now();
+  const store = readSeenStore(email) || { initialized: true, updatedAt: now, ackAtMs: now, items: {} };
   for (const s of getVisibleSchedules()) {
     if (isCancelledSchedule(s)) continue;
     const isMine = isMySchedule(s, user);
@@ -1103,8 +1164,13 @@ export function markAllMyChangesSeen() {
     }
   }
   store.initialized = true;
-  store.updatedAt = Date.now();
+  store.updatedAt = now;
+  store.ackAtMs = now;
+  appRuntime.myChangesExpanded = false;
   writeSeenStore(email, store);
+  if (!state.impersonateEmail) {
+    saveUserSeenPrefs(email, now, store.items);
+  }
   recomputeMyChanges();
   renderAppShell();
   renderActiveTab();
@@ -1119,30 +1185,74 @@ export function changeBadgeHtml(s) {
   return `<span class="change-pill ${cls}" title="${esc(info.detail)}">${esc(info.label)}</span>`;
 }
 
+export function getMyChangedScheduleEntries() {
+  const entries = [];
+  for (const [id, info] of state.myChangesMap.entries()) {
+    const s = findScheduleById(id);
+    if (!s) continue;
+    entries.push({ schedule: s, info });
+  }
+  entries.sort((a, b) => `${a.schedule.date} ${a.schedule.startTime || ''}`.localeCompare(`${b.schedule.date} ${b.schedule.startTime || ''}`));
+  return entries;
+}
+
 export function renderMyChangesBannerInto(el) {
   if (!el) return;
-  const count = state.myChangesMap.size;
-  if (count === 0) {
+  const entries = getMyChangedScheduleEntries();
+  if (entries.length === 0) {
     el.classList.add('hidden');
+    el.classList.remove('is-expanded');
     el.innerHTML = '';
     return;
   }
   let newCnt = 0;
   let chgCnt = 0;
-  for (const info of state.myChangesMap.values()) {
+  for (const { info } of entries) {
     if (info.type === 'new') newCnt++;
     else chgCnt++;
   }
   const parts = [];
   if (newCnt > 0) parts.push(`새 배정 ${newCnt}건`);
   if (chgCnt > 0) parts.push(`일정 변경 ${chgCnt}건`);
+
+  const expanded = Boolean(appRuntime.myChangesExpanded);
   el.classList.remove('hidden');
+  el.classList.toggle('is-expanded', expanded);
+
+  const listHtml = expanded
+    ? `
+      <div class="my-changes-detail-list">
+        ${entries.map(({ schedule: s, info }) => {
+          const pillCls = info.type === 'new' ? 'is-new' : 'is-changed';
+          const dateLabel = formatShortDateLabel(s.date);
+          const tStr = isAllDaySchedule(s) ? '종일' : (s.startTime && s.startTime !== '00:00' ? String(s.startTime).slice(0, 5) : '미정');
+          const titleStr = formatDisplayTitle(s);
+          return `
+            <button type="button" class="my-changes-detail-row" data-open-schedule="${esc(s.id)}">
+              <span class="change-pill ${pillCls}">${esc(info.label)}</span>
+              <span class="my-changes-row-date">${esc(dateLabel)} ${esc(tStr)}</span>
+              <span class="my-changes-row-body">
+                <strong class="my-changes-row-title">${esc(titleStr)}</strong>
+                <span class="my-changes-row-desc">${esc(info.detail)}</span>
+              </span>
+              <span class="my-changes-row-arrow" aria-hidden="true">›</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `
+    : '';
+
   el.innerHTML = `
-    <div class="my-changes-text">
-      <span class="change-pill is-new" style="margin-right:0;">업데이트</span>
-      <span>내 일정에 ${esc(parts.join(' · '))}이 있습니다.</span>
+    <div class="my-changes-top">
+      <button type="button" class="my-changes-toggle" data-toggle-my-changes="1" aria-expanded="${expanded ? 'true' : 'false'}" title="클릭하여 변경된 일정 목록 보기">
+        <span class="change-pill is-new" style="margin-right:0;">업데이트</span>
+        <span class="my-changes-summary-txt">내 일정에 ${esc(parts.join(' · '))}이 있습니다.</span>
+        <span class="my-changes-chevron" aria-hidden="true">${expanded ? '▴' : '▾'}</span>
+      </button>
+      <button type="button" class="btn btn-sm" data-mark-all-seen style="min-height:28px;font-size:11.5px;flex-shrink:0;">모두 확인</button>
     </div>
-    <button type="button" class="btn btn-sm" data-mark-all-seen style="min-height:28px;font-size:11.5px;">모두 확인</button>
+    ${listHtml}
   `;
 }
 

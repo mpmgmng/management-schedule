@@ -2563,3 +2563,200 @@
     color: var(--brand-mpmg);
   }
 }
+
+/* =========================================================
+   [v67] 업데이트 배너 펼침 상세 목록 · 모바일 주간 뷰 단일 스크롤 & 목록 뷰 디자인 통일
+   ========================================================= */
+.my-changes-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border: 1px solid #bfdbfe;
+  font-size: 12.5px;
+}
+.my-changes-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.my-changes-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.my-changes-summary-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.my-changes-chevron {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 900;
+  margin-left: 1px;
+}
+.my-changes-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(59, 130, 246, 0.28);
+}
+.my-changes-detail-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #ffffff;
+  color: var(--text);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.13s, border-color 0.13s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .my-changes-detail-row:hover {
+    background: #f1f5f9;
+    border-color: #93c5fd;
+  }
+}
+.my-changes-detail-row .change-pill {
+  margin-right: 0;
+  flex-shrink: 0;
+}
+.my-changes-row-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brand-mpmg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.my-changes-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.my-changes-row-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.my-changes-row-desc {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.my-changes-row-arrow {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* 모바일 주간 뷰: 중첩 스크롤 제거 → .main 단일 스크롤 + 월~일 바만 상단 고정 + 목록 뷰 디자인 통일 */
+@media (max-width: 960px) {
+  .my-changes-toggle {
+    font-size: 12px;
+  }
+  .my-changes-detail-row {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  #weekViewContainer:not(.hidden) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  #weekMobileStrip {
+    position: sticky;
+    top: calc(var(--sched-sticky-h, 114px) - 1px);
+    z-index: 15;
+    margin: 0 -12px 10px;
+    padding: 6px 10px 7px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  }
+  #weekBoardGrid {
+    flex: none;
+    height: auto;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+  #weekBoardGrid .week-day-col {
+    container-type: normal;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    min-height: 0;
+    padding: 0;
+  }
+  #weekBoardGrid .week-day-col.is-today {
+    background: transparent;
+  }
+  #weekBoardGrid .week-day-head {
+    background: transparent;
+    padding: 6px 2px 6px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  #weekBoardGrid .week-day-col.is-today .week-day-head {
+    border-bottom-color: #bfdbfe;
+  }
+  #weekBoardGrid .week-day-body {
+    padding: 0;
+    gap: 6px;
+  }
+  #weekBoardGrid .week-empty-col {
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: #f8fafc;
+    font-size: 12px;
+  }
+}
