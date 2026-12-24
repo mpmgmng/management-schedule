@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=65';
+} from './firebase-state.js?v=66';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -70,7 +70,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=65';
+} from './utils.js?v=66';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -87,7 +87,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=65';
+} from './data-sync.js?v=66';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -112,8 +112,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=65';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=65';
+} from './views-schedule.js?v=66';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=66';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -125,7 +125,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=65';
+} from './views-annual.js?v=66';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -139,7 +139,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=65';
+} from './transit.js?v=66';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -164,8 +164,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=65';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=65';
+} from './modals.js?v=66';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=66';
 
 let isLoggingInNow = false;
 
@@ -2808,7 +2808,7 @@ $('weekBoardGrid')?.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-// [v65] 모바일 바텀시트 최상단 스와이프(아래로 당기기)로 자연스럽게 닫기
+// [v66] 모바일 바텀시트 최상단/백드롭 스와이프 닫기 (일정 0~2건 짧은 팝업도 가볍게 닫힘)
 function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
   const backdrop = $(backdropId);
   const sheet = backdrop?.querySelector('.modal');
@@ -2820,6 +2820,7 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
   let canDrag = false;
   let dragging = false;
   let currentDy = 0;
+  let startedOnBackdrop = false;
 
   const resetSheetStyle = (animate = false) => {
     if (animate) {
@@ -2837,16 +2838,17 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
     }
   };
 
-  sheet.addEventListener('touchstart', (e) => {
+  backdrop.addEventListener('touchstart', (e) => {
     if (window.innerWidth > 960 || e.touches.length !== 1) {
       canDrag = false;
       dragging = false;
       return;
     }
+    startedOnBackdrop = !e.target.closest('.modal');
     const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
     const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
     const atVeryTop = !scrollEl || scrollEl.scrollTop <= 1;
-    canDrag = touchedHandleOrHead || atVeryTop;
+    canDrag = startedOnBackdrop || touchedHandleOrHead || atVeryTop;
     dragging = false;
     currentDy = 0;
     startX = e.touches[0].clientX;
@@ -2854,7 +2856,7 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
     startTime = Date.now();
   }, { passive: true });
 
-  sheet.addEventListener('touchmove', (e) => {
+  backdrop.addEventListener('touchmove', (e) => {
     if (!canDrag || window.innerWidth > 960 || e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - startX;
     const dy = e.touches[0].clientY - startY;
@@ -2868,14 +2870,15 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
         canDrag = false;
         return;
       }
-      if (dy > 8 && dy > Math.abs(dx) * 1.15) {
+      if (dy > 6 && dy > Math.abs(dx) * 1.1) {
         const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
         const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
-        if (!touchedHandleOrHead && scrollEl && scrollEl.scrollTop > 1) {
+        if (!startedOnBackdrop && !touchedHandleOrHead && scrollEl && scrollEl.scrollTop > 1) {
           canDrag = false;
           return;
         }
         dragging = true;
+        backdropPointerDownId = '';
         sheet.style.transition = 'none';
       } else {
         return;
@@ -2885,7 +2888,9 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
     if (e.cancelable) e.preventDefault();
     currentDy = Math.max(0, dy);
     sheet.style.transform = `translate3d(0, ${currentDy}px, 0)`;
-    const alpha = Math.max(0.14, 0.48 * (1 - Math.min(currentDy / 340, 0.7)));
+    const sheetH = Math.max(180, sheet.offsetHeight || 260);
+    const ratio = Math.min(currentDy / Math.max(220, sheetH), 0.78);
+    const alpha = Math.max(0.1, 0.48 * (1 - ratio));
     backdrop.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`;
   }, { passive: false });
 
@@ -2896,24 +2901,28 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
     }
     const elapsed = Date.now() - startTime;
     const dy = currentDy;
+    const sheetH = Math.max(160, sheet.offsetHeight || 240);
+    // 짧은 팝업(0~2건)은 시트 높이의 18%(최소 32px)만 내려도, 빠른 스와이프는 20px만 내려도 즉시 닫힘
+    const closeThreshold = Math.min(64, Math.max(32, Math.round(sheetH * 0.18)));
+    const quickFlick = dy >= 20 && elapsed < 300;
     dragging = false;
     canDrag = false;
     currentDy = 0;
 
-    if (dy >= 72 || (dy >= 36 && elapsed < 260)) {
-      sheet.style.transition = 'transform 0.17s ease-out';
+    if (dy >= closeThreshold || quickFlick) {
+      sheet.style.transition = 'transform 0.16s ease-out';
       sheet.style.transform = 'translate3d(0, 100%, 0)';
       backdrop.style.backgroundColor = 'rgba(15, 23, 42, 0)';
       setTimeout(() => {
         closeModal(backdropId);
-      }, 165);
+      }, 155);
     } else {
       resetSheetStyle(true);
     }
   };
 
-  sheet.addEventListener('touchend', finishDrag, { passive: true });
-  sheet.addEventListener('touchcancel', () => {
+  backdrop.addEventListener('touchend', finishDrag, { passive: true });
+  backdrop.addEventListener('touchcancel', () => {
     if (dragging) {
       dragging = false;
       canDrag = false;
@@ -2925,3 +2934,46 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
 
 bindBottomSheetPullClose('calDayModal', '.cal-day-sheet-body');
 bindBottomSheetPullClose('impersonateModal', '.imp-modal-body');
+
+// [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
+(() => {
+  const stripEl = $('weekMobileStrip');
+  if (!stripEl) return;
+  let sx = 0;
+  let sy = 0;
+  let st = 0;
+  stripEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    st = Date.now();
+  }, { passive: true });
+  stripEl.addEventListener('touchend', (e) => {
+    if (!st || e.changedTouches.length !== 1) return;
+    const dt = Date.now() - st;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    st = 0;
+    if (dt < 550 && Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      handleWeekShift(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+})();
+
+// [v66] 모바일 스크롤 중 일정 추가 FAB 자동 페이드 (뒤쪽 일정 가림 최소화)
+(() => {
+  let fabFadeTimer = 0;
+  const triggerFabScrollDim = () => {
+    if (window.innerWidth > 960) return;
+    const fab = $('fabAdd');
+    if (!fab || fab.classList.contains('hidden')) return;
+    fab.classList.add('is-scrolling');
+    if (fabFadeTimer) clearTimeout(fabFadeTimer);
+    fabFadeTimer = setTimeout(() => {
+      fabFadeTimer = 0;
+      fab.classList.remove('is-scrolling');
+    }, 550);
+  };
+  getMainScrollEl()?.addEventListener('scroll', triggerFabScrollDim, { passive: true });
+  $('weekBoardGrid')?.addEventListener('scroll', triggerFabScrollDim, { passive: true });
+})();

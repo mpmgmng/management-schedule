@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=65';
+} from './firebase-state.js?v=66';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -49,12 +49,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=65';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=65';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=65';
-import { renderAnnualTab } from './views-annual.js?v=65';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=65';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=65';
+} from './utils.js?v=66';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=66';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=66';
+import { renderAnnualTab } from './views-annual.js?v=66';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=66';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=66';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -222,7 +222,10 @@ export function renderAppShell() {
   chipEl.innerHTML = `${teamHtml}<span class="uc-name">${esc(user.name)}</span>${roleBadgeHtml}`;
   $('btnAddScheduleTop').classList.toggle('hidden', !user.canCreate);
   $('toolbarAddDivider')?.classList.toggle('hidden', !user.canCreate);
-  $('fabAdd').classList.toggle('hidden', !user.canCreate);
+  $('fabAdd').classList.toggle(
+    'hidden',
+    !user.canCreate || (state.activeTab !== 'schedules' && state.activeTab !== 'myschedules')
+  );
   $('btnActivityLog').classList.toggle('hidden', !(isAdminRole(user.role) || Boolean(user.canViewLogs)));
   const isRealAdmin = real.role === 'admin' && !state.impersonateEmail;
   const isEffectiveAdmin = user.role === 'admin';
@@ -913,13 +916,24 @@ function renderWeekView(weekDates, items, conflicts) {
       const d = new Date(`${ds}T00:00:00+09:00`);
       const dowIdx = d.getDay();
       const dayNum = Number(ds.split('-')[2]);
-      const cnt = (byDate.get(ds) || []).length;
-      const cls = ds === todayStr ? 'is-today' : dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '';
+      const dayList = byDate.get(ds) || [];
+      const cnt = dayList.length;
+      const hasConflict = dayList.some((it) => conflicts.has(it.id));
+      const hasUnassigned = dayList.some((it) => !isInfoOnly(it) && !isCancelledSchedule(it) && !hasAnyAssignment(it));
+      const clsList = [
+        ds === todayStr ? 'is-today' : '',
+        dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '',
+        cnt > 0 ? 'has-items' : 'is-empty',
+      ].filter(Boolean).join(' ');
+      const dotCls = hasConflict ? 'is-danger' : hasUnassigned ? 'is-warn' : '';
+      const metaHtml = cnt > 0
+        ? `<span class="week-strip-meta">${dotCls ? `<span class="week-strip-dot ${dotCls}" aria-hidden="true"></span>` : ''}<span class="week-strip-cnt">${cnt}건</span></span>`
+        : '<span class="week-strip-meta is-empty" aria-hidden="true"></span>';
       return `
-        <button type="button" class="week-strip-btn ${cls}" data-week-jump="${esc(ds)}">
-          <span>${dowNames[dowIdx]}</span>
-          <strong>${dayNum}</strong>
-          <span class="week-strip-cnt">${cnt > 0 ? `${cnt}건` : '·'}</span>
+        <button type="button" class="week-strip-btn ${clsList}" data-week-jump="${esc(ds)}" aria-label="${dayNum}일 ${dowNames[dowIdx]}요일 일정 ${cnt}건">
+          <span class="week-strip-dow">${dowNames[dowIdx]}</span>
+          <span class="week-strip-num">${dayNum}</span>
+          ${metaHtml}
         </button>
       `;
     }).join('');
@@ -1637,7 +1651,7 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
 // 모바일 좌우 스와이프로 탭 자연스럽게 전환 (가로 스크롤 영역 자동 보호)
 export function isInsideHorizontalScroller(target) {
   if (!target || typeof target.closest !== 'function') return false;
-  if (target.closest('.quick-chips, .impersonate-chips, .annual-chip-group, .table-wrap, .vb-week-wrap, .annual-matrix-wrap, .annual-cat-table-wrap, input, select, textarea, .modal-backdrop')) {
+  if (target.closest('.quick-chips, .impersonate-chips, .annual-chip-group, .week-mobile-strip, .table-wrap, .vb-week-wrap, .annual-matrix-wrap, .annual-cat-table-wrap, input, select, textarea, .modal-backdrop')) {
     return true;
   }
   let el = target;

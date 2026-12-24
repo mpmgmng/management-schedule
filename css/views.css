@@ -2429,3 +2429,137 @@
 .week-day-head .date-count-text {
   display: none;
 }
+
+/* =========================================================
+   [v66] 모바일 주간 뷰 7일 스트립 통합 캘린더 바 리디자인
+   ========================================================= */
+@media (max-width: 960px) {
+  #weekMobileStrip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    padding: 5px 4px;
+    margin-bottom: 8px;
+    border-radius: 13px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+  }
+  #weekMobileStrip .week-strip-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    padding: 4px 1px 5px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color 0.14s, transform 0.1s;
+  }
+  #weekMobileStrip .week-strip-btn:active {
+    transform: scale(0.95);
+  }
+  #weekMobileStrip .week-strip-dow {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1;
+  }
+  #weekMobileStrip .week-strip-btn.is-sun .week-strip-dow {
+    color: var(--danger);
+  }
+  #weekMobileStrip .week-strip-btn.is-sat .week-strip-dow {
+    color: var(--primary);
+  }
+  #weekMobileStrip .week-strip-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  #weekMobileStrip .week-strip-btn.is-sun .week-strip-num {
+    color: var(--danger);
+  }
+  #weekMobileStrip .week-strip-btn.is-sat .week-strip-num {
+    color: var(--primary);
+  }
+  #weekMobileStrip .week-strip-btn.is-empty .week-strip-num {
+    opacity: 0.58;
+  }
+  /* 오늘(미선택): 은은한 블루 원형 링으로 오늘 위치 상시 표시 */
+  #weekMobileStrip .week-strip-btn.is-today {
+    background: transparent;
+    border: none;
+  }
+  #weekMobileStrip .week-strip-btn.is-today .week-strip-num {
+    background: #dbeafe;
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, 0.45);
+    opacity: 1;
+  }
+  #weekMobileStrip .week-strip-btn.is-today .week-strip-dow {
+    color: var(--primary);
+    font-weight: 800;
+  }
+  /* 현재 보고 있는 선택 날짜: 브랜드 컬러 원형 강조 */
+  #weekMobileStrip .week-strip-btn.is-active {
+    background: rgba(41, 41, 140, 0.06);
+    border: none;
+    color: var(--brand-mpmg);
+  }
+  #weekMobileStrip .week-strip-btn.is-active .week-strip-num {
+    background: var(--brand-mpmg);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(41, 41, 140, 0.28);
+    opacity: 1;
+  }
+  #weekMobileStrip .week-strip-btn.is-active .week-strip-dow {
+    color: var(--brand-mpmg);
+    font-weight: 800;
+  }
+  #weekMobileStrip .week-strip-btn.is-today.is-active .week-strip-num {
+    background: var(--primary);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.34);
+  }
+  #weekMobileStrip .week-strip-meta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 13px;
+    line-height: 1;
+  }
+  #weekMobileStrip .week-strip-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  #weekMobileStrip .week-strip-dot.is-warn {
+    background: #f59e0b;
+  }
+  #weekMobileStrip .week-strip-dot.is-danger {
+    background: var(--danger);
+  }
+  #weekMobileStrip .week-strip-cnt {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--muted);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  #weekMobileStrip .week-strip-btn.is-active .week-strip-cnt {
+    color: var(--brand-mpmg);
+  }
+}
