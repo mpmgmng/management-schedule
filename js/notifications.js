@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=71';
+} from './firebase-state.js?v=72';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -48,20 +48,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=71';
+} from './utils.js?v=72';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=71';
+} from './data-sync.js?v=72';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=71';
-import { getDeptTaskCompletion } from './views-manage.js?v=71';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=71';
+} from './views-schedule.js?v=72';
+import { getDeptTaskCompletion } from './views-manage.js?v=72';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=72';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -152,14 +152,26 @@ function getNotifVisualMeta(n) {
   if (/취소|삭제/.test(combined)) {
     return { badge: '취소', tone: 'danger', durationMs: 8500, urgent: true };
   }
+  if (/마감|초과|지연/.test(combined)) {
+    return { badge: '마감', tone: 'danger', durationMs: 8000, urgent: true };
+  }
   if (/긴급/.test(title) || tag.startsWith('lead-d2-')) {
     return { badge: '긴급', tone: 'warn', durationMs: 8000, urgent: true };
+  }
+  if (/수정\s*요청|컨펌/.test(combined) || tag.startsWith('st-confirm-') || tag.startsWith('st-revision-')) {
+    return { badge: '컨펌', tone: 'warn', durationMs: 7500, urgent: true };
   }
   if (/브리핑|미배정/.test(title) || tag.startsWith('briefing-') || tag.startsWith('d0-briefing-') || tag.startsWith('unassigned-')) {
     return { badge: '브리핑', tone: 'brand', durationMs: 7000, urgent: false };
   }
+  if (/요청/.test(title) || tag.startsWith('req-')) {
+    return { badge: '요청', tone: 'brand', durationMs: 6500, urgent: false };
+  }
   if (/배정/.test(title) || tag.startsWith('assign-')) {
     return { badge: '배정', tone: 'info', durationMs: 5000, urgent: false };
+  }
+  if (/댓글|피드백/.test(combined) || tag.startsWith('cmt-')) {
+    return { badge: '피드백', tone: 'info', durationMs: 5500, urgent: false };
   }
   return { badge: '변경', tone: 'info', durationMs: 5000, urgent: false };
 }
@@ -1040,9 +1052,7 @@ function classifyNotifCategory(n) {
 function formatBriefingWeekDayTag(dateStr, todayYmd) {
   if (!dateStr) return '';
   if (dateStr === todayYmd) return '오늘';
-  const d = new Date(`${dateStr}T00:00:00+09:00`);
-  const dows = ['일', '월', '화', '수', '목', '금', '토'];
-  return `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}(${dows[d.getDay()]})`;
+  return formatShortDateLabel(dateStr);
 }
 
 function renderBriefingInto(cardEl, { isDock = true } = {}) {

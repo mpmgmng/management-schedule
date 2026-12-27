@@ -1847,3 +1847,34 @@
     border-color: var(--border);
   }
 }
+
+/* =========================================================
+   [v72] 다크모드 오늘 날짜 배지 파란 채움 복구 & 모바일 내 일정 카드 통일
+   ========================================================= */
+[data-theme="dark"] .date-badge.is-today {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+@media (max-width: 960px) {
+  [data-theme="dark"] #tab-myschedules .grouped-date-block,
+  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  [data-theme="dark"] #tab-myschedules .grouped-date-head,
+  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+    background: transparent;
+    border-bottom-color: var(--border-subtle);
+  }
+  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+    border-bottom-color: rgba(96, 165, 250, 0.45);
+  }
+  [data-theme="dark"] #tab-myschedules .grouped-item-row,
+  [data-theme="dark"] #tab-myschedules .grouped-item-row:last-child {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 4px solid var(--accent, var(--primary));
+    background: var(--row-bg, var(--surface-2));
+  }
+}

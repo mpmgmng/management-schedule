@@ -3368,3 +3368,45 @@ button.my-summary-card.is-today-jump:active {
     flex-shrink: 0;
   }
 }
+
+/* =========================================================
+   [v72] 모바일 내 일정 탭: 스케줄 목록·주간 뷰와 동일한 프레임리스 날짜 헤더 + 풀컬러 카드 통일
+   ========================================================= */
+@media (max-width: 960px) {
+  #tab-myschedules .grouped-detail-list {
+    gap: 12px;
+  }
+  #tab-myschedules .grouped-date-block,
+  #tab-myschedules .grouped-date-block.is-today-block {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #tab-myschedules .grouped-date-head,
+  #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+    background: transparent;
+    padding: 4px 2px 6px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+    border-bottom-color: #bfdbfe;
+  }
+  #tab-myschedules .grouped-date-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #tab-myschedules .grouped-item-row {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-left: 4px solid var(--accent, var(--primary));
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: var(--row-bg, #ffffff);
+  }
+  #tab-myschedules .grouped-item-row:last-child {
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  }
+}
