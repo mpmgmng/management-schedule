@@ -1,6 +1,6 @@
 // MPMG MUSIC Schedule v55 — transit.js
 
-import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=72';
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=73';
 import {
   canUseManagementTools,
   esc,
@@ -9,8 +9,8 @@ import {
   pad2,
   showToast,
   timeToMin,
-} from './utils.js?v=72';
-import { openModal } from './modals.js?v=72';
+} from './utils.js?v=73';
+import { openModal } from './modals.js?v=73';
 
 export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
 
