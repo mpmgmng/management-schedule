@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=68';
+} from './firebase-state.js?v=69';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -37,6 +37,7 @@ import {
   isAllDaySchedule,
   isAttendanceSchedule,
   isCancelledSchedule,
+  isDesignerStaff,
   isInfoOnly,
   isLeadOrAbove,
   isMySchedule,
@@ -51,12 +52,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=68';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=68';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=68';
-import { renderAnnualTab } from './views-annual.js?v=68';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=68';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=68';
+} from './utils.js?v=69';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=69';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=69';
+import { renderAnnualTab } from './views-annual.js?v=69';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=69';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=69';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -240,12 +241,13 @@ export function renderAppShell() {
   $('impersonateBar').classList.toggle('hidden', !isAdminRole(real.role));
   $('btnMobileImpersonate')?.classList.toggle('hidden', !isAdminRole(real.role));
 
+  const isDesignerOnlyLead = isDesignerStaff(user) && !isAdminRole(user.role) && !user.canAssignAllDepts;
   const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
   const tabAllowed = {
     schedules: true,
     myschedules: user.role === 'member' || user.role === 'lead' || user.role === 'manager',
     managers: isManagementRole,
-    quickassign: Boolean(user.canAssign),
+    quickassign: Boolean(user.canAssign) && !isDesignerOnlyLead,
     artists: user.role !== 'viewer' || Boolean(user.canStats),
     // [v58] 연간 활동 요약 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
     annual: user.role === 'admin',
@@ -441,12 +443,17 @@ export function renderSchedulesTab() {
     : [];
 
   const curUser = getEffectiveUser();
+  const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
   const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
   const isViewer = curUser?.role === 'viewer';
   const isSuperAdmin = curUser?.role === 'admin';
   const hideMyFilter = isViewer || isSuperAdmin;
   if (hideMyFilter && state.filters.myOnly) {
     state.filters.myOnly = false;
+  }
+  if (!showUnassignedUI && state.filters.unassignedOnly) {
+    state.filters.unassignedOnly = false;
   }
 
   // 관리자·팀장용 운영 펄스 스트립 렌더링 (목록 뷰는 기준일 이후 예정 일정 기준으로 집계)
@@ -473,7 +480,7 @@ export function renderSchedulesTab() {
       pulseEl.classList.remove('hidden');
       pulseEl.innerHTML = `
         <button type="button" class="pulse-item" data-pulse-action="today"><span class="pulse-lbl">오늘 일정</span><span class="pulse-num">${todayCount}건</span></button>
-        <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>
+        ${showUnassignedUI ? `<button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>` : ''}
         <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict"><span class="pulse-lbl">충돌</span><span class="pulse-num">${conflictCount}건</span></button>
         ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}><span class="pulse-lbl">${myPulseLabel}</span><span class="pulse-num">${myUpcomingCount}건</span></button>`}
       `;
@@ -745,7 +752,9 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
   if (!patchedAny) return false;
 
   // 상단 펄스 스트립 · 변경 배너 · 알림 사이드바 카운트만 경량 동기화 (스크롤/DOM 파괴 0)
+  const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
   const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
   const isSuperAdmin = curUser?.role === 'admin';
   const pulseEl = $('adminPulseBar');
   if (pulseEl && canSeeAdminChips) {
@@ -772,7 +781,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
     const myPastHint = myPastCount > 0 ? ` title="이번 달 지난 내 일정 ${myPastCount}건 포함"` : '';
     pulseEl.innerHTML = `
       <button type="button" class="pulse-item" data-pulse-action="today"><span class="pulse-lbl">오늘 일정</span><span class="pulse-num">${todayCount}건</span></button>
-      <button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>
+      ${showUnassignedUI ? `<button type="button" class="pulse-item ${unassignedCount > 0 ? 'is-warn' : 'is-ok'} ${state.filters.unassignedOnly ? 'is-active' : ''}" data-pulse-action="unassigned"><span class="pulse-lbl">미배정</span><span class="pulse-num">${unassignedCount}건</span></button>` : ''}
       <button type="button" class="pulse-item ${conflictCount > 0 ? 'is-danger' : 'is-ok'} ${state.filters.conflictOnly ? 'is-active' : ''}" data-pulse-action="conflict"><span class="pulse-lbl">충돌</span><span class="pulse-num">${conflictCount}건</span></button>
       ${isSuperAdmin ? '' : `<button type="button" class="pulse-item ${state.filters.myOnly ? 'is-active' : ''}" data-pulse-action="myonly"${myPastHint}><span class="pulse-lbl">내 일정</span><span class="pulse-num">${myUpcomingCount}건</span></button>`}
     `;

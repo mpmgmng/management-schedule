@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=68';
+} from './firebase-state.js?v=69';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -36,6 +36,7 @@ import {
   getWeekDates,
   isAllDaySchedule,
   isCancelledSchedule,
+  isDesignerStaff,
   isInfoOnly,
   isMySchedule,
   josaEuro,
@@ -47,20 +48,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=68';
+} from './utils.js?v=69';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=68';
+} from './data-sync.js?v=69';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=68';
-import { getDeptTaskCompletion } from './views-manage.js?v=68';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=68';
+} from './views-schedule.js?v=69';
+import { getDeptTaskCompletion } from './views-manage.js?v=69';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=69';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -795,6 +796,8 @@ function getWorkBriefingData(user) {
     .sort(sortByTime);
 
   const isLeadOrSub = user.role === 'lead' || user.role === 'manager' || user.role === 'subadmin';
+  const isDesignerOnlyLead = isDesignerStaff(user) && user.role !== 'subadmin' && !user.canAssignAllDepts;
+  const showUnassignedLink = isLeadOrSub && !isDesignerOnlyLead;
   let unassignedCount = 0;
   let conflictCount = 0;
 
@@ -802,22 +805,24 @@ function getWorkBriefingData(user) {
     const teamKey = user.team && user.team !== 'none' ? String(user.team).toLowerCase() : '';
     const upcoming = visible.filter((s) => s.date && s.date >= todayYmd);
 
-    unassignedCount = upcoming.filter((s) => {
-      if (isInfoOnly(s) || s.visibility === 'private') return false;
-      if (user.role !== 'subadmin' && teamKey) {
-        const deptDef = DEPT_TASKS.find((d) => d.key === teamKey);
-        if (deptDef) {
-          return !getDeptTaskCompletion(s, deptDef).isComplete;
+    if (showUnassignedLink) {
+      unassignedCount = upcoming.filter((s) => {
+        if (isInfoOnly(s) || s.visibility === 'private') return false;
+        if (user.role !== 'subadmin' && teamKey) {
+          const deptDef = DEPT_TASKS.find((d) => d.key === teamKey);
+          if (deptDef) {
+            return !getDeptTaskCompletion(s, deptDef).isComplete;
+          }
         }
-      }
-      return getAllAssignedMemberNames(s).length === 0;
-    }).length;
+        return getAllAssignedMemberNames(s).length === 0;
+      }).length;
+    }
 
     const confMap = computeConflicts(upcoming);
     conflictCount = confMap.size;
   }
 
-  return { todayYmd, weekStart, weekEnd, todayMine, weekMine, isLeadOrSub, unassignedCount, conflictCount };
+  return { todayYmd, weekStart, weekEnd, todayMine, weekMine, isLeadOrSub, showUnassignedLink, unassignedCount, conflictCount };
 }
 
 function maybeTriggerDaily10AmBriefing() {
@@ -1048,24 +1053,28 @@ function renderBriefingInto(cardEl, { isDock = true } = {}) {
     return;
   }
 
-  const { todayYmd, todayMine, weekMine, isLeadOrSub, unassignedCount, conflictCount } = getWorkBriefingData(user);
+  const { todayYmd, todayMine, weekMine, isLeadOrSub, showUnassignedLink, unassignedCount, conflictCount } = getWorkBriefingData(user);
   const scope = notifBriefingScope === 'week' ? 'week' : 'today';
   const showList = isDock || mobileBriefingOpen;
   const activeItems = scope === 'week' ? weekMine : todayMine;
 
-  // 팀장·부관리자 미배정/충돌은 2열 버튼 그리드를 깨뜨리지 않도록 헤더 우측 미니멀 상태 링크로 배치
+  // 팀장·부관리자 미배정/충돌은 헤더 우측 미니멀 상태 링크로 배치 (크리에이티브 디자이너 팀장은 미배정 노출 제외)
   let adminLinksHtml = '';
   if (isLeadOrSub) {
     const links = [];
-    links.push(
-      `<button type="button" class="briefing-admin-link ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned"><span class="briefing-admin-dot"></span>미배정 ${unassignedCount}건 ›</button>`
-    );
+    if (showUnassignedLink) {
+      links.push(
+        `<button type="button" class="briefing-admin-link ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned"><span class="briefing-admin-dot"></span>미배정 ${unassignedCount}건 ›</button>`
+      );
+    }
     if (conflictCount > 0) {
       links.push(
         `<button type="button" class="briefing-admin-link is-danger" data-notif-jump="conflict"><span class="briefing-admin-dot"></span>충돌 ${conflictCount}건 ›</button>`
       );
     }
-    adminLinksHtml = `<div class="briefing-admin-links">${links.join('')}</div>`;
+    if (links.length > 0) {
+      adminLinksHtml = `<div class="briefing-admin-links">${links.join('')}</div>`;
+    }
   }
 
   let listHtml = '';
