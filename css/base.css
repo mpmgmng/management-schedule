@@ -3410,3 +3410,12 @@ button.my-summary-card.is-today-jump:active {
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   }
 }
+
+/* [v74] 빠른 배정 '전체' 필터 내 지난 날짜 카드 구분 */
+.qa-card.is-past-qa {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+}
+.qa-card.is-past-qa:hover {
+  opacity: 1;
+}

@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=73';
+} from './firebase-state.js?v=74';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -48,20 +48,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=73';
+} from './utils.js?v=74';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=73';
+} from './data-sync.js?v=74';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=73';
-import { getDeptTaskCompletion } from './views-manage.js?v=73';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=73';
+} from './views-schedule.js?v=74';
+import { getDeptTaskCompletion } from './views-manage.js?v=74';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=74';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -666,15 +666,45 @@ function executeNotifSummaryJump(action) {
     return;
   }
 
-  if (action === 'unassigned' || action === 'conflict') {
+  if (action === 'unassigned') {
+    const teamKey = user.team && user.team !== 'none' ? String(user.team).toLowerCase() : '';
+    const hasOwnDept = Boolean(teamKey && DEPT_TASKS.some((d) => d.key === teamKey));
+    state.year = y;
+    state.month = m;
+    if (user.role !== 'subadmin' && hasOwnDept && user.canAssign && !isDesignerStaff(user)) {
+      // [v74] 부서 팀장은 알림함 미배정 건수와 100% 일치하는 '빠른 배정 > 본인 부서 > 미완료'로 바로 이동
+      state.activeTab = 'quickassign';
+      state.quickAssignDept = teamKey;
+      state.quickAssignFilter = 'pending';
+      ensureSchedulesCoverDate(todayStr);
+      renderAppShell();
+      renderActiveTab();
+      scrollMainToTop('smooth');
+      return;
+    }
+    state.activeTab = 'schedules';
+    state.viewMode = 'list';
+    state.listBaseDate = todayStr;
+    state.filters.myOnly = false;
+    state.filters.unassignedOnly = true;
+    state.filters.conflictOnly = false;
+    ensureSchedulesCoverDate(todayStr);
+    saveUserChipFilters();
+    renderAppShell();
+    renderActiveTab();
+    scrollMainToTop('smooth');
+    return;
+  }
+
+  if (action === 'conflict') {
     state.activeTab = 'schedules';
     state.viewMode = 'list';
     state.year = y;
     state.month = m;
     state.listBaseDate = todayStr;
     state.filters.myOnly = false;
-    state.filters.unassignedOnly = action === 'unassigned';
-    state.filters.conflictOnly = action === 'conflict';
+    state.filters.unassignedOnly = false;
+    state.filters.conflictOnly = true;
     ensureSchedulesCoverDate(todayStr);
     saveUserChipFilters();
     renderAppShell();
@@ -815,10 +845,14 @@ function getWorkBriefingData(user) {
 
   if (isLeadOrSub) {
     const teamKey = user.team && user.team !== 'none' ? String(user.team).toLowerCase() : '';
-    const upcoming = visible.filter((s) => s.date && s.date >= todayYmd);
+    const currentYm = todayYmd.slice(0, 7);
+    // [v74] 당월(1개월) 기준 + 오늘 이전 지난 날짜 제외 (빠른 배정·스케줄 펄스 바와 100% 일치)
+    const monthlyUpcoming = visible.filter(
+      (s) => s.date && s.date.startsWith(currentYm) && s.date >= todayYmd
+    );
 
     if (showUnassignedLink) {
-      unassignedCount = upcoming.filter((s) => {
+      unassignedCount = monthlyUpcoming.filter((s) => {
         if (isInfoOnly(s) || s.visibility === 'private') return false;
         if (user.role !== 'subadmin' && teamKey) {
           const deptDef = DEPT_TASKS.find((d) => d.key === teamKey);
@@ -830,7 +864,7 @@ function getWorkBriefingData(user) {
       }).length;
     }
 
-    const confMap = computeConflicts(upcoming);
+    const confMap = computeConflicts(monthlyUpcoming);
     conflictCount = confMap.size;
   }
 
@@ -1074,7 +1108,7 @@ function renderBriefingInto(cardEl, { isDock = true } = {}) {
     const links = [];
     if (showUnassignedLink) {
       links.push(
-        `<button type="button" class="briefing-admin-link ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned"><span class="briefing-admin-dot"></span>미배정 ${unassignedCount}건 ›</button>`
+        `<button type="button" class="briefing-admin-link ${unassignedCount > 0 ? 'is-warn' : ''}" data-notif-jump="unassigned" title="이번 달 오늘 이후 미배정 일정"><span class="briefing-admin-dot"></span>미배정 ${unassignedCount}건 ›</button>`
       );
     }
     if (conflictCount > 0) {

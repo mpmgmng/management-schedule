@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=73';
+} from './firebase-state.js?v=74';
 import {
   dateBadgeHtml,
   esc,
@@ -21,6 +21,7 @@ import {
   getArtistTheme,
   getAssignableStaff,
   getEffectiveUser,
+  getTodayKstStr,
   getMemberBusyMapForDate,
   getTaskExtraOptions,
   getTaskMemberOptions,
@@ -38,10 +39,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=73';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=73';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=73';
-import { syncMobileSelectTriggers } from './modals.js?v=73';
+} from './utils.js?v=74';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=74';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=74';
+import { syncMobileSelectTriggers } from './modals.js?v=74';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -227,16 +228,21 @@ export function renderQuickAssignTab() {
   const activeDept = availableDepts.find((d) => d.key === state.quickAssignDept) || availableDepts[0];
   const deptMembers = getTeamSortedMembers(activeDept.key);
 
+  const todayStr = getTodayKstStr();
   let pendingCount = 0;
   let doneCount = 0;
   for (const s of visible) {
     const st = getDeptTaskCompletion(s, activeDept);
-    if (st.isComplete) doneCount++;
-    else pendingCount++;
+    if (st.isComplete) {
+      doneCount++;
+    } else if (s.date >= todayStr) {
+      // [v74] 이미 지난 날짜의 미배정 건은 빠른 배정 미완료 집계/목록에서 제외
+      pendingCount++;
+    }
   }
 
   const hasTouchedCompleted = visible.some(
-    (s) => state.qaTouchedIds.has(s.id) && getDeptTaskCompletion(s, activeDept).isComplete
+    (s) => s.date >= todayStr && state.qaTouchedIds.has(s.id) && getDeptTaskCompletion(s, activeDept).isComplete
   );
 
   $('quickAssignSelectorBar').className = 'qa-top-bar';
@@ -256,6 +262,8 @@ export function renderQuickAssignTab() {
 
   const listToShow = visible.filter((s) => {
     if (state.quickAssignFilter === 'all') return true;
+    // [v74] 오늘 이전 지난 날짜의 미배정 건은 숨김
+    if (s.date < todayStr) return false;
     const st = getDeptTaskCompletion(s, activeDept);
     // 작업 중인 카드는 완료되더라도 즉시 사라지지 않도록 유지
     return !st.isComplete || state.qaTouchedIds.has(s.id);
@@ -266,7 +274,7 @@ export function renderQuickAssignTab() {
       <div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">
         ${visible.length === 0
           ? '선택 월에 배정 대상 스케줄이 없습니다.'
-          : `선택 월 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
+          : `선택 월의 예정된 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
       </div>`;
     return;
   }
@@ -274,6 +282,7 @@ export function renderQuickAssignTab() {
   const cardsHtml = listToShow.map((s) => {
     const theme = getArtistTheme(s);
     const comp = getDeptTaskCompletion(s, activeDept);
+    const isPastQa = s.date < todayStr;
     const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
     const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
     const busyMap = getMemberBusyMapForDate(s.date, s.id);
@@ -356,7 +365,7 @@ export function renderQuickAssignTab() {
     }).join('');
 
     return `
-      <div class="qa-card ${comp.isComplete ? 'is-done' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
+      <div class="qa-card ${comp.isComplete ? 'is-done' : ''} ${isPastQa ? 'is-past-qa' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
         <div class="qa-card-head">
           <div class="qa-card-head-left">
             ${dateBadgeHtml(s.date, true)}

@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=73';
+} from './firebase-state.js?v=74';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -53,10 +53,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=73';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=73';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=73';
-import { updateScheduleMapLinks } from './transit.js?v=73';
+} from './utils.js?v=74';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=74';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=74';
+import { updateScheduleMapLinks } from './transit.js?v=74';
 
 let lockedScrollY = 0;
 

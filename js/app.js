@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=73';
+} from './firebase-state.js?v=74';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -71,7 +71,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=73';
+} from './utils.js?v=74';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -88,7 +88,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=73';
+} from './data-sync.js?v=74';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -114,8 +114,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=73';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=73';
+} from './views-schedule.js?v=74';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=74';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -127,7 +127,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=73';
+} from './views-annual.js?v=74';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -141,7 +141,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=73';
+} from './transit.js?v=74';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -166,8 +166,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=73';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=73';
+} from './modals.js?v=74';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=74';
 
 let isLoggingInNow = false;
 
@@ -762,7 +762,14 @@ window.addEventListener('scroll', onAppScroll, { passive: true });
 getMainScrollEl()?.addEventListener('scroll', onAppScroll, { passive: true });
 getMainScrollEl()?.addEventListener('scroll', hideDeptTooltip, { passive: true });
 
-window.addEventListener('resize', updateStickyOffsets);
+let stickyResizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (stickyResizeRaf) return;
+  stickyResizeRaf = requestAnimationFrame(() => {
+    stickyResizeRaf = 0;
+    updateStickyOffsets();
+  });
+}, { passive: true });
 
 $('aiExpenseInput')?.addEventListener('input', previewExpenseImport);
 
