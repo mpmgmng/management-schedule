@@ -4128,7 +4128,7 @@
   padding: 5px 0 0 28px;
 }
 .mng-wp-chip-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; }
-.mng-wp-stay-right { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+
 .mng-wp-mini-chip {
   height: 23px;
   padding: 0 7px;
@@ -4149,43 +4149,7 @@
   color: #b45309;
   font-weight: 800;
 }
-.mng-wp-min-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  color: #475569;
-  flex-shrink: 0;
-}
-.mng-wp-min-input {
-  width: 40px;
-  min-width: 40px;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1;
-  text-align: right;
-  outline: none;
-  padding: 0;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-.mng-wp-min-input::-webkit-inner-spin-button,
-.mng-wp-min-input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
+
 
 /* 구간별 소요시간 표기: 출발지 (소요시간) 헤메샵 / 헤메샵 (소요시간) 도착지 */
 .mng-legs-strip {
@@ -4254,21 +4218,7 @@
   color: var(--brand-mpmg);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
 }
-.mng-tl-buf-wrap { display: inline-flex; align-items: center; gap: 3px; }
-.mng-tl-buf-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 1px; }
-.mng-tl-mini-btn {
-  height: 21px;
-  padding: 0 6px;
-  border-radius: 5px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #64748b;
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.mng-tl-mini-btn.active { background: var(--brand-mpmg); border-color: var(--brand-mpmg); color: #ffffff; }
+
 .mng-tl-copy-btn {
   min-height: 24px !important;
   height: 24px !important;
@@ -4392,20 +4342,19 @@
     padding: 0 7px;
     font-size: 11.5px;
   }
-  .mng-wp-min-box {
-    height: 24px;
-    padding: 0 7px;
-    font-size: 11.5px;
-  }
-  .mng-wp-min-input {
-    width: 38px;
-    min-width: 38px;
-    font-size: 12px !important;
-  }
+
   .mng-tl-row {
     font-size: 12px;
   }
   .mng-tl-meta {
     font-size: 10.5px;
   }
+}
+
+/* [v92] 네이버 지도 직접 찾기 링크 강조 */
+.place-ac-ext-link.is-naver {
+  color: #03a94d;
+}
+.place-ac-ext-link.is-naver:hover {
+  background: #f0fdf4;
 }

@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=91';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=91';
+} from './firebase-state.js?v=92';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=92';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=91';
-import { renderVehicleBoardModal } from './modals.js?v=91';
+} from './views-schedule.js?v=92';
+import { renderVehicleBoardModal } from './modals.js?v=92';
 
 export function getStoredThemeMode() {
   try {
@@ -1479,6 +1479,12 @@ export function isAllDeptsMarkedNone(s) {
     const deptData = s.assignments[dept.key];
     if (!deptData) return false;
     for (const task of dept.tasks) {
+      const td = deptData[task.key];
+      if (task.optional) {
+        const hasOptAssign = Boolean(td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))));
+        if (hasOptAssign) return false;
+        continue;
+      }
       if (!isTaskEffectivelyNone(deptData, dept.key, task.key)) return false;
     }
   }
@@ -1488,23 +1494,28 @@ export function isAllDeptsMarkedNone(s) {
 export function getDeptAssignmentState(s, deptKey) {
   const dept = DEPT_TASKS.find((d) => d.key === deptKey);
   if (!s || !dept) return 'unassigned';
-  let assignedCnt = 0;
-  let noneCnt = 0;
-  const total = dept.tasks.length;
+  let reqAssignedCnt = 0;
+  let reqNoneCnt = 0;
+  let reqTotal = 0;
+  let optAssignedCnt = 0;
   const deptData = s.assignments?.[dept.key];
   for (const t of dept.tasks) {
     const td = deptData?.[t.key];
     const hasLegacy =
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
-    if (isTaskEffectivelyNone(deptData, dept.key, t.key)) {
-      noneCnt++;
-    } else if ((Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
-      assignedCnt++;
+    const isEffNone = isTaskEffectivelyNone(deptData, dept.key, t.key);
+    const hasAssign = !isEffNone && ((Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy);
+    if (t.optional) {
+      if (hasAssign) optAssignedCnt++;
+      continue;
     }
+    reqTotal++;
+    if (isEffNone) reqNoneCnt++;
+    else if (hasAssign) reqAssignedCnt++;
   }
-  if (noneCnt === total) return 'none';
-  if (assignedCnt + noneCnt === total) return 'assigned';
-  if (assignedCnt + noneCnt > 0) return 'partial';
+  if (reqTotal > 0 && reqNoneCnt === reqTotal && optAssignedCnt === 0) return 'none';
+  if (reqTotal > 0 && reqAssignedCnt + reqNoneCnt === reqTotal) return 'assigned';
+  if (reqAssignedCnt + reqNoneCnt + optAssignedCnt > 0) return 'partial';
   return 'unassigned';
 }
 

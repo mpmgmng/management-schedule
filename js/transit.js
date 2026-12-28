@@ -1,6 +1,6 @@
 // MPMG MUSIC Schedule v55 — transit.js
 
-import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=91';
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=92';
 import {
   canUseManagementTools,
   esc,
@@ -10,8 +10,8 @@ import {
   copyTextToClipboard,
   showToast,
   timeToMin,
-} from './utils.js?v=91';
-import { openModal } from './modals.js?v=91';
+} from './utils.js?v=92';
+import { openModal } from './modals.js?v=92';
 
 export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
 
@@ -404,7 +404,7 @@ export function openMngTimePicker() {
 
 const WP_LABEL_PRESETS = ['헤메샵', '경유'];
 const WP_STAY_PRESETS = [30, 60, 90, 120, 150];
-const BUFFER_PRESETS = [15, 30, 45, 60];
+const MNG_FIXED_ARRIVAL_BUFFER_MIN = 30;
 const OFFICE_DEPART_EXTRA_MIN = 10;
 
 export function createDefaultWaypoint(preset = {}) {
@@ -464,8 +464,7 @@ function formatClockMinutes(totalMins) {
 }
 
 function getCurrentArrivalBufferMin() {
-  const b = Number(appRuntime.mngArrivalBufferMin);
-  return Number.isFinite(b) && b >= 0 ? Math.round(b) : 30;
+  return MNG_FIXED_ARRIVAL_BUFFER_MIN;
 }
 
 function getEffectiveLegsMinutes(routeObj, activeWps, originFromOffice) {
@@ -686,13 +685,7 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
           </div>
           <div class="mng-wp-stay-bar">
             <div class="mng-wp-chip-group" aria-label="경유 활동">${labelChips}</div>
-            <div class="mng-wp-stay-right">
-              <div class="mng-wp-chip-group" aria-label="체류 소요시간">${stayChips}</div>
-              <label class="mng-wp-min-box" title="소요시간 직접 입력(분)">
-                <input type="number" inputmode="numeric" class="mng-wp-min-input" data-wp-stay-input="${idx}" min="0" max="720" step="5" value="${wp.stayMin}" aria-label="소요시간(분)" />
-                <span>분</span>
-              </label>
-            </div>
+            <div class="mng-wp-chip-group" aria-label="체류 소요시간">${stayChips}</div>
           </div>
         </div>
       </div>
@@ -876,9 +869,6 @@ function renderDriveCard(obj) {
     } else {
       appRuntime.mngTimelineCopyText = tl.copyText;
       const mode = tl.mode;
-      const bufChips = BUFFER_PRESETS.map(
-        (b) => `<button type="button" class="mng-tl-mini-btn ${bufMin === b ? 'active' : ''}" data-mng-buffer="${b}">${b}분</button>`
-      ).join('');
       const rowsHtml = tl.steps.map((st) => `
         <div class="mng-tl-row is-${st.tone}">
           <span class="mng-tl-time">${esc(st.time)}</span>
@@ -895,7 +885,6 @@ function renderDriveCard(obj) {
               <button type="button" class="mng-tl-mode-btn ${mode === 'arrive' ? 'active' : ''}" data-mng-mode="arrive">도착 역산</button>
               <button type="button" class="mng-tl-mode-btn ${mode === 'depart' ? 'active' : ''}" data-mng-mode="depart">출발 계산</button>
             </div>
-            ${mode === 'arrive' ? `<div class="mng-tl-buf-wrap"><span class="mng-tl-buf-lbl">여유</span>${bufChips}</div>` : ''}
           </div>
           <button type="button" id="btnCopyMngTimeline" class="btn btn-sm mng-tl-copy-btn">타임라인 복사</button>
         </div>
@@ -1307,7 +1296,6 @@ export function updateScheduleMapLinks(locText, scheduleCtx = null) {
   appRuntime.mngOriginGps = null;
   appRuntime.mngDestGps = null;
   appRuntime.mngTransitMode = 'arrive';
-  appRuntime.mngArrivalBufferMin = 30;
   appRuntime.mngDestEventLabel = inferDestEventLabel(scheduleCtx);
   appRuntime.mngTimelineCopyText = '';
 
@@ -1451,8 +1439,8 @@ function renderPlaceAcMenu(inputEl, items, query, isLoading = false) {
     `;
   }).join('');
 
-  const kakaoFallbackHtml = query && query.length >= 2
-    ? `<a class="place-ac-ext-link" href="https://map.kakao.com/link/search/${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">카카오맵에서 "${esc(query)}" 직접 찾기 ↗</a>`
+  const naverFallbackHtml = query && query.length >= 2
+    ? `<a class="place-ac-ext-link is-naver" href="https://map.naver.com/p/search/${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">네이버 지도에서 "${esc(query)}" 직접 찾기 ↗</a>`
     : '';
 
   if (placeAcItems.length === 0) {
@@ -1462,7 +1450,7 @@ function renderPlaceAcMenu(inputEl, items, query, isLoading = false) {
     }
     menu.innerHTML = `
       <div class="place-ac-state">일치하는 주소·장소가 없습니다. 도로명 주소나 건물명으로 검색해 보세요.</div>
-      ${kakaoFallbackHtml}
+      ${naverFallbackHtml}
     `;
   } else {
     menu.innerHTML = `
@@ -1471,7 +1459,7 @@ function renderPlaceAcMenu(inputEl, items, query, isLoading = false) {
         <button type="button" class="place-ac-close-btn" data-place-ac-close="1" aria-label="닫기">×</button>
       </div>
       <div class="place-ac-list">${listHtml}</div>
-      ${kakaoFallbackHtml}
+      ${naverFallbackHtml}
     `;
   }
 
@@ -1574,6 +1562,12 @@ function applySelectedPlaceItem(idx) {
 
   inp.value = displayVal;
   closePlaceAutocomplete();
+  try {
+    inp.blur();
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  } catch (_) {}
 
   if (acKind === 'origin') {
     appRuntime.mngOriginGps = coord;

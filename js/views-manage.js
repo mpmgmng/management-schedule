@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=91';
+} from './firebase-state.js?v=92';
 import {
   canAssignAllDepartments,
   canAssignSchedules,
@@ -46,10 +46,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=91';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=91';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=91';
-import { syncMobileSelectTriggers } from './modals.js?v=91';
+} from './utils.js?v=92';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=92';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=92';
+import { syncMobileSelectTriggers } from './modals.js?v=92';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -196,10 +196,11 @@ export function renderManagersTab() {
 }
 
 export function getDeptTaskCompletion(s, dept) {
+  const requiredTasks = dept.tasks.filter((t) => !t.optional);
   let done = 0;
-  const total = dept.tasks.length;
+  const total = requiredTasks.length;
   const deptData = s.assignments?.[dept.key];
-  for (const t of dept.tasks) {
+  for (const t of requiredTasks) {
     const td = deptData?.[t.key];
     const hasLegacy =
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
@@ -304,7 +305,13 @@ export function renderQuickAssignTab() {
     const comp = getDeptTaskCompletion(s, activeDept);
     const isPastQa = s.date < todayStr;
     const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
-    const isDeptAllNone = comp.isComplete && activeDept.tasks.every((t) => isTaskEffectivelyNone(s.assignments?.[activeDept.key], activeDept.key, t.key));
+    const isDeptAllNone = comp.isComplete && activeDept.tasks.every((t) => {
+      const td = s.assignments?.[activeDept.key]?.[t.key];
+      if (t.optional) {
+        return !(td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))));
+      }
+      return isTaskEffectivelyNone(s.assignments?.[activeDept.key], activeDept.key, t.key);
+    });
     const statusText = isDeptAllNone ? '배정 없음' : comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
     const busyMap = getMemberBusyMapForDate(s.date, s.id);
     const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);

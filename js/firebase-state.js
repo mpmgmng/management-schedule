@@ -77,7 +77,6 @@ export const appRuntime = {
   mngOriginGps: null,
   mngDestGps: null,
   mngTransitMode: 'arrive',
-  mngArrivalBufferMin: 30,
   mngOriginLabel: '사무실에서 환복 후 이동',
   mngDestEventLabel: '일정 시작',
   mngTimelineCopyText: '',
@@ -422,7 +421,7 @@ export const DEPT_TASKS = [
     tasks: [
       { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
       { key: 'field', label: '현장', multiple: true, vehicle: true, external: null, extraOptions: ['개인이동'] },
-      { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null, allowCustomText: true },
+      { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null, allowCustomText: true, optional: true },
       { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀', extraOptions: ['외부팀', '셀프착장'], stylistOnly: true },
     ],
   },

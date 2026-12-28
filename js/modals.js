@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=91';
+} from './firebase-state.js?v=92';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=91';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=91';
-import { hideDeptTooltip } from './views-schedule.js?v=91';
-import { updateScheduleMapLinks } from './transit.js?v=91';
+} from './utils.js?v=92';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=92';
+import { hideDeptTooltip } from './views-schedule.js?v=92';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=92';
 
 let lockedScrollY = 0;
 
@@ -313,6 +313,9 @@ export function closeModal(id, fromPopstate = false) {
     appRuntime.ignoringPopstateCount++;
     history.back();
   }
+  if (id === 'scheduleModal') {
+    closePlaceAutocomplete();
+  }
   if (id === 'selectSheetModal') {
     appRuntime.activeSelectSheetTarget = null;
   }
@@ -412,7 +415,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
         const td = deptData[t.key];
         return td && !td.none && ((td.members && td.members.length > 0) || Boolean(getTaskCustomText(td)) || td.vehicle);
       });
-    const isAllNone = !hasAny && dept.tasks.every((t) => isTaskEffectivelyNone(deptData, dept.key, t.key));
+    const isAllNone = !hasAny && dept.tasks.filter((t) => !t.optional).every((t) => isTaskEffectivelyNone(deptData, dept.key, t.key));
     const statusIndicator = hasAny
       ? '<span class="dept-dot"></span>'
       : isAllNone
@@ -504,14 +507,15 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
           if (otherTextVal) taskSummaryParts.push(`기타(${otherTextVal})`);
           if (hasInternalSelected && vehicleVal) taskSummaryParts.push(vehicleVal);
         }
-        const taskSummaryText = taskSummaryParts.length > 0 ? taskSummaryParts.join(' · ') : '미배정';
-        const taskSummaryCls = isNone ? 'is-none' : taskSummaryParts.length > 0 ? 'is-assigned' : 'is-empty';
-        const isPrimaryMobileTask =
-          (dept.key === 'management' && task.key === 'field') ||
-          (dept.key === 'creative' && task.key === 'video') ||
-          (dept.key === 'marketing' && task.key === 'field') ||
-          (dept.key === 'anr' && task.key === 'field');
-        const defaultCollapsedMobile = !isPrimaryMobileTask;
+        const taskSummaryText = taskSummaryParts.length > 0
+          ? taskSummaryParts.join(' · ')
+          : (task.optional ? '선택' : '미배정');
+        const taskSummaryCls = isNone
+          ? 'is-none'
+          : taskSummaryParts.length > 0
+            ? 'is-assigned'
+            : (task.optional ? 'is-none' : 'is-empty');
+        const defaultCollapsedMobile = true;
 
         return `
           <div class="task-card ${defaultCollapsedMobile ? 'is-mobile-collapsed' : 'is-mobile-open'}" data-task-card="${dept.key}_${task.key}">

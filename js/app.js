@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=91';
+} from './firebase-state.js?v=92';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=91';
+} from './utils.js?v=92';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=91';
+} from './data-sync.js?v=92';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -123,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=91';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=91';
+} from './views-schedule.js?v=92';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=92';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=91';
+} from './views-annual.js?v=92';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=91';
+} from './transit.js?v=92';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -180,8 +180,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=91';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=91';
+} from './modals.js?v=92';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=92';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -390,16 +390,38 @@ $('btnNextMonth').addEventListener('click', () => {
   else handleMonthChange(1);
 });
 
+function resetAllScheduleFilters() {
+  const f = state.filters;
+  const hadChipChange =
+    f.myOnly || f.unassignedOnly || f.conflictOnly || f.hideCancelled || f.hideAttendance || f.hideInfoOnly;
+  const hadDetailChange = Boolean(f.artist || f.manager || f.search);
+
+  f.myOnly = false;
+  f.unassignedOnly = false;
+  f.conflictOnly = false;
+  f.hideCancelled = false;
+  f.hideAttendance = false;
+  f.hideInfoOnly = false;
+  f.artist = '';
+  f.manager = '';
+  f.search = '';
+
+  const searchInp = $('filterSearch');
+  if (searchInp) searchInp.value = '';
+  $('filtersBox')?.classList.add('hidden');
+  if (hadDetailChange) populateFilterOptions();
+  if (hadChipChange) saveUserChipFilters();
+}
+
 $('btnThisMonth').addEventListener('click', () => {
+  resetAllScheduleFilters();
   const todayStr = getTodayKstStr();
   const [y, m] = todayStr.split('-').map(Number);
   state.year = y;
   state.month = m;
   state.selectedDate = todayStr;
   state.weekBaseDate = todayStr;
-  if (state.viewMode === 'list') {
-    state.listBaseDate = todayStr;
-  }
+  state.listBaseDate = todayStr;
   pushNavHistory();
 
   if (!ensureSchedulesCoverMonth(y, m)) {
@@ -409,23 +431,12 @@ $('btnThisMonth').addEventListener('click', () => {
 });
 
 $('btnResetFilters').addEventListener('click', () => {
-  state.filters.artist = '';
-  state.filters.manager = '';
-  state.filters.search = '';
-  $('filterSearch').value = '';
-  populateFilterOptions();
+  resetAllScheduleFilters();
   renderSchedulesTab();
 });
 
-function resetMyOnlyOnViewSwitch(nextViewMode) {
-  if (state.viewMode !== nextViewMode && state.filters.myOnly) {
-    state.filters.myOnly = false;
-    saveUserChipFilters();
-  }
-}
-
 $('btnViewList').addEventListener('click', () => {
-  resetMyOnlyOnViewSwitch('list');
+  resetAllScheduleFilters();
   state.viewMode = 'list';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -436,7 +447,7 @@ $('btnViewList').addEventListener('click', () => {
 });
 
 $('btnViewWeek').addEventListener('click', () => {
-  resetMyOnlyOnViewSwitch('week');
+  resetAllScheduleFilters();
   state.viewMode = 'week';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -447,7 +458,7 @@ $('btnViewWeek').addEventListener('click', () => {
 });
 
 $('btnViewCal').addEventListener('click', () => {
-  resetMyOnlyOnViewSwitch('calendar');
+  resetAllScheduleFilters();
   state.viewMode = 'calendar';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -701,19 +712,6 @@ $('mngTransitPanel')?.addEventListener('input', (e) => {
         appRuntime.mngWaypoints[idx] = createDefaultWaypoint({ addr: t.value });
       }
     }
-  } else if (t.dataset?.wpStayInput !== undefined) {
-    const idx = Number(t.dataset.wpStayInput);
-    if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
-      const val = Math.max(0, Math.min(720, Math.round(Number(t.value || 0))));
-      if (appRuntime.mngWaypoints[idx] && typeof appRuntime.mngWaypoints[idx] === 'object') {
-        appRuntime.mngWaypoints[idx].stayMin = val;
-      }
-      t.closest('.mng-wp-stay-bar')?.querySelectorAll('[data-wp-stay]').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.wpStay) === val);
-      });
-      refreshMngDriveCardView();
-    }
-    return;
   } else {
     return;
   }
@@ -1570,7 +1568,7 @@ function syncModalDeptTabAndOtherBtn() {
       const otherOn = Boolean(document.querySelector(`[data-task-other-toggle="${ck}"]`)?.checked);
       const otherVal = String(document.querySelector(`[data-task-other-input="${ck}"]`)?.value || '').trim();
       if ((checkedCnt > 0 || (otherOn && otherVal.length > 0)) && !isNone) hasMember = true;
-      if (!isNone) allNone = false;
+      if (!t.optional && !isNone) allNone = false;
     }
     const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
     if (tabBtn) {
@@ -1637,10 +1635,10 @@ function syncModalDeptTabAndOtherBtn() {
         if (otherOn && otherVal) parts.push(`기타(${otherVal})`);
         if (vehVal && (checkedVals.some((v) => !EXTERNAL_LABELS.has(v)) || (otherOn && otherVal))) parts.push(vehVal);
       }
-      sumEl.textContent = parts.length > 0 ? parts.join(' · ') : '미배정';
-      sumEl.classList.toggle('is-none', isN);
+      sumEl.textContent = parts.length > 0 ? parts.join(' · ') : (t.optional ? '선택' : '미배정');
+      sumEl.classList.toggle('is-none', isN || (Boolean(t.optional) && parts.length === 0));
       sumEl.classList.toggle('is-assigned', !isN && parts.length > 0);
-      sumEl.classList.toggle('is-empty', !isN && parts.length === 0);
+      sumEl.classList.toggle('is-empty', !isN && !t.optional && parts.length === 0);
     }
   }
 }
@@ -1765,6 +1763,13 @@ document.addEventListener('click', async (e) => {
       taskCardToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       const caret = taskCardToggle.querySelector('.task-head-caret');
       if (caret) caret.textContent = willOpen ? '▾' : '▸';
+      const toggleAllBtn = document.querySelector('[data-modal-toggle-all-tasks]');
+      const activePanel = card.closest('.dept-panel');
+      if (toggleAllBtn && activePanel) {
+        const anyCollapsed = activePanel.querySelector('.task-card.is-mobile-collapsed') !== null;
+        toggleAllBtn.dataset.modalToggleAllTasks = anyCollapsed ? 'expand' : 'collapse';
+        toggleAllBtn.textContent = anyCollapsed ? '모두 펼치기 ▾' : '모두 접기 ▴';
+      }
     }
     return;
   }
@@ -1820,8 +1825,6 @@ document.addEventListener('click', async (e) => {
       bar?.querySelectorAll('[data-wp-stay]').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.wpStay) === mins);
       });
-      const minInp = bar?.querySelector(`[data-wp-stay-input="${idx}"]`);
-      if (minInp) minInp.value = String(mins);
       refreshMngDriveCardView();
     }
     return;
@@ -1830,13 +1833,6 @@ document.addEventListener('click', async (e) => {
   const mngModeBtn = e.target.closest('[data-mng-mode]');
   if (mngModeBtn) {
     appRuntime.mngTransitMode = mngModeBtn.dataset.mngMode === 'depart' ? 'depart' : 'arrive';
-    refreshMngDriveCardView();
-    return;
-  }
-
-  const mngBufBtn = e.target.closest('[data-mng-buffer]');
-  if (mngBufBtn) {
-    appRuntime.mngArrivalBufferMin = Math.max(0, Number(mngBufBtn.dataset.mngBuffer || 0));
     refreshMngDriveCardView();
     return;
   }
@@ -2344,9 +2340,11 @@ document.addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#btnMngResetAddr')) {
+    closePlaceAutocomplete();
     appRuntime.mngWaypoints = [];
     appRuntime.mngOriginGps = null;
     appRuntime.mngDestGps = null;
+    appRuntime.mngTransitMode = 'arrive';
     renderMngStepperRows(MNG_OFFICE_ORIGIN, normalizeCompanyLocation($('schLocation')?.value || ''));
     setMngTargetArrivalTime(appRuntime.currentMngAutoArrival || '', false);
     calculateMngDriveTime(false);
@@ -2697,13 +2695,9 @@ document.addEventListener('click', async (e) => {
   if (pulseBtn) {
     const act = pulseBtn.dataset.pulseAction;
     if (act === 'today') {
+      resetAllScheduleFilters();
       const todayStr = getTodayKstStr();
       const [y, m] = todayStr.split('-').map(Number);
-      const hadQuickFilter = state.filters.myOnly || state.filters.unassignedOnly || state.filters.conflictOnly;
-      state.filters.myOnly = false;
-      state.filters.unassignedOnly = false;
-      state.filters.conflictOnly = false;
-      if (hadQuickFilter) saveUserChipFilters();
       state.year = y;
       state.month = m;
       state.selectedDate = todayStr;
@@ -2837,6 +2831,13 @@ document.addEventListener('click', async (e) => {
     const key = deptTabBtn.dataset.deptTab;
     document.querySelectorAll('[data-dept-tab]').forEach((b) => b.classList.toggle('active', b.dataset.deptTab === key));
     document.querySelectorAll('[data-dept-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.deptPanel !== key));
+    const toggleAllBtn = document.querySelector('[data-modal-toggle-all-tasks]');
+    const activePanel = document.querySelector(`[data-dept-panel="${key}"]`);
+    if (toggleAllBtn && activePanel) {
+      const anyCollapsed = activePanel.querySelector('.task-card.is-mobile-collapsed') !== null;
+      toggleAllBtn.dataset.modalToggleAllTasks = anyCollapsed ? 'expand' : 'collapse';
+      toggleAllBtn.textContent = anyCollapsed ? '모두 펼치기 ▾' : '모두 접기 ▴';
+    }
     return;
   }
 

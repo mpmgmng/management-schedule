@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=91';
+} from './firebase-state.js?v=92';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=91';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=91';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=91';
-import { renderAnnualTab } from './views-annual.js?v=91';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=91';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=91';
+} from './utils.js?v=92';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=92';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=92';
+import { renderAnnualTab } from './views-annual.js?v=92';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=92';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=92';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -554,6 +554,7 @@ function buildDeptStatusTipPayload(kind, depts, s = null) {
     const missingTasks = [];
     const deptData = s?.assignments?.[dept.key];
     for (const t of dept.tasks) {
+      if (t.optional) continue;
       const td = deptData?.[t.key];
       const hasVal = Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
       if (!hasVal) missingTasks.push(t.label);
