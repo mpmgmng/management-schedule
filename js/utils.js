@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=88';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=88';
+} from './firebase-state.js?v=89';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=89';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=88';
-import { renderVehicleBoardModal } from './modals.js?v=88';
+} from './views-schedule.js?v=89';
+import { renderVehicleBoardModal } from './modals.js?v=89';
 
 export function getStoredThemeMode() {
   try {
@@ -737,7 +737,7 @@ export function getMemberBusyMapForDate(dateStr, excludeScheduleId = '') {
   if (!dateStr) return map;
   const dayList = state.schedulesByDate.get(dateStr) || [];
   for (const s of dayList) {
-    if (isCancelledSchedule(s)) continue;
+    if (isCancelledSchedule(s) || isInfoOnly(s) || s.visibility === 'private') continue;
     if (excludeScheduleId && s.id === excludeScheduleId) continue;
     const busyMgrs = getConflictManagers(s);
     for (const m of busyMgrs) {

@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   state,
-} from './firebase-state.js?v=88';
+} from './firebase-state.js?v=89';
 import {
   dateBadgeHtml,
   esc,
@@ -24,7 +24,7 @@ import {
   pad2,
   renderGroupedDetailList,
   showToast,
-} from './utils.js?v=88';
+} from './utils.js?v=89';
 import {
   ensureAnnualConfigSubscribed,
   ensureVbYearLoaded,
@@ -32,8 +32,8 @@ import {
   isRangeCoveredBySubscribedRange,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=88';
-import { closeModal, openModal } from './modals.js?v=88';
+} from './data-sync.js?v=89';
+import { closeModal, openModal } from './modals.js?v=89';
 
 // =========================================================
 // [v28] 연간 활동 요약 탭 (팀장 권한 이상 전용 · 매출/지출 시트 & 3개년 통계)

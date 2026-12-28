@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=88';
+} from './firebase-state.js?v=89';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=88';
+} from './utils.js?v=89';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=88';
+} from './data-sync.js?v=89';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -122,8 +122,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=88';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=88';
+} from './views-schedule.js?v=89';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=89';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -135,7 +135,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=88';
+} from './views-annual.js?v=89';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -149,7 +149,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=88';
+} from './transit.js?v=89';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -174,8 +174,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=88';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=88';
+} from './modals.js?v=89';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=89';
 
 const cloneObj = (obj) => {
   if (!obj) return {};

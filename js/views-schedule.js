@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=88';
+} from './firebase-state.js?v=89';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=88';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=88';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=88';
-import { renderAnnualTab } from './views-annual.js?v=88';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=88';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=88';
+} from './utils.js?v=89';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=89';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=89';
+import { renderAnnualTab } from './views-annual.js?v=89';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=89';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=89';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -451,8 +451,7 @@ export function renderSchedulesTab() {
     ? baseFiltered.filter((s) => s.date < state.listBaseDate)
     : [];
 
-  const curUser = cachedUser || getEffectiveUser();
-  const todayStr = cachedToday || getTodayKstStr();
+  const curUser = getEffectiveUser();
   const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
   const canSeeAdminChips = isAdminRole(curUser?.role) || canAssignSchedules(curUser);
   const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
@@ -599,7 +598,8 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
     return '<span class="badge badge-none-confirmed" title="전 부서 배정 없음">배정 없음</span>';
   }
 
-  const curUser = getEffectiveUser();
+  const curUser = cachedUser || getEffectiveUser();
+  const todayStr = cachedToday || getTodayKstStr();
   const chips = [];
   const assignedDeptKeys = new Set();
 
@@ -1011,7 +1011,7 @@ function renderWeekView(weekDates, items, conflicts) {
       const dayList = byDate.get(ds) || [];
       const cnt = dayList.length;
       const hasConflict = dayList.some((it) => conflicts.has(it.id));
-      const hasUnassigned = dayList.some((it) => isScheduleUnassignedForUser(it, getEffectiveUser()));
+      const hasUnassigned = dayList.some((it) => isScheduleUnassignedForUser(it, user));
       const clsList = [
         ds === todayStr ? 'is-today' : '',
         dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '',
@@ -1042,7 +1042,7 @@ function renderWeekView(weekDates, items, conflicts) {
 
     const cardsHtml = dayItems.length === 0
       ? '<div class="week-empty-col">일정 없음</div>'
-      : dayItems.map((s) => buildWeekCardHtml(s, conflicts, curUser, todayStr)).join('');
+      : dayItems.map((s) => buildWeekCardHtml(s, conflicts, user, todayStr)).join('');
 
     return `
       <div class="week-day-col ${isToday ? 'is-today' : ''}" id="weekCol-${esc(ds)}">
