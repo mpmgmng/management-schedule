@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=77';
+} from './firebase-state.js?v=78';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -50,20 +50,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=77';
+} from './utils.js?v=78';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=77';
+} from './data-sync.js?v=78';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=77';
-import { getDeptTaskCompletion } from './views-manage.js?v=77';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=77';
+} from './views-schedule.js?v=78';
+import { getDeptTaskCompletion } from './views-manage.js?v=78';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=78';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -1620,6 +1620,26 @@ function hasDeptAssignmentChange(prev, next, deptKey) {
   return false;
 }
 
+// [v78] 실제 인원·차량 배정 변경 여부만 판별 (빈 업무를 '없음'으로만 변경한 경우 타 부서 팀장 알림 제외)
+function hasDeptRealAssignmentChange(prev, next, deptKey) {
+  const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+  if (!deptDef) return false;
+  for (const t of deptDef.tasks) {
+    const pTd = prev?.assignments?.[deptKey]?.[t.key];
+    const nTd = next?.assignments?.[deptKey]?.[t.key];
+    const pNone = Boolean(pTd?.none);
+    const nNone = Boolean(nTd?.none);
+    const pMembers = pNone || !Array.isArray(pTd?.members) ? [] : pTd.members;
+    const nMembers = nNone || !Array.isArray(nTd?.members) ? [] : nTd.members;
+    const pVeh = pNone ? '' : String(pTd?.vehicle || '');
+    const nVeh = nNone ? '' : String(nTd?.vehicle || '');
+    if (pVeh !== nVeh || !sameStringSet(pMembers, nMembers)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function formatSinglePersonSnippet(item, taskLabels, vehicles) {
   const parts = [];
   if (!isAllDaySchedule(item) && item.startTime) {
@@ -1798,10 +1818,10 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     }
   }
 
-  // D-2 긴급 일정 부서 LEADER 알림 (세부 업무 변경 포함, 이미 개인 알림 받은 LEADER 중복 제외)
+  // D-2 긴급 일정 부서 LEADER 알림 (실제 인원·차량 변경 시에만 발송, '타 부서 없음'만 처리된 부서 제외)
   if (isUrgentD2 && next && !isInfoOnly(next)) {
     for (const dept of DEPT_TASKS) {
-      if (!hasDeptAssignmentChange(prev, next, dept.key)) continue;
+      if (!hasDeptRealAssignmentChange(prev, next, dept.key)) continue;
       const prevTeamMgrs = getDeptMemberNames(prev, dept.key);
       const nextTeamMgrs = getDeptMemberNames(next, dept.key);
       const teamLeaders = getLeaderEmails([dept.key], actorEmail).filter((em) => !personallyNotifiedEmails.has(em));
@@ -1826,11 +1846,13 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
     const newlyCompletedDepts = DEPT_TASKS.filter((d) => {
       const wasDone = prev ? getDeptTaskCompletion(prev, d).isComplete : false;
       const nowDone = getDeptTaskCompletion(next, d).isComplete;
-      return !wasDone && nowDone;
+      const hasRealNextMember = getDeptMemberNames(next, d.key).length > 0;
+      return !wasDone && nowDone && hasRealNextMember;
     }).map((d) => d.label);
 
     const overallMgrChanged = !sameStringSet(prevAllMgrs, nextAllMgrs);
-    const anyStructChanged = mode === 'create' ? nextAllMgrs.length > 0 : assignChanged;
+    const anyRealAssignChanged = DEPT_TASKS.some((d) => hasDeptRealAssignmentChange(prev, next, d.key));
+    const anyStructChanged = mode === 'create' ? nextAllMgrs.length > 0 : (overallMgrChanged || anyRealAssignChanged);
 
     if (newlyCompletedDepts.length > 0) {
       const changeSuffix = overallMgrChanged ? ` · 담당자가 ${formatAssigneeChangePhrase(prevAllMgrs, nextAllMgrs)}` : '';
@@ -2200,11 +2222,17 @@ export function initNotifications() {
         updatedAtMs: now,
       });
     }
-    await setDoc(doc(db, 'app_settings', 'release_notes'), {
-      items: nextItems,
-      latestVersion: nextItems[0]?.version || version,
-      updatedAtMs: now,
-    });
+    try {
+      await setDoc(doc(db, 'app_settings', 'release_notes'), {
+        items: nextItems,
+        latestVersion: nextItems[0]?.version || version,
+        updatedAtMs: now,
+      });
+    } catch (err) {
+      console.error('업데이트 소식 저장 실패:', err);
+      showToast(`저장 실패: ${err?.code || err?.message || '권한 또는 네트워크 오류'}`, 'danger', 4500);
+      return;
+    }
     state.releaseNotes = nextItems;
     state.releaseLatestVer = nextItems[0]?.version || version;
     lastReleaseFetchAt = now;

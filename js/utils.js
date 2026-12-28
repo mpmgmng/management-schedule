@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=77';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=77';
+} from './firebase-state.js?v=78';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=78';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=77';
-import { renderVehicleBoardModal } from './modals.js?v=77';
+} from './views-schedule.js?v=78';
+import { renderVehicleBoardModal } from './modals.js?v=78';
 
 export function getStoredThemeMode() {
   try {
@@ -290,11 +290,15 @@ export function canManageVehicleLoans(user) {
   return user.team === 'management' || user.role === 'admin';
 }
 
-export function canMarkOtherDeptsNone(user) {
+export function canAssignAllDepartments(user) {
   if (!user) return false;
   if (isAdminRole(user.role)) return true;
   if (user.canAssignAllDepts) return true;
   return (user.role === 'lead' || user.role === 'manager') && user.team === 'management' && Boolean(user.canAssign);
+}
+
+export function canMarkOtherDeptsNone(user) {
+  return canAssignAllDepartments(user);
 }
 
 export function isStylistStaff(s) {
@@ -1446,7 +1450,7 @@ export function isScheduleUnassigned(s) {
 
 export function getOwnLeadDeptDef(user) {
   if (!user) return null;
-  if (isAdminRole(user.role) || user.canAssignAllDepts) return null;
+  if (isAdminRole(user.role)) return null;
   if (user.role !== 'lead' && user.role !== 'manager') return null;
   if (isDesignerStaff(user)) return null;
   const teamKey = String(user.team || '').toLowerCase();

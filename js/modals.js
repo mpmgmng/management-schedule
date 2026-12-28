@@ -16,10 +16,11 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=77';
+} from './firebase-state.js?v=78';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
+  canAssignAllDepartments,
   canManageVehicleLoans,
   canMarkOtherDeptsNone,
   dateBadgeHtml,
@@ -55,10 +56,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=77';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=77';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=77';
-import { updateScheduleMapLinks } from './transit.js?v=77';
+} from './utils.js?v=78';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=78';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=78';
+import { updateScheduleMapLinks } from './transit.js?v=78';
 
 let lockedScrollY = 0;
 
@@ -385,8 +386,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
 
   const user = getEffectiveUser();
   const isTeamLeadOnly =
-    !isAdminRole(user?.role) &&
-    !user?.canAssignAllDepts &&
+    !canAssignAllDepartments(user) &&
     (user?.role === 'lead' || user?.role === 'manager');
   const defaultDeptKey =
     isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
@@ -522,14 +522,21 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
 
   const showOtherDeptsNoneBtn = canModifyManagers && canMarkOtherDeptsNone(user);
   const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
-  const otherDeptsAlreadyNone = otherDepts.every((d) =>
-    d.tasks.every((t) => Boolean(saved?.[d.key]?.[t.key]?.none))
+  const otherDeptsAllResolved = otherDepts.every((d) =>
+    d.tasks.every((t) => {
+      const td = saved?.[d.key]?.[t.key];
+      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0));
+    })
   );
+  const otherDeptsHasNone = otherDepts.some((d) =>
+    d.tasks.some((t) => Boolean(saved?.[d.key]?.[t.key]?.none))
+  );
+  const otherNoneApplied = otherDeptsAllResolved && otherDeptsHasNone;
   const otherNoneBarHtml = showOtherDeptsNoneBtn
     ? `
       <div class="modal-other-none-bar">
-        <span class="modal-other-none-hint">크리에이티브 · 마케팅 · A&amp;R 배정 불필요 시</span>
-        <button type="button" class="btn btn-sm btn-other-none ${otherDeptsAlreadyNone ? 'is-applied' : ''}" data-modal-other-depts-none="1" data-other-none-applied="${otherDeptsAlreadyNone ? '1' : '0'}" data-other-none-touched="0">${otherDeptsAlreadyNone ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
+        <span class="modal-other-none-hint">수동 배정 인원은 유지 · 빈 타 부서 업무만 일괄 없음</span>
+        <button type="button" class="btn btn-sm btn-other-none ${otherNoneApplied ? 'is-applied' : ''}" data-modal-other-depts-none="1" data-other-none-applied="${otherNoneApplied ? '1' : '0'}" data-other-none-touched="0">${otherNoneApplied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
       </div>
     `
     : '';
@@ -785,8 +792,11 @@ export function openStaffModal(email = '') {
   $('permCreate').checked = Boolean(existing ? existing.canCreate : preset.canCreate);
   $('permEdit').checked = Boolean(existing ? existing.canEdit : preset.canEdit);
   $('permAssign').checked = Boolean(existing ? existing.canAssign : preset.canAssign);
+  const isMngLeadDefault = normalizedRole === 'lead' && resolvedTeam === 'management';
   $('permAssignAllDepts').checked = Boolean(
-    existing ? (existing.canAssignAllDepts ?? isAdminRole(normalizedRole)) : preset.canAssignAllDepts
+    existing
+      ? (existing.canAssignAllDepts ?? (isAdminRole(normalizedRole) || isMngLeadDefault))
+      : (preset.canAssignAllDepts || isMngLeadDefault)
   );
   $('permDelete').checked = Boolean(existing ? existing.canDelete : preset.canDelete);
   $('permStats').checked = Boolean(existing ? existing.canStats : preset.canStats);

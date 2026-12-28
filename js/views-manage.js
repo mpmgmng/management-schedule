@@ -10,8 +10,9 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=77';
+} from './firebase-state.js?v=78';
 import {
+  canAssignAllDepartments,
   canMarkOtherDeptsNone,
   dateBadgeHtml,
   esc,
@@ -41,10 +42,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=77';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=77';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=77';
-import { syncMobileSelectTriggers } from './modals.js?v=77';
+} from './utils.js?v=78';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=78';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=78';
+import { syncMobileSelectTriggers } from './modals.js?v=78';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -215,8 +216,7 @@ export function renderQuickAssignTab() {
   syncAllMonthLabels();
 
   const restrictToOwnTeam =
-    !isAdminRole(user?.role) &&
-    !user?.canAssignAllDepts &&
+    !canAssignAllDepartments(user) &&
     (user?.role === 'lead' || user?.role === 'manager') &&
     DEPT_TASKS.some((d) => d.key === user.team);
 
@@ -387,12 +387,21 @@ export function renderQuickAssignTab() {
             ${activeDept.key === 'management' && canMarkOtherDeptsNone(user)
               ? (() => {
                   const others = DEPT_TASKS.filter((d) => d.key !== 'management');
-                  const allOthersNone = others.every((d) =>
-                    d.tasks.every((t) => Boolean(s.assignments?.[d.key]?.[t.key]?.none))
+                  const allOthersResolved = others.every((d) =>
+                    d.tasks.every((t) => {
+                      const td = s.assignments?.[d.key]?.[t.key];
+                      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0));
+                    })
                   );
-                  return allOthersNone
-                    ? '<span class="qa-other-none-done">타부서 없음</span>'
-                    : `<button type="button" class="btn btn-sm btn-qa-other-none" data-qa-other-depts-none="${esc(s.id)}" title="크리에이티브 · 마케팅 · A&R 일괄 배정 없음">타 부서 없음</button>`;
+                  const anyOtherAssigned = others.some((d) =>
+                    d.tasks.some((t) => {
+                      const td = s.assignments?.[d.key]?.[t.key];
+                      return Boolean(td && !td.none && Array.isArray(td.members) && td.members.length > 0);
+                    })
+                  );
+                  return allOthersResolved
+                    ? `<span class="qa-other-none-done">${anyOtherAssigned ? '타부서 완료' : '타부서 없음'}</span>`
+                    : `<button type="button" class="btn btn-sm btn-qa-other-none" data-qa-other-depts-none="${esc(s.id)}" title="수동 배정된 타 부서 인원은 유지하고 빈 업무만 배정 없음 처리">타 부서 없음</button>`;
                 })()
               : ''}
             ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}">전부 없음</button>` : ''}
@@ -544,7 +553,7 @@ export function renderSettingsTab() {
       { flag: s.canCreate, label: '등록' },
       { flag: s.canEdit, label: '수정' },
       { flag: s.canAssign, label: '배정' },
-      { flag: s.canAssignAllDepts, label: '타부서 배정' },
+      { flag: canAssignAllDepartments(s), label: '타부서 배정' },
       { flag: s.canDelete, label: '삭제' },
       { flag: s.canStats, label: '통계' },
       { flag: s.canViewLogs, label: '활동 로그' },

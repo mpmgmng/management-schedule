@@ -3525,3 +3525,144 @@ button.my-summary-card.is-today-jump:active {
   line-height: 1;
   vertical-align: middle;
 }
+
+/* =========================================================
+   [v78] 배지 수직 중앙 정렬 보정 & 팀 컬러 O/X 간소화 상태 칩
+   ========================================================= */
+.dept-assign-wrap,
+.week-card-foot .dept-assign-wrap {
+  align-items: center;
+}
+.schedule-row td:last-child {
+  vertical-align: middle;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 8px;
+  line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.badge-none-confirmed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 8px;
+  line-height: 1;
+  vertical-align: middle;
+}
+.qa-other-none-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.dept-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.dept-tab-btn .dept-dot {
+  margin-left: 1px;
+}
+.dept-none-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 5px;
+  margin-left: 2px;
+  line-height: 1;
+}
+
+/* 팀 컬러 O(배정 필요) / X(배정 없음) 초미니 상태 칩 */
+.dept-mini-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  vertical-align: middle;
+}
+.dept-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-sizing: border-box;
+  vertical-align: middle;
+  border: 1px solid transparent;
+}
+.dept-mini-badge .dm-code { font-weight: 800; }
+.dept-mini-badge .dm-mark { font-size: 10px; font-weight: 900; }
+
+.dept-mini-badge.is-need.dept-management {
+  background: var(--team-management-bg);
+  color: var(--team-management-text);
+  border-color: var(--team-management-accent);
+}
+.dept-mini-badge.is-need.dept-creative {
+  background: var(--team-creative-bg);
+  color: var(--team-creative-text);
+  border-color: var(--team-creative-accent);
+}
+.dept-mini-badge.is-need.dept-marketing {
+  background: var(--team-marketing-bg);
+  color: var(--team-marketing-text);
+  border-color: var(--team-marketing-accent);
+}
+.dept-mini-badge.is-need.dept-anr {
+  background: var(--team-anr-bg);
+  color: var(--team-anr-text);
+  border-color: var(--team-anr-accent);
+}
+.dept-mini-badge.is-need.is-my-dept {
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+
+.dept-mini-badge.is-none {
+  border-style: dashed;
+  opacity: 0.78;
+}
+.dept-mini-badge.is-none.dept-management {
+  background: rgba(2, 132, 199, 0.06);
+  color: var(--team-management-text);
+  border-color: var(--team-management-border);
+}
+.dept-mini-badge.is-none.dept-creative {
+  background: rgba(219, 39, 119, 0.06);
+  color: var(--team-creative-text);
+  border-color: var(--team-creative-border);
+}
+.dept-mini-badge.is-none.dept-marketing {
+  background: rgba(5, 150, 105, 0.06);
+  color: var(--team-marketing-text);
+  border-color: var(--team-marketing-border);
+}
+.dept-mini-badge.is-none.dept-anr {
+  background: rgba(217, 119, 6, 0.06);
+  color: var(--team-anr-text);
+  border-color: var(--team-anr-border);
+}
+.dept-mini-badge.is-none .dm-mark { opacity: 0.75; }
+.week-card-foot .dept-mini-badge {
+  height: 19px;
+  padding: 0 5px;
+  font-size: 10px;
+}
