@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=80';
+} from './firebase-state.js?v=81';
 import {
   canAssignAllDepartments,
   canMarkOtherDeptsNone,
@@ -36,6 +36,7 @@ import {
   isCancelledSchedule,
   isAllDeptsMarkedNone,
   isInfoOnly,
+  isTaskEffectivelyNone,
   isDesignerStaff,
   isStylistStaff,
   memoIndicatorHtml,
@@ -43,10 +44,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=80';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=80';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=80';
-import { syncMobileSelectTriggers } from './modals.js?v=80';
+} from './utils.js?v=81';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=81';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=81';
+import { syncMobileSelectTriggers } from './modals.js?v=81';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -195,11 +196,12 @@ export function renderManagersTab() {
 export function getDeptTaskCompletion(s, dept) {
   let done = 0;
   const total = dept.tasks.length;
+  const deptData = s.assignments?.[dept.key];
   for (const t of dept.tasks) {
-    const td = s.assignments?.[dept.key]?.[t.key];
+    const td = deptData?.[t.key];
     const hasLegacy =
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
-    if (td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
+    if (isTaskEffectivelyNone(deptData, dept.key, t.key) || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
       done++;
     }
   }
@@ -294,14 +296,14 @@ export function renderQuickAssignTab() {
     const comp = getDeptTaskCompletion(s, activeDept);
     const isPastQa = s.date < todayStr;
     const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
-    const isDeptAllNone = comp.isComplete && activeDept.tasks.every((t) => Boolean(s.assignments?.[activeDept.key]?.[t.key]?.none));
+    const isDeptAllNone = comp.isComplete && activeDept.tasks.every((t) => isTaskEffectivelyNone(s.assignments?.[activeDept.key], activeDept.key, t.key));
     const statusText = isDeptAllNone ? '배정 없음' : comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
     const busyMap = getMemberBusyMapForDate(s.date, s.id);
     const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
 
     const taskRowsHtml = activeDept.tasks.map((task) => {
       const td = s.assignments?.[activeDept.key]?.[task.key] || {};
-      const isNone = Boolean(td.none);
+      const isNone = isTaskEffectivelyNone(s.assignments?.[activeDept.key], activeDept.key, task.key);
       const legacyMembers =
         !s.assignments && activeDept.key === 'management' && task.key === 'field' ? (s.managers || []) : [];
       const selectedSet = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : legacyMembers));
@@ -413,7 +415,7 @@ export function renderQuickAssignTab() {
                   const allOthersResolved = others.every((d) =>
                     d.tasks.every((t) => {
                       const td = s.assignments?.[d.key]?.[t.key];
-                      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
+                      return Boolean(isTaskEffectivelyNone(s.assignments?.[d.key], d.key, t.key) || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
                     })
                   );
                   const anyOtherAssigned = others.some((d) =>

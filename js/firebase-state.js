@@ -414,7 +414,7 @@ export const DEPT_TASKS = [
     label: '매니지먼트',
     tasks: [
       { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
-      { key: 'field', label: '현장', multiple: true, vehicle: true, external: null },
+      { key: 'field', label: '현장', multiple: true, vehicle: true, external: null, extraOptions: ['개인이동'] },
       { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null, allowCustomText: true },
       { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀', extraOptions: ['외부팀', '셀프착장'], stylistOnly: true },
     ],
@@ -441,12 +441,13 @@ export const DEPT_TASKS = [
     label: 'A&R',
     tasks: [
       { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
+      { key: 'field', label: '현장', multiple: true, vehicle: false, external: null },
       { key: 'md', label: 'MD판매', multiple: true, vehicle: false, external: null },
     ],
   },
 ];
 
-export const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀', '셀프착장']);
+export const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀', '셀프착장', '개인이동']);
 
 export const VEHICLE_META = [
   { plate: '246호 1384', owner: 'management' },

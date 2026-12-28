@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=80';
+} from './firebase-state.js?v=81';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -52,15 +52,16 @@ import {
   isAdminRole,
   isDarkThemeActive,
   isInfoOnly,
+  isTaskEffectivelyNone,
   isDesignerStaff,
   isStylistStaff,
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=80';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=80';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=80';
-import { updateScheduleMapLinks } from './transit.js?v=80';
+} from './utils.js?v=81';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=81';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=81';
+import { updateScheduleMapLinks } from './transit.js?v=81';
 
 let lockedScrollY = 0;
 
@@ -409,7 +410,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
         const td = deptData[t.key];
         return td && !td.none && ((td.members && td.members.length > 0) || Boolean(getTaskCustomText(td)) || td.vehicle);
       });
-    const isAllNone = !hasAny && dept.tasks.every((t) => Boolean(deptData[t.key]?.none));
+    const isAllNone = !hasAny && dept.tasks.every((t) => isTaskEffectivelyNone(deptData, dept.key, t.key));
     const statusIndicator = hasAny
       ? '<span class="dept-dot"></span>'
       : isAllNone
@@ -426,7 +427,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
     const tasksHtml = dept.tasks
       .map((task) => {
         const td = deptData[task.key] || {};
-        const isNone = Boolean(td.none);
+        const isNone = isTaskEffectivelyNone(deptData, dept.key, task.key);
         const selected = new Set(
           Array.isArray(td.members)
             ? td.members
@@ -548,11 +549,11 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
   const otherDeptsAllResolved = otherDepts.every((d) =>
     d.tasks.every((t) => {
       const td = saved?.[d.key]?.[t.key];
-      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
+      return Boolean(isTaskEffectivelyNone(saved?.[d.key], d.key, t.key) || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
     })
   );
   const otherDeptsHasNone = otherDepts.some((d) =>
-    d.tasks.some((t) => Boolean(saved?.[d.key]?.[t.key]?.none))
+    d.tasks.some((t) => isTaskEffectivelyNone(saved?.[d.key], d.key, t.key))
   );
   const otherNoneApplied = otherDeptsAllResolved && otherDeptsHasNone;
   const otherNoneBarHtml = showOtherDeptsNoneBtn

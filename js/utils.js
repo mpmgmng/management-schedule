@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=80';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=80';
+} from './firebase-state.js?v=81';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=81';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=80';
-import { renderVehicleBoardModal } from './modals.js?v=80';
+} from './views-schedule.js?v=81';
+import { renderVehicleBoardModal } from './modals.js?v=81';
 
 export function getStoredThemeMode() {
   try {
@@ -310,6 +310,16 @@ export function isStylistStaff(s) {
 export function getTaskCustomText(td) {
   if (!td || td.none) return '';
   return String(td.otherText || '').trim();
+}
+
+export function isTaskEffectivelyNone(deptData, deptKey, taskKey) {
+  const td = deptData?.[taskKey];
+  if (td?.none) return true;
+  // [v81] A&R 현장 업무 추가 전 이미 A&R 전체 없음(comm·md 모두 none) 처리된 기존 일정 하위 호환
+  if (deptKey === 'anr' && taskKey === 'field' && !td) {
+    return Boolean(deptData?.comm?.none) && Boolean(deptData?.md?.none);
+  }
+  return false;
 }
 
 export function getTaskExtraOptions(task) {
@@ -830,8 +840,13 @@ function formatScheduleAssignmentSummary(s) {
       parts.push(`마케팅 - ${mktFieldMembers.join(', ')}`);
     }
 
-    // 4. A&R: 소통 제외 · MD판매
+    // 4. A&R: 소통 제외 · 현장 → MD판매
     const anr = s.assignments.anr || {};
+    const anrFieldTd = anr.field;
+    const anrFieldMembers = (anrFieldTd && !anrFieldTd.none && Array.isArray(anrFieldTd.members)) ? anrFieldTd.members : [];
+    if (anrFieldMembers.length > 0) {
+      parts.push(`A&R 현장 - ${anrFieldMembers.join(', ')}`);
+    }
     const mdTd = anr.md;
     const mdMembers = (mdTd && !mdTd.none && Array.isArray(mdTd.members)) ? mdTd.members : [];
     if (mdMembers.length > 0) {
@@ -1421,8 +1436,7 @@ export function isAllDeptsMarkedNone(s) {
     const deptData = s.assignments[dept.key];
     if (!deptData) return false;
     for (const task of dept.tasks) {
-      const td = deptData[task.key];
-      if (!td || !td.none) return false;
+      if (!isTaskEffectivelyNone(deptData, dept.key, task.key)) return false;
     }
   }
   return true;
@@ -1434,11 +1448,12 @@ export function getDeptAssignmentState(s, deptKey) {
   let assignedCnt = 0;
   let noneCnt = 0;
   const total = dept.tasks.length;
+  const deptData = s.assignments?.[dept.key];
   for (const t of dept.tasks) {
-    const td = s.assignments?.[dept.key]?.[t.key];
+    const td = deptData?.[t.key];
     const hasLegacy =
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
-    if (td?.none) {
+    if (isTaskEffectivelyNone(deptData, dept.key, t.key)) {
       noneCnt++;
     } else if ((Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
       assignedCnt++;
