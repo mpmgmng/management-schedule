@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=89';
+} from './firebase-state.js?v=90';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=89';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=89';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=89';
-import { renderAnnualTab } from './views-annual.js?v=89';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=89';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=89';
+} from './utils.js?v=90';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=90';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=90';
+import { renderAnnualTab } from './views-annual.js?v=90';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=90';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=90';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -513,6 +513,7 @@ export function renderSchedulesTab() {
   $('chipHideCancelled').classList.toggle('is-on', !state.filters.hideCancelled);
   $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
   $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
+  $('chipCollapseAssign')?.classList.toggle('is-on', Boolean(state.mobileCollapseAssign));
   renderMyChangesBannerInto($('myChangesBannerSchedules'));
 
   $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
@@ -544,15 +545,41 @@ export function cancelledBadgeHtml(s) {
   return parts.join('');
 }
 
-function renderDeptStatusChip(kind, depts, isMyDept = false) {
+function buildDeptStatusTipPayload(kind, depts, s = null) {
+  const isNone = kind === 'none';
+  const rows = (depts || []).map((dept) => {
+    if (isNone) {
+      return { deptKey: dept.key, deptLabel: dept.label, detail: '전체 업무 배정 없음 확정' };
+    }
+    const missingTasks = [];
+    const deptData = s?.assignments?.[dept.key];
+    for (const t of dept.tasks) {
+      const td = deptData?.[t.key];
+      const hasVal = Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
+      if (!hasVal) missingTasks.push(t.label);
+    }
+    return {
+      deptKey: dept.key,
+      deptLabel: dept.label,
+      detail: missingTasks.length > 0 ? `미배정 · ${missingTasks.join(', ')}` : '담당자 배정 필요',
+    };
+  });
+  return {
+    kind,
+    label: isNone ? '배정 없음 확정' : '담당자 배정 필요',
+    rows,
+  };
+}
+
+function renderDeptStatusChip(kind, depts, isMyDept = false, s = null) {
   if (!depts || depts.length === 0) return '';
   const isNone = kind === 'none';
   const label = isNone ? '배정 없음' : '배정 필요';
-  const titleText = `${depts.map((d) => d.label).join(' · ')} ${label}`;
+  const tipPayload = buildDeptStatusTipPayload(kind, depts, s);
   const itemsHtml = depts
     .map((d) => `<span class="dsc-item"><i class="dsc-dot dept-${d.key}" aria-hidden="true"></i>${esc(d.label)}</span>`)
     .join('<span class="dsc-sep" aria-hidden="true">·</span>');
-  return `<span class="dept-status-chip ${isNone ? 'is-none' : 'is-need'} ${isMyDept ? 'is-my-dept' : ''}" title="${esc(titleText)}"><span class="dsc-label">${label}</span><span class="dsc-list">${itemsHtml}</span></span>`;
+  return `<span class="dept-status-chip is-interactive ${isNone ? 'is-none' : 'is-need'} ${isMyDept ? 'is-my-dept' : ''}" data-status-tip="${esc(JSON.stringify(tipPayload))}"><span class="dsc-label">${label}</span><span class="dsc-list">${itemsHtml}</span></span>`;
 }
 
 function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys, todayStr = getTodayKstStr()) {
@@ -579,8 +606,8 @@ function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys, todayStr = getTo
   }
 
   const parts = [];
-  if (needDepts.length > 0) parts.push(renderDeptStatusChip('need', needDepts, hasOwnNeed));
-  if (noneDepts.length > 0) parts.push(renderDeptStatusChip('none', noneDepts, false));
+  if (needDepts.length > 0) parts.push(renderDeptStatusChip('need', needDepts, hasOwnNeed, s));
+  if (noneDepts.length > 0) parts.push(renderDeptStatusChip('none', noneDepts, false, s));
   return parts.join('');
 }
 
@@ -595,7 +622,8 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
     return '<span class="badge badge-info">정보 확인용</span>';
   }
   if (isAllDeptsMarkedNone(s)) {
-    return '<span class="badge badge-none-confirmed" title="전 부서 배정 없음">배정 없음</span>';
+    const allNoneTip = buildDeptStatusTipPayload('none', DEPT_TASKS, s);
+    return `<span class="badge badge-none-confirmed is-interactive" data-status-tip="${esc(JSON.stringify(allNoneTip))}">배정 없음</span>`;
   }
 
   const curUser = cachedUser || getEffectiveUser();
@@ -608,6 +636,7 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
       const deptData = s.assignments[dept.key];
       if (!deptData) continue;
       const names = new Set();
+      const otherTextSet = new Set();
       const tipRows = [];
       for (const task of dept.tasks) {
         const td = deptData[task.key];
@@ -615,7 +644,10 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
         const tOther = getTaskCustomText(td);
         if (tMembers.length > 0 || tOther) {
           for (const m of tMembers) names.add(m);
-          if (tOther) names.add(tOther);
+          if (tOther) {
+            names.add(tOther);
+            otherTextSet.add(tOther);
+          }
           const extList = tMembers.filter((m) => EXTERNAL_LABELS.has(m));
           if (tOther) extList.push(`기타(${tOther})`);
           tipRows.push({
@@ -630,7 +662,7 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
         assignedDeptKeys.add(dept.key);
         const tipAttr = tipRows.length > 0 ? ` data-dept-tip="${esc(JSON.stringify(tipRows))}"` : '';
         const namesHtml = Array.from(names)
-          .map((n) => `<span class="dept-name-item">${esc(n)}</span>`)
+          .map((n) => `<span class="dept-name-item${otherTextSet.has(n) ? ' is-other-text' : ''}">${esc(n)}</span>`)
           .join('<span class="dept-name-sep" aria-hidden="true">·</span>');
         chips.push(
           `<span class="dept-chip dept-${dept.key}"${tipAttr}><span class="dept-tag">${esc(dept.label)}</span><span class="dept-names">${namesHtml}</span></span>`
@@ -661,7 +693,7 @@ export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
 
   const ownLeadDept = !isCancelledSchedule(s) ? getOwnLeadDeptDef(curUser) : null;
   if (ownLeadDept && (!s.date || s.date >= todayStr)) {
-    return `<div class="dept-assign-wrap"><span class="badge badge-unassigned">미배정</span>${renderDeptStatusChip('need', [ownLeadDept], true)}</div>`;
+    return `<div class="dept-assign-wrap"><span class="badge badge-unassigned">미배정</span>${renderDeptStatusChip('need', [ownLeadDept], true, s)}</div>`;
   }
   return '<span class="badge badge-unassigned">미배정</span>';
 }
@@ -676,19 +708,59 @@ function buildDesktopScheduleRowHtml(s, conflicts, curUser = null, todayStr = ''
   const theme = getArtistTheme(s);
   const isCancelled = isCancelledSchedule(s);
   const conf = conflicts.get(s.id);
-  const confHtml = conf ? ` ${buildConflictBadgeHtml(s, conf)}` : '';
+  const confHtml = conf ? `${buildConflictBadgeHtml(s, conf, { compact: true })} ` : '';
   return `
           <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
             <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
               ${esc(timeLabel(s))}
             </td>
             <td>
-              <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
+              <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${confHtml}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
               ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
             </td>
-            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s, curUser, todayStr)}${confHtml}</div></td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s, curUser, todayStr)}</div></td>
           </tr>
         `;
+}
+
+function buildMobileAssignSummaryLine(s, curUser, todayStr) {
+  if (s.visibility === 'private') return `${s.createdByName || '개인'} · 비공개`;
+  if (isAttendanceSchedule(s)) return '근태';
+  if (isInfoOnly(s)) return '정보 확인용';
+  if (isAllDeptsMarkedNone(s)) return '전 부서 배정 없음';
+
+  const parts = [];
+  if (s.assignments) {
+    for (const dept of DEPT_TASKS) {
+      const dd = s.assignments[dept.key];
+      if (!dd) continue;
+      const names = [];
+      for (const task of dept.tasks) {
+        const td = dd[task.key];
+        if (td && !td.none) {
+          if (Array.isArray(td.members)) {
+            for (const m of td.members) if (!names.includes(m)) names.push(m);
+          }
+          const ot = getTaskCustomText(td);
+          if (ot && !names.includes(ot)) names.push(ot);
+        }
+      }
+      if (names.length > 0) {
+        const shortN = names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0];
+        parts.push(`${dept.label} ${shortN}`);
+      }
+    }
+  } else if ((s.managers || []).length > 0) {
+    const ms = s.managers;
+    parts.push(ms.length > 1 ? `${ms[0]} 외 ${ms.length - 1}` : ms[0]);
+  }
+
+  if (parts.length > 0) return parts.join(' · ');
+  const ownLead = getOwnLeadDeptDef(curUser);
+  if (ownLead && (!s.date || s.date >= todayStr) && getDeptAssignmentState(s, ownLead.key) !== 'none') {
+    return `${ownLead.label} 배정 필요`;
+  }
+  return '미배정';
 }
 
 function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = '') {
@@ -696,6 +768,19 @@ function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = ''
   const theme = getArtistTheme(s);
   const isCancelled = isCancelledSchedule(s);
   const conf = conflicts.get(s.id);
+  const mgrHtml = managerCellHtml(s, curUser, todayStr);
+  const collapseAssign = Boolean(state.mobileCollapseAssign) && !isInfoOnly(s) && !isAttendanceSchedule(s) && s.visibility !== 'private';
+  const statusBlockHtml = collapseAssign
+    ? `
+          <div class="card-status-right is-collapsible">
+            <div class="m-assign-collapse-bar" data-toggle-card-assign="1" role="button" tabindex="0" aria-expanded="false">
+              <span class="m-assign-summary">${esc(buildMobileAssignSummaryLine(s, curUser, todayStr))}</span>
+              <span class="m-assign-caret" aria-hidden="true">▾</span>
+            </div>
+            <div class="m-assign-expand-body hidden">${mgrHtml}</div>
+          </div>`
+    : `<div class="card-status-right">${mgrHtml}</div>`;
+
   return `
         <button type="button" class="schedule-card ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
           <div class="card-top">
@@ -707,7 +792,7 @@ function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = ''
           </div>
           <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
           ${s.location ? `<div class="card-loc">${esc(s.location)}</div>` : ''}
-          <div class="card-status-right">${managerCellHtml(s, curUser, todayStr)}</div>
+          ${statusBlockHtml}
         </button>
       `;
 }
@@ -1601,7 +1686,7 @@ export function showDeptTooltip(chip) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = chip;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip', 'is-status-tip');
   try {
     const rows = JSON.parse(chip.dataset.deptTip || '[]');
     floatingTip.innerHTML = rows
@@ -1677,7 +1762,7 @@ export function showCalDayTooltip(cell) {
     const tags = [];
     if (isCancelledSchedule(s)) tags.push(`<span class="cal-tip-tag is-cancel">${s.daouDeleted ? '다우 취소' : '취소'}</span>`);
     if (s.visibility === 'private') tags.push('<span class="cal-tip-tag is-priv">비공개</span>');
-    if (conf) tags.push(`<span class="cal-tip-tag is-conf">충돌 ${conf.length}</span>`);
+    if (conf) tags.push('<span class="cal-tip-tag is-conf">충돌</span>');
     if (String(s.memo || '').trim()) tags.push('<span class="cal-tip-tag">메모</span>');
     return `
       <div class="cal-tip-item ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--tip-accent:${theme.accent};">
@@ -1696,7 +1781,7 @@ export function showCalDayTooltip(cell) {
   }
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = cell;
-  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip', 'is-conflict-tip');
+  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip');
   floatingTip.classList.add('is-cal-preview');
   floatingTip.innerHTML = `
     <div class="cal-tip-head">
@@ -1740,9 +1825,50 @@ export function hideDeptTooltip() {
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = null;
   floatingTip.classList.add('hidden');
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip', 'is-conflict-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip');
 }
 
+
+
+export function showStatusTooltip(el) {
+  if (!el) return;
+  clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = el;
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip');
+  floatingTip.classList.add('is-status-tip');
+  try {
+    const data = JSON.parse(el.dataset.statusTip || '{}');
+    const isNone = data.kind === 'none';
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+    const headCls = isNone ? 'is-none' : 'is-need';
+    const rowsHtml = rows.map((r) => `
+      <div class="tip-status-row">
+        <span class="tip-status-dept"><i class="dsc-dot dept-${esc(r.deptKey || 'management')}" aria-hidden="true"></i>${esc(r.deptLabel || '')}</span>
+        <span class="tip-status-detail">${esc(r.detail || '')}</span>
+      </div>
+    `).join('');
+    floatingTip.innerHTML = `
+      <div class="tip-status-head ${headCls}">${esc(data.label || (isNone ? '배정 없음 확정' : '담당자 배정 필요'))}</div>
+      ${rowsHtml}
+    `;
+  } catch (_) {
+    floatingTip.textContent = el.textContent || '';
+  }
+  floatingTip.classList.remove('hidden');
+  const rect = el.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.right - tipRect.width, vw - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
+}
 
 export function showConflictTooltip(el) {
   if (!el) return;
@@ -1752,7 +1878,7 @@ export function showConflictTooltip(el) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-status-tip');
   floatingTip.classList.add('is-conflict-tip');
   try {
     const data = JSON.parse(el.dataset.conflictTip || '{}');
@@ -1795,7 +1921,7 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip');
   floatingTip.classList.add('is-busy-tip');
   floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
   if (mobileConfirmHint && el.classList) {
@@ -1836,7 +1962,7 @@ export function showMyChangesTooltip(el) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip');
   floatingTip.classList.add('is-changes-tip');
 
   const rows = entries.map(({ schedule: s, info }) => {

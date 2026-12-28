@@ -1,16 +1,17 @@
 // MPMG MUSIC Schedule v55 — transit.js
 
-import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=89';
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=90';
 import {
   canUseManagementTools,
   esc,
   getEffectiveUser,
   getTodayKstStr,
   pad2,
+  copyTextToClipboard,
   showToast,
   timeToMin,
-} from './utils.js?v=89';
-import { openModal } from './modals.js?v=89';
+} from './utils.js?v=90';
+import { openModal } from './modals.js?v=90';
 
 export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
 
@@ -340,12 +341,13 @@ function syncMngTimeTriggerUI() {
   const pill = $('btnMngTimeTrigger');
   if (!pill) return;
   const val = getMngTargetArrivalTime();
+  const modeSuffix = appRuntime.mngTransitMode === 'depart' ? '출발' : '도착';
   if (val) {
     pill.classList.add('is-set');
-    pill.innerHTML = `${MNG_ICONS.clock}<span>${esc(val)} 도착</span>`;
+    pill.innerHTML = `${MNG_ICONS.clock}<span>${esc(val)} ${modeSuffix}</span>`;
   } else {
     pill.classList.remove('is-set');
-    pill.innerHTML = `${MNG_ICONS.clock}<span>도착 시각</span>`;
+    pill.innerHTML = `${MNG_ICONS.clock}<span>${modeSuffix} 시각</span>`;
   }
 }
 
@@ -400,23 +402,232 @@ export function openMngTimePicker() {
   openModal('mngTimeModal');
 }
 
+const WP_LABEL_PRESETS = ['헤메', '픽업', '식사', '리허설', '경유'];
+const WP_STAY_PRESETS = [0, 30, 60, 90, 120, 150, 180];
+const BUFFER_PRESETS = [0, 15, 30, 45, 60];
+const RECENT_PLACES_STORAGE_KEY = 'mpmg_recent_places_v1';
+
+export function createDefaultWaypoint(preset = {}) {
+  return {
+    addr: String(preset.addr || ''),
+    coord: preset.coord || null,
+    stayMin: Number.isFinite(Number(preset.stayMin)) ? Math.max(0, Number(preset.stayMin)) : 120,
+    label: String(preset.label || '헤메'),
+  };
+}
+
+function normalizeWpObj(wp) {
+  if (typeof wp === 'string') {
+    return createDefaultWaypoint({ addr: wp, stayMin: 0, label: '경유' });
+  }
+  if (!wp || typeof wp !== 'object') return createDefaultWaypoint();
+  return {
+    addr: String(wp.addr || ''),
+    coord: wp.coord && Number.isFinite(wp.coord.lat) && Number.isFinite(wp.coord.lng) ? wp.coord : null,
+    stayMin: Math.max(0, Math.min(720, Math.round(Number(wp.stayMin || 0)))),
+    label: String(wp.label || '헤메').trim() || '경유',
+  };
+}
+
+function getNormalizedWaypoints() {
+  if (!Array.isArray(appRuntime.mngWaypoints)) appRuntime.mngWaypoints = [];
+  appRuntime.mngWaypoints = appRuntime.mngWaypoints.slice(0, 2).map(normalizeWpObj);
+  return appRuntime.mngWaypoints;
+}
+
+function getActiveWaypointObjs() {
+  return getNormalizedWaypoints()
+    .map((wp) => ({ ...wp, addr: normalizeCompanyLocation(wp.addr) }))
+    .filter((wp) => Boolean(wp.addr || wp.coord));
+}
+
+function formatClockMinutes(totalMins) {
+  if (!Number.isFinite(totalMins)) return '';
+  let m = Math.round(totalMins);
+  let prefix = '';
+  if (m < 0) {
+    m += 1440;
+    prefix = '전날 ';
+  } else if (m >= 1440) {
+    m -= 1440;
+    prefix = '익일 ';
+  }
+  return `${prefix}${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
+}
+
+function getCurrentArrivalBufferMin() {
+  const b = Number(appRuntime.mngArrivalBufferMin);
+  return Number.isFinite(b) && b >= 0 ? Math.round(b) : MNG_ARRIVAL_BUFFER_MIN;
+}
+
 function computeTimeBeforeTarget(totalMinutes) {
   const targetVal = getMngTargetArrivalTime();
   if (!targetVal) return '';
   const targetMin = timeToMin(targetVal);
   if (targetMin === null || !Number.isFinite(totalMinutes)) return '';
-  let depMin = targetMin - Math.round(totalMinutes);
-  let prevDay = false;
-  if (depMin < 0) {
-    depMin += 1440;
-    prevDay = true;
-  }
-  return `${prevDay ? '전날 ' : ''}${pad2(Math.floor(depMin / 60) % 24)}:${pad2(depMin % 60)}`;
+  return formatClockMinutes(targetMin - Math.round(totalMinutes));
 }
 
-function computeRecommendedDeparture(durationMin, extraBuffer = MNG_ARRIVAL_BUFFER_MIN) {
-  const t = computeTimeBeforeTarget(Math.round(durationMin) + extraBuffer);
-  return t ? `${t} 출발` : '';
+function computeRecommendedDeparture(durationMin, extraBuffer = getCurrentArrivalBufferMin()) {
+  const staySum = getActiveWaypointObjs().reduce((acc, wp) => acc + (wp.stayMin || 0), 0);
+  const mode = appRuntime.mngTransitMode === 'depart' ? 'depart' : 'arrive';
+  const targetVal = getMngTargetArrivalTime();
+  if (!targetVal) return '';
+  const baseMin = timeToMin(targetVal);
+  if (baseMin === null) return '';
+  const totalElapsed = Math.round(durationMin) + staySum;
+  if (mode === 'depart') {
+    return `${formatClockMinutes(baseMin + totalElapsed)} 도착`;
+  }
+  const dep = formatClockMinutes(baseMin - totalElapsed - extraBuffer);
+  return dep ? `${dep} 출발` : '';
+}
+
+function extractShortPlaceTag(rawAddr) {
+  const clean = String(rawAddr || '').trim();
+  if (!clean) return '';
+  if (clean === MNG_OFFICE_ORIGIN || /서강로\s*78/.test(clean)) return '사무실';
+  const beforeParen = clean.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const seg = beforeParen.split(/[,/]/)[0].trim();
+  return seg.length > 18 ? `${seg.slice(0, 18)}…` : seg;
+}
+
+function inferDestEventLabel(scheduleCtx) {
+  const txt = `${scheduleCtx?.title || ''} ${scheduleCtx?.memo || ''}`;
+  if (/리허설/.test(txt)) return '리허설 시작';
+  if (/공연|콘서트|페스티벌|쇼케이스/.test(txt)) return '공연 시작';
+  if (/촬영|녹화|뮤비|MV/i.test(txt)) return '촬영 시작';
+  if (/라디오|생방|방송/.test(txt)) return '방송 시작';
+  if (/미팅|회의/.test(txt)) return '미팅 시작';
+  return '일정 시작';
+}
+
+function buildTransitTimelineModel(routeObj) {
+  if (!routeObj || routeObj.isError || routeObj.isIdle || routeObj.isLoading || routeObj.isSame || routeObj.isSea) {
+    return null;
+  }
+  const targetVal = getMngTargetArrivalTime();
+  const baseMin = timeToMin(targetVal);
+  if (baseMin === null) return null;
+
+  const activeWps = getActiveWaypointObjs();
+  const legs = Array.isArray(routeObj.legs) && routeObj.legs.length === activeWps.length + 1
+    ? routeObj.legs.map((lg) => Math.max(1, Math.round(lg.durationMin || 0)))
+    : activeWps.length === 0
+      ? [Math.max(1, Math.round(routeObj.durationMin || 0))]
+      : null;
+  if (!legs) return null;
+
+  const totalDrive = legs.reduce((a, b) => a + b, 0);
+  const totalStay = activeWps.reduce((a, wp) => a + (wp.stayMin || 0), 0);
+  const bufferMin = getCurrentArrivalBufferMin();
+  const mode = appRuntime.mngTransitMode === 'depart' ? 'depart' : 'arrive';
+
+  const originText = $('mngOriginInput')?.value || routeObj.originName || MNG_OFFICE_ORIGIN;
+  const destText = $('mngDestInput')?.value || routeObj.destName || '현장';
+  const originShort = extractShortPlaceTag(originText) || '사무실';
+  const destShort = extractShortPlaceTag(destText) || '현장';
+  const destEventLabel = appRuntime.mngDestEventLabel || '일정 시작';
+
+  const startMin = mode === 'depart' ? baseMin : (baseMin - bufferMin - totalDrive - totalStay);
+  const steps = [];
+  let cursor = startMin;
+
+  if (activeWps.length === 0) {
+    const startDesc = originShort === '사무실'
+      ? '사무실 출발 → 현장 이동'
+      : `${originShort} 출발 → 현장 이동`;
+    steps.push({ time: formatClockMinutes(cursor), text: startDesc, meta: `이동 ${formatCompactDuration(legs[0])}`, tone: 'origin' });
+    cursor += legs[0];
+    steps.push({
+      time: formatClockMinutes(cursor),
+      text: `현장 도착 @${destShort}`,
+      meta: bufferMin > 0 ? `여유 ${bufferMin}분` : '',
+      tone: 'dest',
+    });
+    if (bufferMin > 0) {
+      cursor += bufferMin;
+      steps.push({ time: formatClockMinutes(cursor), text: destEventLabel, meta: '', tone: 'event' });
+    }
+  } else {
+    const firstWp = activeWps[0];
+    const firstWpTarget = firstWp.label === '헤메' ? '헤메샵' : firstWp.label;
+    const startPhrase = originShort === '사무실'
+      ? (firstWp.label === '헤메' ? `사무실에서 환복 후 ${firstWpTarget}으로 이동` : `사무실 출발 → ${firstWpTarget} 이동`)
+      : `${originShort} 출발 → ${firstWpTarget} 이동`;
+    steps.push({
+      time: formatClockMinutes(cursor),
+      text: startPhrase,
+      meta: `이동 ${formatCompactDuration(legs[0])}`,
+      tone: 'origin',
+    });
+    cursor += legs[0];
+
+    activeWps.forEach((wp, idx) => {
+      const wpTag = extractShortPlaceTag(wp.addr) || `경유${idx + 1}`;
+      const isLastWp = idx === activeWps.length - 1;
+      const nextLegMin = legs[idx + 1] || 0;
+      const nextTargetLbl = isLastWp
+        ? '현장'
+        : (activeWps[idx + 1].label === '헤메' ? '헤메샵' : activeWps[idx + 1].label);
+
+      if (wp.stayMin > 0) {
+        const arriveVerb = wp.label === '헤메' ? '샵 도착 후 헤메 시작' : `${wp.label} 도착 · 시작`;
+        steps.push({
+          time: formatClockMinutes(cursor),
+          text: `${arriveVerb} @${wpTag}`,
+          meta: `${wp.label} ${formatCompactDuration(wp.stayMin)}`,
+          tone: 'stay',
+        });
+        cursor += wp.stayMin;
+        steps.push({
+          time: formatClockMinutes(cursor),
+          text: `${wp.label} 종료 후 ${nextTargetLbl}으로 이동`,
+          meta: `이동 ${formatCompactDuration(nextLegMin)}`,
+          tone: 'move',
+        });
+      } else {
+        steps.push({
+          time: formatClockMinutes(cursor),
+          text: `${wp.label} 경유 @${wpTag} → ${nextTargetLbl} 이동`,
+          meta: `이동 ${formatCompactDuration(nextLegMin)}`,
+          tone: 'move',
+        });
+      }
+      cursor += nextLegMin;
+    });
+
+    steps.push({
+      time: formatClockMinutes(cursor),
+      text: `현장 도착 @${destShort}`,
+      meta: bufferMin > 0 ? `여유 ${bufferMin}분` : '',
+      tone: 'dest',
+    });
+    if (bufferMin > 0) {
+      cursor += bufferMin;
+      steps.push({ time: formatClockMinutes(cursor), text: destEventLabel, meta: '', tone: 'event' });
+    }
+  }
+
+  const copyText = steps.map((st) => `${st.time} ${st.text}`).join('\n');
+  return { steps, copyText, totalDrive, totalStay, bufferMin, mode };
+}
+
+export async function copyMngTimelineText() {
+  const txt = String(appRuntime.mngTimelineCopyText || '').trim();
+  if (!txt) {
+    showToast('복사할 이동 타임라인이 없습니다. 도착/출발 시각을 먼저 설정해 주세요.', 'warn');
+    return;
+  }
+  const ok = await copyTextToClipboard(txt);
+  showToast(ok ? '이동 타임라인이 클립보드에 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'default' : 'warn');
+}
+
+export function refreshMngDriveCardView() {
+  syncMngTimeTriggerUI();
+  if (currentMngRouteInfo) {
+    renderDriveCard(currentMngRouteInfo);
+  }
 }
 
 function formatCompactDuration(mins) {
@@ -436,9 +647,7 @@ function calcLegMinutes(depHHMM, arrHHMM) {
 }
 
 function getActiveMngWaypoints() {
-  return appRuntime.mngWaypoints
-    .map((w) => normalizeCompanyLocation(w || ''))
-    .filter(Boolean);
+  return getActiveWaypointObjs().map((wp) => wp.addr).filter(Boolean);
 }
 
 export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
@@ -446,20 +655,40 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
   const addBtn = $('btnMngAddWaypoint');
   if (!container) return;
 
-  const wpCount = appRuntime.mngWaypoints.length;
+  const wps = getNormalizedWaypoints();
+  const wpCount = wps.length;
   if (addBtn) addBtn.classList.toggle('hidden', wpCount >= 2);
 
-  const wpRowsHtml = appRuntime.mngWaypoints.map((val, idx) => {
+  const wpRowsHtml = wps.map((wp, idx) => {
     const lbl = wpCount > 1 ? `경유${idx + 1}` : '경유';
+    const labelChips = WP_LABEL_PRESETS.map(
+      (l) => `<button type="button" class="mng-wp-mini-chip ${wp.label === l ? 'active' : ''}" data-wp-label="${esc(l)}" data-wp-idx="${idx}">${esc(l)}</button>`
+    ).join('');
+    const stayChips = WP_STAY_PRESETS.map((mins) => {
+      const txt = mins === 0 ? '0분' : mins < 60 ? `${mins}분` : mins % 60 === 0 ? `${mins / 60}h` : `${(mins / 60).toFixed(1)}h`;
+      return `<button type="button" class="mng-wp-mini-chip ${wp.stayMin === mins ? 'active' : ''}" data-wp-stay="${mins}" data-wp-idx="${idx}">${txt}</button>`;
+    }).join('');
     return `
-      <label class="mng-stepper-row">
+      <div class="mng-stepper-row is-wp-block">
         <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-waypoint"></span></span>
-        <span class="mng-row-body">
-          <span class="mng-row-lbl is-wp">${lbl}</span>
-          <input type="text" class="mng-addr-input mng-wp-input" data-wp-idx="${idx}" value="${esc(val)}" placeholder="경유지 주소 입력" autocomplete="off" />
-          <button type="button" class="mng-row-mini-btn" data-mng-remove-wp="${idx}" aria-label="경유지 삭제">${MNG_ICONS.remove}</button>
-        </span>
-      </label>
+        <div class="mng-wp-body-col">
+          <div class="mng-row-body">
+            <span class="mng-row-lbl is-wp">${lbl}</span>
+            <input type="text" class="mng-addr-input mng-wp-input" data-wp-idx="${idx}" data-place-ac="wp" value="${esc(wp.addr)}" placeholder="헤메샵 · 경유지 장소 검색" autocomplete="off" />
+            <button type="button" class="mng-row-mini-btn" data-mng-remove-wp="${idx}" aria-label="경유지 삭제">${MNG_ICONS.remove}</button>
+          </div>
+          <div class="mng-wp-stay-bar">
+            <div class="mng-wp-chip-group" aria-label="경유 활동">${labelChips}</div>
+            <div class="mng-wp-stay-right">
+              <div class="mng-wp-chip-group" aria-label="체류 소요시간">${stayChips}</div>
+              <label class="mng-wp-min-box" title="소요시간 직접 입력(분)">
+                <input type="number" class="mng-wp-min-input" data-wp-stay-input="${idx}" min="0" max="720" step="5" value="${wp.stayMin}" aria-label="소요시간(분)" />
+                <span>분</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
   }).join('');
 
@@ -468,7 +697,7 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
       <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-origin"></span></span>
       <span class="mng-row-body">
         <span class="mng-row-lbl">출발</span>
-        <input type="text" id="mngOriginInput" class="mng-addr-input" value="${esc(originVal)}" placeholder="출발지 입력" autocomplete="off" />
+        <input type="text" id="mngOriginInput" class="mng-addr-input" data-place-ac="origin" value="${esc(originVal)}" placeholder="출발지 장소·주소 검색" autocomplete="off" />
         <button type="button" id="btnMngMyLocation" class="mng-row-mini-btn ${appRuntime.mngOriginGps ? 'is-gps-active' : ''}" aria-label="현재 위치로 출발지 설정">${MNG_ICONS.gps}</button>
       </span>
     </label>
@@ -477,7 +706,7 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
       <span class="mng-row-rail" aria-hidden="true"><span class="mng-rail-dot is-dest"></span></span>
       <span class="mng-row-body">
         <span class="mng-row-lbl">도착</span>
-        <input type="text" id="mngDestInput" class="mng-addr-input" value="${esc(destVal)}" placeholder="도착지 입력" autocomplete="off" />
+        <input type="text" id="mngDestInput" class="mng-addr-input" data-place-ac="dest" value="${esc(destVal)}" placeholder="도착지 장소·주소 검색" autocomplete="off" />
       </span>
     </label>
   `;
@@ -555,6 +784,7 @@ function renderDriveCard(obj) {
   if (!card) return;
 
   currentMngRouteInfo = obj && !obj.isError && !obj.isIdle && !obj.isLoading ? obj : null;
+  if (!currentMngRouteInfo || obj.isSame || obj.isSea) { appRuntime.mngTimelineCopyText = ''; const tlHide = $('mngTimelineBox'); if (tlHide) { tlHide.classList.add('hidden'); tlHide.innerHTML = ''; } }
 
   if (!obj || obj.isIdle) {
     card.className = 'mng-drive-card is-idle';
@@ -585,17 +815,18 @@ function renderDriveCard(obj) {
   const durText = formatCompactDuration(obj.durationMin);
   const kmNum = Number(obj.distanceKm || 0);
   const kmText = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
-  const depPill = computeRecommendedDeparture(obj.durationMin, MNG_ARRIVAL_BUFFER_MIN);
+  const activeWps = getActiveWaypointObjs();
+  const totalStayMin = activeWps.reduce((acc, wp) => acc + (wp.stayMin || 0), 0);
+  const bufMin = getCurrentArrivalBufferMin();
+  const depPill = computeRecommendedDeparture(obj.durationMin, bufMin);
   const subParts = [kmText];
+  if (totalStayMin > 0) subParts.push(`체류 ${formatCompactDuration(totalStayMin)}`);
   if (obj.toll > 0) subParts.push(`통행료 ${obj.toll.toLocaleString('ko-KR')}원`);
   subParts.push(obj.isLive ? '최단시간' : '예상 경로');
 
   let legsHtml = '';
   if (Array.isArray(obj.legs) && obj.legs.length > 1) {
-    const stopLabels =
-      obj.legs.length === 2
-        ? ['출발', '경유', '도착']
-        : ['출발', '경유1', '경유2', '도착'];
+    const stopLabels = ['출발', ...activeWps.map((wp, idx) => wp.label || `경유${idx + 1}`), '도착'];
     const legChips = obj.legs.map((leg, i) => {
       const fromLbl = stopLabels[i] || `구간${i + 1}`;
       const toLbl = stopLabels[i + 1] || '도착';
@@ -603,6 +834,10 @@ function renderDriveCard(obj) {
     });
     legsHtml = `<div class="mng-legs-strip">${legChips.join('')}</div>`;
   }
+
+  const departSubTxt = appRuntime.mngTransitMode === 'depart'
+    ? `총 ${formatCompactDuration(obj.durationMin + totalStayMin)}`
+    : `여유 ${bufMin}분`;
 
   card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
   card.innerHTML = `
@@ -614,9 +849,47 @@ function renderDriveCard(obj) {
       </div>
       <div class="mng-drive-sub">${esc(subParts.join(' · '))}</div>
     </div>
-    ${depPill ? `<div class="mng-drive-right"><span class="mng-depart-pill">${esc(depPill)}</span><span class="mng-depart-sub">여유 ${MNG_ARRIVAL_BUFFER_MIN}분</span></div>` : ''}
+    ${depPill ? `<div class="mng-drive-right"><span class="mng-depart-pill">${esc(depPill)}</span><span class="mng-depart-sub">${esc(departSubTxt)}</span></div>` : ''}
     ${legsHtml}
   `;
+
+  const tlBox = $('mngTimelineBox');
+  if (tlBox) {
+    const tl = buildTransitTimelineModel(obj);
+    if (!tl || tl.steps.length === 0) {
+      appRuntime.mngTimelineCopyText = '';
+      tlBox.classList.add('hidden');
+      tlBox.innerHTML = '';
+    } else {
+      appRuntime.mngTimelineCopyText = tl.copyText;
+      const mode = tl.mode;
+      const bufChips = BUFFER_PRESETS.map(
+        (b) => `<button type="button" class="mng-tl-mini-btn ${bufMin === b ? 'active' : ''}" data-mng-buffer="${b}">${b}분</button>`
+      ).join('');
+      const rowsHtml = tl.steps.map((st) => `
+        <div class="mng-tl-row is-${st.tone}">
+          <span class="mng-tl-time">${esc(st.time)}</span>
+          <span class="mng-tl-dot" aria-hidden="true"></span>
+          <span class="mng-tl-desc">${esc(st.text)}</span>
+          ${st.meta ? `<span class="mng-tl-meta">${esc(st.meta)}</span>` : ''}
+        </div>
+      `).join('');
+      tlBox.classList.remove('hidden');
+      tlBox.innerHTML = `
+        <div class="mng-tl-head">
+          <div class="mng-tl-head-left">
+            <div class="mng-tl-mode-seg" role="tablist">
+              <button type="button" class="mng-tl-mode-btn ${mode === 'arrive' ? 'active' : ''}" data-mng-mode="arrive">도착 역산</button>
+              <button type="button" class="mng-tl-mode-btn ${mode === 'depart' ? 'active' : ''}" data-mng-mode="depart">출발 계산</button>
+            </div>
+            ${mode === 'arrive' ? `<div class="mng-tl-buf-wrap"><span class="mng-tl-buf-lbl">여유</span>${bufChips}</div>` : ''}
+          </div>
+          <button type="button" id="btnCopyMngTimeline" class="btn btn-sm mng-tl-copy-btn">타임라인 복사</button>
+        </div>
+        <div class="mng-tl-list">${rowsHtml}</div>
+      `;
+    }
+  }
 }
 
 function buildFlightSearchUrl(origin, dest, schDate, schTitle = '') {
@@ -677,9 +950,10 @@ export async function calculateMngDriveTime(forceRefresh = false) {
     return;
   }
 
+  const activeWpObjs = getActiveWaypointObjs();
   const oKey = appRuntime.mngOriginGps ? `${appRuntime.mngOriginGps.lat},${appRuntime.mngOriginGps.lng}` : origin.toLowerCase();
   const dKey = appRuntime.mngDestGps ? `${appRuntime.mngDestGps.lat},${appRuntime.mngDestGps.lng}` : dest.toLowerCase();
-  const wpKey = activeWps.map((w) => w.toLowerCase()).join('|');
+  const wpKey = activeWpObjs.map((w) => (w.coord ? `${w.coord.lat},${w.coord.lng}` : w.addr.toLowerCase())).join('|');
   const routeKey = `${oKey}__${wpKey}__${dKey}`;
 
   if (!forceRefresh && mngRouteCache.has(routeKey)) {
@@ -696,7 +970,12 @@ export async function calculateMngDriveTime(forceRefresh = false) {
   if (MNG_TRANSIT_PROXY_URL) {
     try {
       const qs = new URLSearchParams({ origin: origin || '현재 위치', dest: dest || '도착지', priority: 'TIME' });
-      if (activeWps.length > 0) qs.set('waypoints', activeWps.join('|'));
+      if (activeWpObjs.length > 0) {
+        qs.set('waypoints', activeWpObjs.map((w) => w.addr || '').join('|'));
+        if (activeWpObjs.some((w) => w.coord)) {
+          qs.set('waypointCoords', activeWpObjs.map((w) => (w.coord ? `${w.coord.lat},${w.coord.lng}` : '')).join('|'));
+        }
+      }
       if (appRuntime.mngOriginGps) qs.set('originCoord', `${appRuntime.mngOriginGps.lat},${appRuntime.mngOriginGps.lng}`);
       if (appRuntime.mngDestGps) qs.set('destCoord', `${appRuntime.mngDestGps.lat},${appRuntime.mngDestGps.lng}`);
 
@@ -741,7 +1020,7 @@ export async function calculateMngDriveTime(forceRefresh = false) {
   // 2순위 폴백: 내장/오픈 좌표 + OSRM 단일/다중 경유 경로
   const stopCoords = await Promise.all([
     appRuntime.mngOriginGps ? Promise.resolve({ lat: appRuntime.mngOriginGps.lat, lon: appRuntime.mngOriginGps.lng }) : geocodeKoreanPlace(origin),
-    ...activeWps.map((w) => geocodeKoreanPlace(w)),
+    ...activeWpObjs.map((w) => (w.coord ? Promise.resolve({ lat: w.coord.lat, lon: w.coord.lng }) : geocodeKoreanPlace(w.addr))),
     appRuntime.mngDestGps ? Promise.resolve({ lat: appRuntime.mngDestGps.lat, lon: appRuntime.mngDestGps.lng }) : geocodeKoreanPlace(dest),
   ]);
   if (mySeq !== mngRouteReqSeq) return;
@@ -1014,6 +1293,10 @@ export function updateScheduleMapLinks(locText, scheduleCtx = null) {
   appRuntime.mngWaypoints = [];
   appRuntime.mngOriginGps = null;
   appRuntime.mngDestGps = null;
+  appRuntime.mngTransitMode = 'arrive';
+  appRuntime.mngArrivalBufferMin = 30;
+  appRuntime.mngDestEventLabel = inferDestEventLabel(scheduleCtx);
+  appRuntime.mngTimelineCopyText = '';
 
   transitBox.classList.remove('hidden');
   transitBox.innerHTML = `
@@ -1037,6 +1320,7 @@ export function updateScheduleMapLinks(locText, scheduleCtx = null) {
     </div>
     <div class="mng-summary-stack">
       <button type="button" id="btnMngDriveTime" class="mng-drive-card is-idle"></button>
+      <div id="mngTimelineBox" class="mng-timeline-box hidden"></div>
       <div id="mngLocalTransitCard" class="mng-mode-card is-transit is-clickable hidden"></div>
       <div id="mngTimetableBox" class="mng-timetable-box hidden"></div>
     </div>
@@ -1047,3 +1331,307 @@ export function updateScheduleMapLinks(locText, scheduleCtx = null) {
   refreshMngTimetablesFromInputs(false, scheduleCtx);
 }
 
+
+// =========================================================
+// [v90] 주소 · 장소 실시간 자동완성 (Worker /place-search + 최근 장소 + 좌표 직접 바인딩)
+// =========================================================
+const placeSearchCache = new Map();
+let placeAcInputEl = null;
+let placeAcItems = [];
+let placeAcTimer = 0;
+let placeAcAbort = null;
+
+function loadRecentPlaces() {
+  try {
+    const raw = localStorage.getItem(RECENT_PLACES_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((x) => x && x.name).slice(0, 6) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveRecentPlace(item) {
+  if (!item || !item.name) return;
+  try {
+    const prev = loadRecentPlaces().filter((x) => x.name !== item.name);
+    const next = [{
+      name: item.name,
+      roadAddress: item.roadAddress || '',
+      address: item.address || '',
+      category: item.category || '',
+      lat: Number.isFinite(item.lat) ? item.lat : null,
+      lng: Number.isFinite(item.lng) ? item.lng : null,
+    }, ...prev].slice(0, 6);
+    localStorage.setItem(RECENT_PLACES_STORAGE_KEY, JSON.stringify(next));
+  } catch (_) {}
+}
+
+function ensurePlaceAcMenuEl() {
+  let el = document.getElementById('placeAcMenu');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'placeAcMenu';
+    el.className = 'place-ac-menu hidden';
+    el.setAttribute('role', 'listbox');
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+export function closePlaceAutocomplete() {
+  clearTimeout(placeAcTimer);
+  if (placeAcAbort) {
+    try { placeAcAbort.abort(); } catch (_) {}
+    placeAcAbort = null;
+  }
+  const menu = document.getElementById('placeAcMenu');
+  if (menu) {
+    menu.classList.add('hidden');
+    menu.innerHTML = '';
+  }
+  placeAcInputEl = null;
+  placeAcItems = [];
+}
+
+function positionPlaceAcMenu(inputEl, menu) {
+  if (!inputEl || !menu) return;
+  const rect = inputEl.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(Math.max(rect.width, 250), vw - 20);
+  const left = Math.max(10, Math.min(rect.left, vw - width - 10));
+  menu.style.width = `${Math.round(width)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+
+  const estH = Math.min(270, menu.scrollHeight || 220);
+  const spaceBelow = vh - rect.bottom - 12;
+  if (spaceBelow < estH && rect.top > estH + 16) {
+    menu.style.top = `${Math.max(10, Math.round(rect.top - estH - 5))}px`;
+  } else {
+    menu.style.top = `${Math.round(rect.bottom + 5)}px`;
+  }
+}
+
+function renderPlaceAcMenu(inputEl, items, query, isLoading = false, isRecentMode = false) {
+  const menu = ensurePlaceAcMenuEl();
+  placeAcInputEl = inputEl;
+  placeAcItems = items || [];
+
+  if (isLoading) {
+    menu.innerHTML = '<div class="place-ac-state">장소 검색 중...</div>';
+    menu.classList.remove('hidden');
+    positionPlaceAcMenu(inputEl, menu);
+    return;
+  }
+
+  const headLabel = isRecentMode ? '자주 쓰는 · 최근 장소' : `검색 결과 (${placeAcItems.length}건)`;
+  const listHtml = placeAcItems.map((it, idx) => {
+    const subAddr = it.roadAddress || it.address || '';
+    return `
+      <button type="button" class="place-ac-item" data-place-ac-pick="${idx}" role="option">
+        <div class="place-ac-main">
+          <span class="place-ac-name">${esc(it.name)}</span>
+          ${it.category ? `<span class="place-ac-cat">${esc(it.category)}</span>` : ''}
+        </div>
+        ${subAddr && subAddr !== it.name ? `<div class="place-ac-addr">${esc(subAddr)}</div>` : ''}
+      </button>
+    `;
+  }).join('');
+
+  const kakaoFallbackHtml = query && query.length >= 2
+    ? `<a class="place-ac-ext-link" href="https://map.kakao.com/link/search/${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">카카오맵에서 "${esc(query)}" 직접 찾기 ↗</a>`
+    : '';
+
+  if (placeAcItems.length === 0) {
+    if (!query || query.length < 2) {
+      closePlaceAutocomplete();
+      return;
+    }
+    menu.innerHTML = `
+      <div class="place-ac-state">일치하는 장소가 없습니다. 시·구 또는 도로명 주소로 검색해 보세요.</div>
+      ${kakaoFallbackHtml}
+    `;
+  } else {
+    menu.innerHTML = `
+      <div class="place-ac-head">${headLabel}</div>
+      <div class="place-ac-list">${listHtml}</div>
+      ${kakaoFallbackHtml}
+    `;
+  }
+
+  menu.classList.remove('hidden');
+  positionPlaceAcMenu(inputEl, menu);
+}
+
+function getDefaultQuickPlaces() {
+  const office = {
+    name: 'MPMG 본사 (서교동 사옥)',
+    roadAddress: MNG_OFFICE_ORIGIN,
+    address: MNG_OFFICE_ORIGIN,
+    category: '회사',
+    lat: 37.5522,
+    lng: 126.9296,
+  };
+  const recents = loadRecentPlaces().filter((r) => r.roadAddress !== MNG_OFFICE_ORIGIN && r.name !== office.name);
+  return [office, ...recents].slice(0, 6);
+}
+
+function searchLocalPlaceFallback(query) {
+  const qLow = String(query || '').trim().toLowerCase();
+  const hits = [];
+  for (const r of getDefaultQuickPlaces()) {
+    if (`${r.name} ${r.roadAddress} ${r.address}`.toLowerCase().includes(qLow)) {
+      hits.push(r);
+    }
+  }
+  for (const v of KR_VENUE_COORDS) {
+    if (v.keys.some((k) => k.toLowerCase().includes(qLow) || qLow.includes(k.toLowerCase()))) {
+      hits.push({
+        name: v.keys[0],
+        roadAddress: '',
+        address: v.keys.slice(0, 2).join(' · '),
+        category: '주요 장소',
+        lat: v.lat,
+        lng: v.lon,
+      });
+    }
+  }
+  return hits.slice(0, 6);
+}
+
+async function queryPlaceAutocomplete(inputEl, rawQuery) {
+  const q = String(rawQuery || '').trim();
+  if (q.length < 2) {
+    renderPlaceAcMenu(inputEl, getDefaultQuickPlaces(), q, false, true);
+    return;
+  }
+
+  const cacheKey = q.toLowerCase();
+  if (placeSearchCache.has(cacheKey)) {
+    renderPlaceAcMenu(inputEl, placeSearchCache.get(cacheKey), q, false, false);
+    return;
+  }
+
+  renderPlaceAcMenu(inputEl, [], q, true, false);
+  if (placeAcAbort) {
+    try { placeAcAbort.abort(); } catch (_) {}
+  }
+  placeAcAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+  let items = [];
+  if (MNG_TRANSIT_PROXY_URL) {
+    try {
+      const res = await fetch(
+        `${MNG_TRANSIT_PROXY_URL}/place-search?query=${encodeURIComponent(q)}`,
+        placeAcAbort ? { signal: placeAcAbort.signal } : undefined
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.ok && Array.isArray(data.items) && data.items.length > 0) {
+          items = data.items;
+        }
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+
+  if (items.length === 0) {
+    items = searchLocalPlaceFallback(q);
+  }
+
+  if (placeAcInputEl !== inputEl) return;
+  if (placeSearchCache.size > 60) {
+    const firstKey = placeSearchCache.keys().next().value;
+    if (firstKey !== undefined) placeSearchCache.delete(firstKey);
+  }
+  placeSearchCache.set(cacheKey, items);
+  renderPlaceAcMenu(inputEl, items, q, false, false);
+}
+
+function applySelectedPlaceItem(idx) {
+  const inp = placeAcInputEl;
+  const item = placeAcItems[idx];
+  if (!inp || !item) return;
+
+  const acKind = inp.dataset.placeAc || '';
+  const hasCoord = Number.isFinite(item.lat) && Number.isFinite(item.lng);
+  const coord = hasCoord ? { lat: item.lat, lng: item.lng } : null;
+  const isOffice = item.roadAddress === MNG_OFFICE_ORIGIN || /서강로\s*78/.test(item.roadAddress || '');
+  const displayVal = isOffice
+    ? MNG_OFFICE_ORIGIN
+    : (item.name && item.roadAddress && !item.name.includes(item.roadAddress) && item.category !== '주소'
+        ? `${item.name} (${item.roadAddress})`
+        : (item.roadAddress || item.address || item.name));
+
+  inp.value = displayVal;
+  saveRecentPlace(item);
+  closePlaceAutocomplete();
+
+  if (acKind === 'origin') {
+    appRuntime.mngOriginGps = coord;
+    $('btnMngMyLocation')?.classList.remove('is-gps-active');
+    calculateMngDriveTime(true);
+    refreshMngTimetablesFromInputs(false);
+  } else if (acKind === 'dest') {
+    appRuntime.mngDestGps = coord;
+    calculateMngDriveTime(true);
+    refreshMngTimetablesFromInputs(false);
+  } else if (acKind === 'wp') {
+    const wpIdx = Number(inp.dataset.wpIdx);
+    const wps = getNormalizedWaypoints();
+    if (Number.isInteger(wpIdx) && wpIdx >= 0 && wpIdx < wps.length) {
+      wps[wpIdx].addr = displayVal;
+      wps[wpIdx].coord = coord;
+    }
+    calculateMngDriveTime(true);
+    refreshMngTimetablesFromInputs(false);
+  } else if (acKind === 'location') {
+    const destInp = $('mngDestInput');
+    if (destInp) {
+      destInp.value = displayVal;
+      appRuntime.mngDestGps = coord;
+      calculateMngDriveTime(true);
+      refreshMngTimetablesFromInputs(false);
+    } else {
+      updateScheduleMapLinks(displayVal);
+    }
+  }
+}
+
+export function initPlaceAutocomplete() {
+  document.addEventListener('focusin', (e) => {
+    const inp = e.target?.closest?.('[data-place-ac]');
+    if (!inp || inp.disabled) return;
+    const q = String(inp.value || '').trim();
+    if (q.length < 2) {
+      renderPlaceAcMenu(inp, getDefaultQuickPlaces(), q, false, true);
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const inp = e.target?.closest?.('[data-place-ac]');
+    if (!inp || inp.disabled) return;
+    clearTimeout(placeAcTimer);
+    const val = inp.value;
+    placeAcTimer = setTimeout(() => {
+      queryPlaceAutocomplete(inp, val);
+    }, 280);
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    const pickBtn = e.target?.closest?.('[data-place-ac-pick]');
+    if (pickBtn) {
+      e.preventDefault();
+      applySelectedPlaceItem(Number(pickBtn.dataset.placeAcPick));
+      return;
+    }
+    if (e.target?.closest?.('#placeAcMenu, [data-place-ac]')) return;
+    if (placeAcInputEl) closePlaceAutocomplete();
+  });
+
+  window.addEventListener('scroll', () => {
+    if (placeAcInputEl) closePlaceAutocomplete();
+  }, { passive: true, capture: true });
+}

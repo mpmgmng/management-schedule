@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=89';
+} from './firebase-state.js?v=90';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=89';
+} from './utils.js?v=90';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=89';
+} from './data-sync.js?v=90';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -114,6 +114,7 @@ import {
   scrollMySchedulesToToday,
   showBusyTooltip,
   showConflictTooltip,
+  showStatusTooltip,
   showMyChangesTooltip,
   showCalDayTooltip,
   showDeptTooltip,
@@ -122,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=89';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=89';
+} from './views-schedule.js?v=90';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=90';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -135,13 +136,18 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=89';
+} from './views-annual.js?v=90';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
   calculateMngDriveTime,
+  closePlaceAutocomplete,
+  copyMngTimelineText,
+  createDefaultWaypoint,
+  initPlaceAutocomplete,
   normalizeCompanyLocation,
   openMngTimePicker,
+  refreshMngDriveCardView,
   refreshMngTimetablesFromInputs,
   refreshMngTransitLinks,
   renderMngStepperRows,
@@ -149,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=89';
+} from './transit.js?v=90';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -174,8 +180,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=89';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=89';
+} from './modals.js?v=90';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=90';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -619,6 +625,12 @@ $('chipHideAttendance').addEventListener('click', () => { state.filters.hideAtte
 
 $('chipHideInfoOnly').addEventListener('click', () => { state.filters.hideInfoOnly = !state.filters.hideInfoOnly; saveUserChipFilters(); renderSchedulesTab(); });
 
+$('chipCollapseAssign')?.addEventListener('click', () => {
+  state.mobileCollapseAssign = !state.mobileCollapseAssign;
+  try { localStorage.setItem('mpmg_mobile_collapse_assign_v1', state.mobileCollapseAssign ? '1' : '0'); } catch (_) {}
+  renderSchedulesTab();
+});
+
 $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.target.value; renderSchedulesTab(); });
 
 $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
@@ -681,8 +693,27 @@ $('mngTransitPanel')?.addEventListener('input', (e) => {
   } else if (t.classList?.contains('mng-wp-input')) {
     const idx = Number(t.dataset.wpIdx);
     if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
-      appRuntime.mngWaypoints[idx] = t.value;
+      const cur = appRuntime.mngWaypoints[idx];
+      if (cur && typeof cur === 'object') {
+        cur.addr = t.value;
+        cur.coord = null;
+      } else {
+        appRuntime.mngWaypoints[idx] = createDefaultWaypoint({ addr: t.value });
+      }
     }
+  } else if (t.dataset?.wpStayInput !== undefined) {
+    const idx = Number(t.dataset.wpStayInput);
+    if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
+      const val = Math.max(0, Math.min(720, Math.round(Number(t.value || 0))));
+      if (appRuntime.mngWaypoints[idx] && typeof appRuntime.mngWaypoints[idx] === 'object') {
+        appRuntime.mngWaypoints[idx].stayMin = val;
+      }
+      t.closest('.mng-wp-stay-bar')?.querySelectorAll('[data-wp-stay]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.wpStay) === val);
+      });
+      refreshMngDriveCardView();
+    }
+    return;
   } else {
     return;
   }
@@ -1522,7 +1553,7 @@ document.addEventListener('pointerdown', (e) => {
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
   // iOS Safari 등에서 툴팁 외부 영역 탭 시 호버/기배정 툴팁 즉시 해제
   if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
-    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-conflict-tip], [data-toggle-my-changes]')) {
+    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-conflict-tip], [data-status-tip], [data-toggle-my-changes]')) {
       hideDeptTooltip();
     }
   }
@@ -1587,6 +1618,30 @@ function syncModalDeptTabAndOtherBtn() {
         : nextState === 'none'
           ? '타 부서 없음 적용됨 ✓'
           : '타 부서 배정 없음';
+  }
+  for (const dept of DEPT_TASKS) {
+    for (const t of dept.tasks) {
+      const ck = `${dept.key}_${t.key}`;
+      const sumEl = document.querySelector(`[data-task-summary="${ck}"]`);
+      if (!sumEl) continue;
+      const isN = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
+      const checkedVals = Array.from(document.querySelectorAll(`input[name="assign_${ck}"]:checked`)).map((el) => el.value);
+      const otherOn = Boolean(document.querySelector(`[data-task-other-toggle="${ck}"]`)?.checked);
+      const otherVal = String(document.querySelector(`[data-task-other-input="${ck}"]`)?.value || '').trim();
+      const vehVal = String(document.querySelector(`[data-task-vehicle="${ck}"]`)?.value || '').trim();
+      const parts = [];
+      if (isN) {
+        parts.push('없음');
+      } else {
+        for (const m of checkedVals) parts.push(m);
+        if (otherOn && otherVal) parts.push(`기타(${otherVal})`);
+        if (vehVal && (checkedVals.some((v) => !EXTERNAL_LABELS.has(v)) || (otherOn && otherVal))) parts.push(vehVal);
+      }
+      sumEl.textContent = parts.length > 0 ? parts.join(' · ') : '미배정';
+      sumEl.classList.toggle('is-none', isN);
+      sumEl.classList.toggle('is-assigned', !isN && parts.length > 0);
+      sumEl.classList.toggle('is-empty', !isN && parts.length === 0);
+    }
   }
 }
 
@@ -1669,6 +1724,124 @@ document.addEventListener('click', async (e) => {
     } else {
       showConflictTooltip(conflictBadge);
     }
+    return;
+  }
+
+  const statusChip = e.target.closest('[data-status-tip]');
+  if (statusChip) {
+    e.stopPropagation();
+    if (appRuntime.activeTipChip === statusChip && !floatingTip.classList.contains('hidden')) {
+      hideDeptTooltip();
+    } else {
+      showStatusTooltip(statusChip);
+    }
+    return;
+  }
+
+  const cardAssignToggle = e.target.closest('[data-toggle-card-assign]');
+  if (cardAssignToggle) {
+    e.stopPropagation();
+    const wrap = cardAssignToggle.closest('.card-status-right.is-collapsible');
+    const body = wrap?.querySelector('.m-assign-expand-body');
+    if (wrap && body) {
+      const willExpand = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !willExpand);
+      wrap.classList.toggle('is-expanded', willExpand);
+      cardAssignToggle.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+    }
+    return;
+  }
+
+  const taskCardToggle = e.target.closest('[data-toggle-task-card]');
+  if (taskCardToggle) {
+    if (window.innerWidth > 960) return;
+    const card = taskCardToggle.closest('.task-card');
+    if (card) {
+      const willOpen = card.classList.contains('is-mobile-collapsed');
+      card.classList.toggle('is-mobile-collapsed', !willOpen);
+      card.classList.toggle('is-mobile-open', willOpen);
+      taskCardToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      const caret = taskCardToggle.querySelector('.task-head-caret');
+      if (caret) caret.textContent = willOpen ? '▾' : '▸';
+    }
+    return;
+  }
+
+  const toggleAllTasksBtn = e.target.closest('[data-modal-toggle-all-tasks]');
+  if (toggleAllTasksBtn) {
+    const activePanel = document.querySelector('#schManagersBox .dept-panel:not(.hidden)');
+    if (activePanel) {
+      const shouldExpand = toggleAllTasksBtn.dataset.modalToggleAllTasks !== 'collapse';
+      activePanel.querySelectorAll('.task-card').forEach((card) => {
+        card.classList.toggle('is-mobile-collapsed', !shouldExpand);
+        card.classList.toggle('is-mobile-open', shouldExpand);
+        const head = card.querySelector('[data-toggle-task-card]');
+        if (head) head.setAttribute('aria-expanded', shouldExpand ? 'true' : 'false');
+        const caret = card.querySelector('.task-head-caret');
+        if (caret) caret.textContent = shouldExpand ? '▾' : '▸';
+      });
+      toggleAllTasksBtn.dataset.modalToggleAllTasks = shouldExpand ? 'collapse' : 'expand';
+      toggleAllTasksBtn.textContent = shouldExpand ? '모두 접기 ▴' : '모두 펼치기 ▾';
+    }
+    return;
+  }
+
+  const wpLabelBtn = e.target.closest('[data-wp-label]');
+  if (wpLabelBtn) {
+    const idx = Number(wpLabelBtn.dataset.wpIdx);
+    const lbl = wpLabelBtn.dataset.wpLabel || '헤메';
+    if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
+      if (typeof appRuntime.mngWaypoints[idx] === 'string') {
+        appRuntime.mngWaypoints[idx] = createDefaultWaypoint({ addr: appRuntime.mngWaypoints[idx], label: lbl });
+      } else {
+        appRuntime.mngWaypoints[idx].label = lbl;
+      }
+      wpLabelBtn.closest('.mng-wp-chip-group')?.querySelectorAll('[data-wp-label]').forEach((b) => {
+        b.classList.toggle('active', b === wpLabelBtn);
+      });
+      refreshMngDriveCardView();
+    }
+    return;
+  }
+
+  const wpStayBtn = e.target.closest('[data-wp-stay]');
+  if (wpStayBtn) {
+    const idx = Number(wpStayBtn.dataset.wpIdx);
+    const mins = Math.max(0, Number(wpStayBtn.dataset.wpStay || 0));
+    if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
+      if (typeof appRuntime.mngWaypoints[idx] === 'string') {
+        appRuntime.mngWaypoints[idx] = createDefaultWaypoint({ addr: appRuntime.mngWaypoints[idx], stayMin: mins });
+      } else {
+        appRuntime.mngWaypoints[idx].stayMin = mins;
+      }
+      const bar = wpStayBtn.closest('.mng-wp-stay-bar');
+      bar?.querySelectorAll('[data-wp-stay]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.wpStay) === mins);
+      });
+      const minInp = bar?.querySelector(`[data-wp-stay-input="${idx}"]`);
+      if (minInp) minInp.value = String(mins);
+      refreshMngDriveCardView();
+    }
+    return;
+  }
+
+  const mngModeBtn = e.target.closest('[data-mng-mode]');
+  if (mngModeBtn) {
+    appRuntime.mngTransitMode = mngModeBtn.dataset.mngMode === 'depart' ? 'depart' : 'arrive';
+    refreshMngDriveCardView();
+    return;
+  }
+
+  const mngBufBtn = e.target.closest('[data-mng-buffer]');
+  if (mngBufBtn) {
+    appRuntime.mngArrivalBufferMin = Math.max(0, Number(mngBufBtn.dataset.mngBuffer || 0));
+    refreshMngDriveCardView();
+    return;
+  }
+
+  if (e.target.closest('#btnCopyMngTimeline')) {
+    e.stopPropagation();
+    copyMngTimelineText();
     return;
   }
 
@@ -2135,7 +2308,7 @@ document.addEventListener('click', async (e) => {
     if (appRuntime.mngWaypoints.length >= 2) return;
     const curO = $('mngOriginInput')?.value || MNG_OFFICE_ORIGIN;
     const curD = $('mngDestInput')?.value || '';
-    appRuntime.mngWaypoints.push('');
+    appRuntime.mngWaypoints.push(createDefaultWaypoint({ stayMin: 120, label: '헤메' }));
     renderMngStepperRows(curO, curD, appRuntime.mngWaypoints.length - 1);
     return;
   }
@@ -2647,7 +2820,10 @@ document.addEventListener('click', async (e) => {
         b.classList.toggle('selected', b.dataset.vehicleOpt === val)
       );
       dd.classList.remove('open');
-      dd.querySelector('.vehicle-menu')?.classList.add('hidden');
+      dd.closest('.task-card')?.classList.remove('has-open-dropdown');
+      const vm = dd.querySelector('.vehicle-menu');
+      if (vm) { vm.classList.add('hidden'); vm.classList.remove('open-up'); }
+      syncModalDeptTabAndOtherBtn();
     }
     return;
   }
@@ -2817,6 +2993,11 @@ document.addEventListener('pointerover', (e) => {
     showConflictTooltip(confBadge);
     return;
   }
+  const statusChip = e.target.closest('[data-status-tip]');
+  if (statusChip) {
+    showStatusTooltip(statusChip);
+    return;
+  }
   const calCell = e.target.closest('.cal-cell[data-select-date]');
   if (calCell && window.innerWidth > 960 && !document.body.classList.contains('modal-open')) {
     if (appRuntime.activeCalTipCell === calCell || appRuntime.pendingCalTipCell === calCell) return;
@@ -2859,6 +3040,12 @@ document.addEventListener('pointerout', (e) => {
   if (confBadge) {
     const relConf = e.relatedTarget?.closest?.('[data-conflict-tip]');
     if (relConf !== confBadge) hideDeptTooltip();
+    return;
+  }
+  const statusChip = e.target.closest('[data-status-tip]');
+  if (statusChip) {
+    const relSt = e.relatedTarget?.closest?.('[data-status-tip]');
+    if (relSt !== statusChip) hideDeptTooltip();
     return;
   }
   const calCell = e.target.closest('.cal-cell[data-select-date]');
@@ -3020,6 +3207,10 @@ $('impersonateChips')?.addEventListener('wheel', (e) => {
 // 키보드 단축키: ESC 모달 닫기 · 캘린더 Enter/Space · PC 단축키(/, T, N, 1/2/3, V, ?)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (!$('placeAcMenu')?.classList.contains('hidden')) {
+      closePlaceAutocomplete();
+      return;
+    }
     const openDropdowns = document.querySelectorAll('.vehicle-dropdown.open');
     if (openDropdowns.length > 0) {
       openDropdowns.forEach((el) => {
@@ -3245,6 +3436,7 @@ try {
 
 // [v55] 인앱 알림함 이벤트 & 기존 SW 해제 실행
 initNotifications();
+initPlaceAutocomplete();
 
 
 // [v59] 모바일 시점 전환 팝업 열기 & 실시간 검색

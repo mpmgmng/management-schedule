@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=89';
+} from './firebase-state.js?v=90';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=89';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=89';
-import { hideDeptTooltip } from './views-schedule.js?v=89';
-import { updateScheduleMapLinks } from './transit.js?v=89';
+} from './utils.js?v=90';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=90';
+import { hideDeptTooltip } from './views-schedule.js?v=90';
+import { updateScheduleMapLinks } from './transit.js?v=90';
 
 let lockedScrollY = 0;
 
@@ -496,11 +496,32 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
             })
             .join('') + otherPillHtml + nonePillHtml;
 
+        const taskSummaryParts = [];
+        if (isNone) {
+          taskSummaryParts.push('없음');
+        } else {
+          for (const m of selected) taskSummaryParts.push(m);
+          if (otherTextVal) taskSummaryParts.push(`기타(${otherTextVal})`);
+          if (hasInternalSelected && vehicleVal) taskSummaryParts.push(vehicleVal);
+        }
+        const taskSummaryText = taskSummaryParts.length > 0 ? taskSummaryParts.join(' · ') : '미배정';
+        const taskSummaryCls = isNone ? 'is-none' : taskSummaryParts.length > 0 ? 'is-assigned' : 'is-empty';
+        const isPrimaryMobileTask =
+          (dept.key === 'management' && task.key === 'field') ||
+          (dept.key === 'creative' && task.key === 'video') ||
+          (dept.key === 'marketing' && task.key === 'field') ||
+          (dept.key === 'anr' && task.key === 'field');
+        const defaultCollapsedMobile = !isPrimaryMobileTask;
+
         return `
-          <div class="task-card" data-task-card="${dept.key}_${task.key}">
-            <div class="task-head">
+          <div class="task-card ${defaultCollapsedMobile ? 'is-mobile-collapsed' : 'is-mobile-open'}" data-task-card="${dept.key}_${task.key}">
+            <button type="button" class="task-head" data-toggle-task-card="${dept.key}_${task.key}" aria-expanded="${defaultCollapsedMobile ? 'false' : 'true'}">
               <span class="task-title">${task.label}</span>
-            </div>
+              <span class="task-head-right">
+                <span class="task-head-summary ${taskSummaryCls}" data-task-summary="${dept.key}_${task.key}">${esc(taskSummaryText)}</span>
+                <span class="task-head-caret" aria-hidden="true">${defaultCollapsedMobile ? '▸' : '▾'}</span>
+              </span>
+            </button>
             <div class="task-body">
               <div class="mgr-check-grid">${pillsHtml}</div>
               ${otherInputHtml}
@@ -575,7 +596,8 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
       </div>
     `
     : '';
-  box.innerHTML = `${otherNoneBarHtml}<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
+  const mobileAccBarHtml = '<div class="modal-tasks-mobile-bar"><span class="mtmb-hint">업무 제목을 눌러 펼치거나 접을 수 있습니다</span><button type="button" class="btn btn-sm mtmb-toggle-btn" data-modal-toggle-all-tasks="expand">모두 펼치기 ▾</button></div>';
+  box.innerHTML = `${otherNoneBarHtml}<div class="dept-tabs">${tabsHtml}</div>${mobileAccBarHtml}${panelsHtml}`;
 }
 
 export function updateVisibilityHint(vis, teamKey, creatorRole = '') {

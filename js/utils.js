@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=89';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=89';
+} from './firebase-state.js?v=90';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=90';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=89';
-import { renderVehicleBoardModal } from './modals.js?v=89';
+} from './views-schedule.js?v=90';
+import { renderVehicleBoardModal } from './modals.js?v=90';
 
 export function getStoredThemeMode() {
   try {
@@ -509,9 +509,8 @@ export function buildConflictBadgeHtml(s, conf, { compact = false } = {}) {
     date: formatShortDateLabel(s?.date || ''),
     items: conf,
   };
-  const label = compact ? '충돌' : `충돌 ${conf.length}`;
   const cls = compact ? 'badge badge-conflict is-interactive is-compact' : 'badge badge-conflict is-interactive';
-  return `<span class="${cls}" data-conflict-tip="${esc(JSON.stringify(payload))}">${label}</span>`;
+  return `<span class="${cls}" data-conflict-tip="${esc(JSON.stringify(payload))}">충돌</span>`;
 }
 
 export function renderDateGroupItemsHtml(group, options = {}) {
@@ -522,7 +521,7 @@ export function renderDateGroupItemsHtml(group, options = {}) {
   return group.map((s) => {
     const theme = getArtistTheme(s);
     const conf = conflicts ? conflicts.get(s.id) : null;
-    const confBadge = conf ? buildConflictBadgeHtml(s, conf) : '';
+    const confBadge = conf ? buildConflictBadgeHtml(s, conf, { compact: true }) : '';
     const locHtml = showLocation && s.location
       ? `<span class="inline-detail-loc">${esc(s.location)}</span>`
       : '';
@@ -531,11 +530,11 @@ export function renderDateGroupItemsHtml(group, options = {}) {
         <div class="inline-detail-left">
           <span class="inline-detail-date">${esc(timeLabel(s))}</span>
           <div class="inline-detail-title-wrap">
-            <span class="inline-detail-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+            <span class="inline-detail-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${confBadge ? `${confBadge} ` : ''}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
             ${locHtml}
           </div>
         </div>
-        <div class="grouped-item-right">${managerCellHtml(s)}${confBadge}</div>
+        <div class="grouped-item-right">${managerCellHtml(s)}</div>
       </button>
     `;
   }).join('');
