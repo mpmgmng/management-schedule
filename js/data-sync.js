@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=87';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=87';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=87';
-import { renderAnnualTab } from './views-annual.js?v=87';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=87';
+} from './utils.js?v=88';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=88';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=88';
+import { renderAnnualTab } from './views-annual.js?v=88';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=88';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=87';
+} from './notifications.js?v=88';
 
 let lastUpdateCheckAt = 0;
 
@@ -638,7 +638,16 @@ export function ensureVehicleLoansSubscribed() {
   if (state.vehicleLoansUnsub || !state.authUser) return;
   const loansDocRef = doc(db, 'app_settings', 'vehicle_loans');
   state.vehicleLoansUnsub = onSnapshot(loansDocRef, (snap) => {
-    state.vehicleLoans = snap.exists() && Array.isArray(snap.data()?.loans) ? snap.data().loans : [];
+    const loans = snap.exists() && Array.isArray(snap.data()?.loans) ? snap.data().loans : [];
+    state.vehicleLoans = loans;
+    const byDate = new Map();
+    for (const loan of loans) {
+      if (!loan || !loan.date || !loan.vehicle) continue;
+      let arr = byDate.get(loan.date);
+      if (!arr) { arr = []; byDate.set(loan.date, arr); }
+      arr.push(loan);
+    }
+    state.vehicleLoansByDate = byDate;
     if (!$('vehicleBoardModal').classList.contains('hidden')) {
       renderVehicleBoardModal();
     }
@@ -672,6 +681,8 @@ export function stopRealtimeListeners() {
   if (state.vehicleLoansUnsub) {
     try { state.vehicleLoansUnsub(); } catch (_) {}
     state.vehicleLoansUnsub = null;
+  state.vehicleLoans = [];
+  state.vehicleLoansByDate = new Map();
   }
   for (const unsub of state.baseUnsubs) {
     try { unsub(); } catch (_) {}

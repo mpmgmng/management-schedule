@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=87';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=87';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=87';
-import { updateScheduleMapLinks } from './transit.js?v=87';
+} from './utils.js?v=88';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=88';
+import { hideDeptTooltip } from './views-schedule.js?v=88';
+import { updateScheduleMapLinks } from './transit.js?v=88';
 
 let lockedScrollY = 0;
 
@@ -423,7 +423,6 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
 
   const panelsHtml = DEPT_TASKS.map((dept) => {
     const deptData = saved[dept.key] || {};
-    const deptManagers = getTeamSortedMembers(dept.key);
     const canModifyThisDept =
       canModifyManagers && canAssignDepartment(user, dept.key);
     const tasksHtml = dept.tasks

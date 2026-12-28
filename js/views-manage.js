@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   canAssignAllDepartments,
   canAssignSchedules,
@@ -46,10 +46,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=87';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=87';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=87';
-import { syncMobileSelectTriggers } from './modals.js?v=87';
+} from './utils.js?v=88';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=88';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=88';
+import { syncMobileSelectTriggers } from './modals.js?v=88';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -292,6 +292,13 @@ export function renderQuickAssignTab() {
     return;
   }
 
+  // [v88] 카드 루프 진입 전 부서별 직원·차량 목록 1회 사전 계산 (반복 정렬 제거)
+  const taskMembersByKey = new Map();
+  for (const task of activeDept.tasks) {
+    taskMembersByKey.set(task.key, getTaskMemberOptions(activeDept.key, task));
+  }
+  const deptVehicles = getVehiclesForDept(activeDept.key);
+
   const cardsHtml = listToShow.map((s) => {
     const theme = getArtistTheme(s);
     const comp = getDeptTaskCompletion(s, activeDept);
@@ -308,7 +315,7 @@ export function renderQuickAssignTab() {
       const legacyMembers =
         !s.assignments && activeDept.key === 'management' && task.key === 'field' ? (s.managers || []) : [];
       const selectedSet = new Set(isNone ? [] : (Array.isArray(td.members) ? td.members : legacyMembers));
-      const taskMembers = getTaskMemberOptions(activeDept.key, task);
+      const taskMembers = taskMembersByKey.get(task.key) || [];
       const extraOpts = getTaskExtraOptions(task);
       const extraSaved = Array.from(selectedSet).filter(
         (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
@@ -318,7 +325,6 @@ export function renderQuickAssignTab() {
       const hasOtherText = Boolean(otherTextVal);
       const hasInternalSelected = !isNone && (Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m)) || hasOtherText);
       const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
-      const deptVehicles = getVehiclesForDept(activeDept.key);
       const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
 
       const pillsHtml = options.map((opt) => {

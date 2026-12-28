@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   canUserSeeSchedule,
   canAssignOwnManagement,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=87';
+} from './utils.js?v=88';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=87';
+} from './data-sync.js?v=88';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=87';
-import { getDeptTaskCompletion } from './views-manage.js?v=87';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=87';
+} from './views-schedule.js?v=88';
+import { getDeptTaskCompletion } from './views-manage.js?v=88';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=88';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)
@@ -606,9 +606,9 @@ function getWorkBriefingData(user) {
   if (isLeadOrSub) {
     const teamKey = user.team && user.team !== 'none' ? String(user.team).toLowerCase() : '';
     const currentYm = todayYmd.slice(0, 7);
-    // [v74] 당월(1개월) 기준 + 오늘 이전 지난 날짜 제외 (빠른 배정·스케줄 펄스 바와 100% 일치)
+    // [v88] 당월(1개월) 오늘 이후 + 운영 일정만 집계 (목록·캘린더·빠른 배정 펄스 바와 100% 일치)
     const monthlyUpcoming = visible.filter(
-      (s) => s.date && s.date.startsWith(currentYm) && s.date >= todayYmd
+      (s) => !isInfoOnly(s) && s.visibility !== 'private' && s.date && s.date.startsWith(currentYm) && s.date >= todayYmd
     );
 
     if (showUnassignedLink) {
@@ -786,7 +786,7 @@ function renderBriefingInto(cardEl, { isDock = true } = {}) {
     }
     if (conflictCount > 0) {
       links.push(
-        `<button type="button" class="briefing-admin-link is-danger" data-notif-jump="conflict"><span class="briefing-admin-dot"></span>충돌 ${conflictCount}건 ›</button>`
+        `<button type="button" class="briefing-admin-link is-danger" data-notif-jump="conflict" title="이번 달 오늘 이후 충돌 일정"><span class="briefing-admin-dot"></span>충돌 ${conflictCount}건 ›</button>`
       );
     }
     if (links.length > 0) {
@@ -1825,7 +1825,7 @@ export function initNotifications() {
     dockResizeTimer = setTimeout(() => {
       syncNotifDockLayout();
     }, 120);
-  });
+  }, { passive: true });
 
   // 데스크톱 사이드바 & 모바일 모달 공용 이벤트 위임 연결
   bindNotifContainerEvents($('notifDock'));

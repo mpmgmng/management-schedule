@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=87';
+} from './utils.js?v=88';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=87';
+} from './data-sync.js?v=88';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -113,6 +113,7 @@ import {
   renderSchedulesTab,
   scrollMySchedulesToToday,
   showBusyTooltip,
+  showConflictTooltip,
   showMyChangesTooltip,
   showCalDayTooltip,
   showDeptTooltip,
@@ -121,8 +122,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=87';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=87';
+} from './views-schedule.js?v=88';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=88';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -134,7 +135,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=87';
+} from './views-annual.js?v=88';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -148,7 +149,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=87';
+} from './transit.js?v=88';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -173,8 +174,13 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=87';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=87';
+} from './modals.js?v=88';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=88';
+
+const cloneObj = (obj) => {
+  if (!obj) return {};
+  return typeof structuredClone === 'function' ? structuredClone(obj) : JSON.parse(JSON.stringify(obj));
+};
 
 let isLoggingInNow = false;
 
@@ -1516,7 +1522,7 @@ document.addEventListener('pointerdown', (e) => {
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
   // iOS Safari 등에서 툴팁 외부 영역 탭 시 호버/기배정 툴팁 즉시 해제
   if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
-    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-toggle-my-changes]')) {
+    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-conflict-tip], [data-toggle-my-changes]')) {
       hideDeptTooltip();
     }
   }
@@ -1651,6 +1657,17 @@ document.addEventListener('click', async (e) => {
       hideDeptTooltip();
     } else {
       showDeptTooltip(deptChip);
+    }
+    return;
+  }
+
+  const conflictBadge = e.target.closest('[data-conflict-tip]');
+  if (conflictBadge) {
+    e.stopPropagation();
+    if (appRuntime.activeTipChip === conflictBadge && !floatingTip.classList.contains('hidden')) {
+      hideDeptTooltip();
+    } else {
+      showConflictTooltip(conflictBadge);
     }
     return;
   }
@@ -1817,7 +1834,7 @@ document.addEventListener('click', async (e) => {
   };
 
   const cloneScheduleAssignments = (sch) => {
-    const next = JSON.parse(JSON.stringify(sch?.assignments || {}));
+    const next = cloneObj(sch?.assignments || {});
     if (!sch?.assignments && Array.isArray(sch?.managers) && sch.managers.length > 0) {
       if (!next.management) next.management = {};
       next.management.field = { none: false, members: [...sch.managers], vehicle: '' };
@@ -1837,7 +1854,7 @@ document.addEventListener('click', async (e) => {
     if (!targetSch || !deptDef || !taskDef) return;
     if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
 
-    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const prevSnapshot = cloneObj(targetSch);
     const nextAssignments = cloneScheduleAssignments(targetSch);
     if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
     const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
@@ -1908,7 +1925,7 @@ document.addEventListener('click', async (e) => {
     if (!targetSch || !deptDef || !taskDef) return;
     if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
 
-    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const prevSnapshot = cloneObj(targetSch);
     const nextAssignments = cloneScheduleAssignments(targetSch);
     if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
     const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
@@ -1944,7 +1961,7 @@ document.addEventListener('click', async (e) => {
     const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
     if (!targetSch || !deptDef || !taskDef) return;
 
-    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const prevSnapshot = cloneObj(targetSch);
     const nextAssignments = cloneScheduleAssignments(targetSch);
     if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
     if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
@@ -2417,7 +2434,7 @@ document.addEventListener('click', async (e) => {
     if (!targetSch) return;
 
     const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
-    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const prevSnapshot = cloneObj(targetSch);
     const nextAssignments = cloneScheduleAssignments(targetSch);
     let markedCount = 0;
     let preservedCount = 0;
@@ -2468,7 +2485,7 @@ document.addEventListener('click', async (e) => {
     const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
     if (!targetSch || !deptDef) return;
 
-    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const prevSnapshot = cloneObj(targetSch);
     const nextAssignments = cloneScheduleAssignments(targetSch);
     if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
     let preservedCount = 0;
@@ -2756,8 +2773,8 @@ document.addEventListener('change', async (e) => {
   const targetSch = state.schedules.find((s) => s.id === schId);
   if (!targetSch) return;
 
-  const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
-  const nextAssignments = JSON.parse(JSON.stringify(targetSch.assignments || {}));
+  const prevSnapshot = cloneObj(targetSch);
+  const nextAssignments = cloneObj(targetSch.assignments || {});
   if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
   if (!targetSch.assignments && Array.isArray(targetSch.managers) && targetSch.managers.length > 0) {
     if (!nextAssignments.management) nextAssignments.management = {};
@@ -2793,6 +2810,11 @@ document.addEventListener('pointerover', (e) => {
   const chip = e.target.closest('[data-dept-tip]');
   if (chip) {
     showDeptTooltip(chip);
+    return;
+  }
+  const confBadge = e.target.closest('[data-conflict-tip]');
+  if (confBadge) {
+    showConflictTooltip(confBadge);
     return;
   }
   const calCell = e.target.closest('.cal-cell[data-select-date]');
@@ -2831,6 +2853,12 @@ document.addEventListener('pointerout', (e) => {
   if (chip) {
     const relChip = e.relatedTarget?.closest?.('[data-dept-tip]');
     if (relChip !== chip) hideDeptTooltip();
+    return;
+  }
+  const confBadge = e.target.closest('[data-conflict-tip]');
+  if (confBadge) {
+    const relConf = e.relatedTarget?.closest?.('[data-conflict-tip]');
+    if (relConf !== confBadge) hideDeptTooltip();
     return;
   }
   const calCell = e.target.closest('.cal-cell[data-select-date]');

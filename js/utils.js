@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=87';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=87';
+} from './firebase-state.js?v=88';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=88';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=87';
-import { renderVehicleBoardModal } from './modals.js?v=87';
+} from './views-schedule.js?v=88';
+import { renderVehicleBoardModal } from './modals.js?v=88';
 
 export function getStoredThemeMode() {
   try {
@@ -502,6 +502,18 @@ export function syncAllMonthLabels() {
   });
 }
 
+export function buildConflictBadgeHtml(s, conf, { compact = false } = {}) {
+  if (!conf || conf.length === 0) return '';
+  const payload = {
+    title: formatDisplayTitle(s),
+    date: formatShortDateLabel(s?.date || ''),
+    items: conf,
+  };
+  const label = compact ? '충돌' : `충돌 ${conf.length}`;
+  const cls = compact ? 'badge badge-conflict is-interactive is-compact' : 'badge badge-conflict is-interactive';
+  return `<span class="${cls}" data-conflict-tip="${esc(JSON.stringify(payload))}">${label}</span>`;
+}
+
 export function renderDateGroupItemsHtml(group, options = {}) {
   const { conflicts = null, emptyText = '등록된 일정이 없습니다.', showLocation = false } = options;
   if (!group || group.length === 0) {
@@ -510,9 +522,7 @@ export function renderDateGroupItemsHtml(group, options = {}) {
   return group.map((s) => {
     const theme = getArtistTheme(s);
     const conf = conflicts ? conflicts.get(s.id) : null;
-    const confBadge = conf
-      ? `<span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
-      : '';
+    const confBadge = conf ? buildConflictBadgeHtml(s, conf) : '';
     const locHtml = showLocation && s.location
       ? `<span class="inline-detail-loc">${esc(s.location)}</span>`
       : '';
@@ -656,7 +666,7 @@ export function getVehicleUsageMapForDate(dateStr, excludeScheduleId = '') {
     ? (state.schedulesByDate.get(dateStr) || [])
     : (state.vbExtraSchedulesByYear[y]?.get(dateStr) || []);
   for (const s of dayList) {
-    if (isCancelledSchedule(s)) continue;
+    if (isCancelledSchedule(s) || isInfoOnly(s) || s.visibility === 'private') continue;
     if (excludeScheduleId && s.id === excludeScheduleId) continue;
     if (!s.assignments) continue;
     for (const dept of DEPT_TASKS) {
@@ -685,8 +695,11 @@ export function getVehicleUsageMapForDate(dateStr, excludeScheduleId = '') {
     }
   }
 
-  // 타팀 별도 배차 내역 병합
-  for (const loan of state.vehicleLoans || []) {
+  // 타팀 별도 배차 내역 병합 (O(1) 날짜 인덱스 활용)
+  const dayLoans = state.vehicleLoansByDate?.size > 0
+    ? (state.vehicleLoansByDate.get(dateStr) || [])
+    : (state.vehicleLoans || []);
+  for (const loan of dayLoans) {
     if (!loan || loan.date !== dateStr || !loan.vehicle) continue;
     if (!map.has(loan.vehicle)) map.set(loan.vehicle, []);
     const teamName = loan.borrowerTeam || '타팀';
@@ -1544,7 +1557,7 @@ export function computeConflicts(list) {
   const byDate = new Map();
 
   for (const s of list) {
-    if (isCancelledSchedule(s)) continue;
+    if (isCancelledSchedule(s) || isInfoOnly(s) || s.visibility === 'private') continue;
     const cMgrs = getConflictManagers(s);
     const cVehs = getAssignedVehicles(s);
     if (cMgrs.length === 0 && cVehs.length === 0) continue;

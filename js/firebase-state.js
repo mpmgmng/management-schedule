@@ -340,6 +340,7 @@ export const state = {
   vehicleLoansUnsub: null,
   schedules: [],
   schedulesByDate: new Map(),
+  vehicleLoansByDate: new Map(),
   logs: [],
   baseUnsubs: [],
   scheduleUnsub: null,

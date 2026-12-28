@@ -9,9 +9,10 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=87';
+} from './firebase-state.js?v=88';
 import {
   changeBadgeHtml,
+  buildConflictBadgeHtml,
   computeConflicts,
   dateBadgeHtml,
   ddayPillHtml,
@@ -61,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=87';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=87';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=87';
-import { renderAnnualTab } from './views-annual.js?v=87';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=87';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=87';
+} from './utils.js?v=88';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=88';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=88';
+import { renderAnnualTab } from './views-annual.js?v=88';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=88';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=88';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -252,11 +253,11 @@ export function renderAppShell() {
 
   const isDesignerOnlyLead = isDesignerStaff(user) && !isAdminRole(user.role) && !user.canAssignAllDepts;
   const canAssign = canAssignSchedules(user);
-  const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || canAssign;
+  const canViewManagersTab = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager';
   const tabAllowed = {
     schedules: true,
     myschedules: user.role === 'member' || user.role === 'lead' || user.role === 'manager',
-    managers: isManagementRole,
+    managers: canViewManagersTab,
     quickassign: canAssign && !isDesignerOnlyLead,
     artists: user.role !== 'viewer' || Boolean(user.canStats),
     // [v58] 연간 활동 요약 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
@@ -404,6 +405,11 @@ export function renderSchedulesTab() {
     return true;
   };
 
+  const filterTeamKey = state.filters.manager && state.filters.manager.startsWith('__team__:')
+    ? state.filters.manager.slice(9)
+    : '';
+  const filterTeamNamesSet = filterTeamKey ? new Set(getTeamSortedMembers(filterTeamKey)) : null;
+
   const baseFiltered = monthItems
     .filter((s) => {
       if (!passesCategoryToggles(s)) return false;
@@ -417,16 +423,14 @@ export function renderSchedulesTab() {
       if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
       if (state.filters.artist && s.artist !== state.filters.artist) return false;
       if (state.filters.manager) {
-        if (state.filters.manager.startsWith('__team__:')) {
-          const tKey = state.filters.manager.slice(9);
-          const deptData = s.assignments?.[tKey];
+        if (filterTeamKey) {
+          const deptData = s.assignments?.[filterTeamKey];
           const hasDeptAssign = Boolean(
             deptData &&
             Object.values(deptData).some((td) => td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))))
           );
-          const teamNames = new Set(getTeamSortedMembers(tKey));
-          const hasTeamMgr = (s.managers || []).some((m) => teamNames.has(m));
-          const isTeamPrivate = s.visibility === 'private' && s.createdByTeam === tKey;
+          const hasTeamMgr = (s.managers || []).some((m) => filterTeamNamesSet.has(m));
+          const isTeamPrivate = s.visibility === 'private' && s.createdByTeam === filterTeamKey;
           if (!hasDeptAssign && !hasTeamMgr && !isTeamPrivate) return false;
         } else if (!(s.managers || []).includes(state.filters.manager) && !(s.visibility === 'private' && s.createdByName === state.filters.manager)) {
           return false;
@@ -447,7 +451,8 @@ export function renderSchedulesTab() {
     ? baseFiltered.filter((s) => s.date < state.listBaseDate)
     : [];
 
-  const curUser = getEffectiveUser();
+  const curUser = cachedUser || getEffectiveUser();
+  const todayStr = cachedToday || getTodayKstStr();
   const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
   const canSeeAdminChips = isAdminRole(curUser?.role) || canAssignSchedules(curUser);
   const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
@@ -467,13 +472,14 @@ export function renderSchedulesTab() {
     if (canSeeAdminChips) {
       const todayStr = getTodayKstStr();
       const activePeriodItems = monthItems.filter((s) => !isCancelledSchedule(s));
-      const pulseScopeItems = isList
-        ? activePeriodItems.filter((s) => s.date >= state.listBaseDate)
+      const isCurrentMonthScope = activeYm === todayStr.slice(0, 7);
+      const pulseCutoffDate = isList ? state.listBaseDate : (isCurrentMonthScope ? todayStr : '');
+      const pulseScopeItems = pulseCutoffDate
+        ? activePeriodItems.filter((s) => s.date >= pulseCutoffDate)
         : activePeriodItems;
-      const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : conflicts;
       const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
       const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassignedForUser(s, curUser)).length;
-      const conflictCount = pulseConflicts.size;
+      const conflictCount = pulseScopeItems.filter((s) => conflicts.has(s.id)).length;
       const myFilterFn = (s) => isMySchedule(s, curUser);
       const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
       const myPastCount = isList && curUser?.name
@@ -508,8 +514,6 @@ export function renderSchedulesTab() {
   $('chipHideCancelled').classList.toggle('is-on', !state.filters.hideCancelled);
   $('chipHideAttendance').classList.toggle('is-on', !state.filters.hideAttendance);
   $('chipHideInfoOnly').classList.toggle('is-on', !state.filters.hideInfoOnly);
-  requestAnimationFrame(updateStickyOffsets);
-
   renderMyChangesBannerInto($('myChangesBannerSchedules'));
 
   $('btnViewList').classList.toggle('btn-primary', state.viewMode === 'list');
@@ -552,9 +556,8 @@ function renderDeptStatusChip(kind, depts, isMyDept = false) {
   return `<span class="dept-status-chip ${isNone ? 'is-none' : 'is-need'} ${isMyDept ? 'is-my-dept' : ''}" title="${esc(titleText)}"><span class="dsc-label">${label}</span><span class="dsc-list">${itemsHtml}</span></span>`;
 }
 
-function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys) {
+function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys, todayStr = getTodayKstStr()) {
   if (!s || isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private') return '';
-  const todayStr = getTodayKstStr();
   const isUpcoming = !s.date || s.date >= todayStr;
   const canSeeAllNeeded = canAssignAllDepartments(curUser);
   const ownLeadDept = getOwnLeadDeptDef(curUser);
@@ -582,7 +585,7 @@ function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys) {
   return parts.join('');
 }
 
-export function managerCellHtml(s) {
+export function managerCellHtml(s, cachedUser = null, cachedToday = '') {
   if (s.visibility === 'private') {
     return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
   }
@@ -641,7 +644,7 @@ export function managerCellHtml(s) {
   );
 
   if (chips.length > 0 || hasAnyNoneDept) {
-    const statusChips = buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys);
+    const statusChips = buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys, todayStr);
     if (statusChips) chips.push(statusChips);
     if (chips.length > 0) {
       return `<div class="dept-assign-wrap">${chips.join('')}</div>`;
@@ -650,14 +653,14 @@ export function managerCellHtml(s) {
 
   if ((s.managers || []).length > 0) {
     const legacyAssigned = new Set(['management']);
-    const statusChips = buildDeptStatusChipsHtml(s, curUser, legacyAssigned);
+    const statusChips = buildDeptStatusChipsHtml(s, curUser, legacyAssigned, todayStr);
     return statusChips
       ? `<div class="dept-assign-wrap"><span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>${statusChips}</div>`
       : `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
   }
 
   const ownLeadDept = !isCancelledSchedule(s) ? getOwnLeadDeptDef(curUser) : null;
-  if (ownLeadDept && (!s.date || s.date >= getTodayKstStr())) {
+  if (ownLeadDept && (!s.date || s.date >= todayStr)) {
     return `<div class="dept-assign-wrap"><span class="badge badge-unassigned">미배정</span>${renderDeptStatusChip('need', [ownLeadDept], true)}</div>`;
   }
   return '<span class="badge badge-unassigned">미배정</span>';
@@ -668,14 +671,12 @@ export function timeLabel(s) {
   return s.endTime && s.endTime !== s.startTime ? `${s.startTime} ~ ${s.endTime}` : s.startTime;
 }
 
-function buildDesktopScheduleRowHtml(s, conflicts) {
+function buildDesktopScheduleRowHtml(s, conflicts, curUser = null, todayStr = '') {
   const displayTitle = formatDisplayTitle(s);
   const theme = getArtistTheme(s);
   const isCancelled = isCancelledSchedule(s);
   const conf = conflicts.get(s.id);
-  const confHtml = conf
-    ? ` <span class="badge badge-conflict" title="${esc(conf.join('\n'))}">충돌 ${conf.length}</span>`
-    : '';
+  const confHtml = conf ? ` ${buildConflictBadgeHtml(s, conf)}` : '';
   return `
           <tr class="schedule-row ${isCancelled ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
             <td style="white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);">
@@ -685,12 +686,12 @@ function buildDesktopScheduleRowHtml(s, conflicts) {
               <div class="title-text" style="font-weight:700;">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
               ${s.location ? `<div style="font-size:12px;color:var(--muted);">${esc(s.location)}</div>` : ''}
             </td>
-            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s)}${confHtml}</div></td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${managerCellHtml(s, curUser, todayStr)}${confHtml}</div></td>
           </tr>
         `;
 }
 
-function buildMobileScheduleCardHtml(s, conflicts) {
+function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = '') {
   const displayTitle = formatDisplayTitle(s);
   const theme = getArtistTheme(s);
   const isCancelled = isCancelledSchedule(s);
@@ -701,28 +702,28 @@ function buildMobileScheduleCardHtml(s, conflicts) {
             <span class="card-time-text">${esc(timeLabel(s))}</span>
             <div class="card-top-badges">
               ${cancelledBadgeHtml(s)}
-              ${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}
+              ${conf ? buildConflictBadgeHtml(s, conf, { compact: true }) : ''}
             </div>
           </div>
           <div class="card-title">${changeBadgeHtml(s)}${esc(displayTitle)}${memoIndicatorHtml(s)}</div>
           ${s.location ? `<div class="card-loc">${esc(s.location)}</div>` : ''}
-          <div class="card-status-right">${managerCellHtml(s)}</div>
+          <div class="card-status-right">${managerCellHtml(s, curUser, todayStr)}</div>
         </button>
       `;
 }
 
-function buildWeekCardHtml(s, conflicts) {
+function buildWeekCardHtml(s, conflicts, curUser = null, todayStr = '') {
   const theme = getArtistTheme(s);
   const conf = conflicts.get(s.id);
   return `
             <button type="button" class="week-card ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
               <div class="week-card-top">
                 <span>${esc(timeLabel(s))}</span>
-                <span>${conf ? `<span class="badge badge-conflict" style="font-size:10px;padding:1px 5px;">충돌</span>` : ''}</span>
+                <span>${conf ? buildConflictBadgeHtml(s, conf, { compact: true }) : ''}</span>
               </div>
               <div class="week-card-title">${changeBadgeHtml(s)}${cancelledBadgeHtml(s)}${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</div>
               ${s.location ? `<div class="week-card-loc">${esc(s.location)}</div>` : ''}
-              <div class="week-card-foot">${managerCellHtml(s)}</div>
+              <div class="week-card-foot">${managerCellHtml(s, curUser, todayStr)}</div>
             </button>
           `;
 }
@@ -838,10 +839,11 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
   if (pulseEl && canSeeAdminChips) {
     const todayStr = getTodayKstStr();
     const activePeriodItems = periodItems.filter((s) => !isCancelledSchedule(s));
-    const pulseScopeItems = isList
-      ? activePeriodItems.filter((s) => s.date >= state.listBaseDate)
+    const isCurrentMonthScope = activeYm === todayStr.slice(0, 7);
+    const pulseCutoffDate = isList ? state.listBaseDate : (isCurrentMonthScope ? todayStr : '');
+    const pulseScopeItems = pulseCutoffDate
+      ? activePeriodItems.filter((s) => s.date >= pulseCutoffDate)
       : activePeriodItems;
-    const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : nextConflicts;
     const passesToggle = (s) => {
       if (state.filters.hideAttendance && isAttendanceSchedule(s)) return false;
       if (state.filters.hideInfoOnly && isInfoOnly(s) && !isAttendanceSchedule(s)) return false;
@@ -850,7 +852,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
     };
     const todayCount = visible.filter((s) => s.date === todayStr && passesToggle(s)).length;
     const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassignedForUser(s, curUser)).length;
-    const conflictCount = pulseConflicts.size;
+    const conflictCount = pulseScopeItems.filter((s) => nextConflicts.has(s.id)).length;
     const myFilterFn = (s) => isMySchedule(s, curUser);
     const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
     const myPastCount = isList && curUser?.name
@@ -897,6 +899,7 @@ function renderScheduleTableAndCards(items, conflicts) {
     grouped.get(s.date).push(s);
   }
   const todayStr = getTodayKstStr();
+  const curUser = getEffectiveUser();
 
   if (!isMobile) {
     mList.innerHTML = '';
@@ -917,7 +920,7 @@ function renderScheduleTableAndCards(items, conflicts) {
       `];
 
       for (const s of group) {
-        rows.push(buildDesktopScheduleRowHtml(s, conflicts));
+        rows.push(buildDesktopScheduleRowHtml(s, conflicts, curUser, todayStr));
       }
       bodies.push(`<tbody class="date-group-tbody" data-date-group="${esc(dateStr)}">${rows.join('')}</tbody>`);
     }
@@ -931,7 +934,7 @@ function renderScheduleTableAndCards(items, conflicts) {
     const isToday = dateStr === todayStr;
     const cardsHtml = [];
     for (const s of group) {
-      cardsHtml.push(buildMobileScheduleCardHtml(s, conflicts));
+      cardsHtml.push(buildMobileScheduleCardHtml(s, conflicts, curUser, todayStr));
     }
     groupsHtml.push(`
       <div class="mobile-date-group" data-date-group="${esc(dateStr)}">
@@ -1039,7 +1042,7 @@ function renderWeekView(weekDates, items, conflicts) {
 
     const cardsHtml = dayItems.length === 0
       ? '<div class="week-empty-col">일정 없음</div>'
-      : dayItems.map((s) => buildWeekCardHtml(s, conflicts)).join('');
+      : dayItems.map((s) => buildWeekCardHtml(s, conflicts, curUser, todayStr)).join('');
 
     return `
       <div class="week-day-col ${isToday ? 'is-today' : ''}" id="weekCol-${esc(ds)}">
@@ -1493,27 +1496,53 @@ export function updateStickyBarStuck() {
   });
 }
 
-export function updateStickyOffsets() {
+const lastStickyCssVars = { topbar: -1, tabs: -1, nav: -1, bar: -1, thead: -1 };
+let stickyOffsetRafId = 0;
+
+function applyStickyOffsetsNow() {
   const topbar = document.querySelector('.topbar');
   const tabsBar = $('desktopTabsBar');
+  const bar = $('schedStickyBar');
+  const thead = document.querySelector('#scheduleTable thead');
+
+  // 1) 모든 DOM 레이아웃 읽기를 한 번에 일괄 수행 (Forced Reflow 방지)
   const topbarH = topbar && topbar.offsetHeight > 0 ? Math.round(topbar.getBoundingClientRect().height) : 0;
   const tabsH = tabsBar && tabsBar.offsetHeight > 0 ? Math.round(tabsBar.getBoundingClientRect().height) : 0;
+  const barH = bar && bar.offsetHeight > 0 ? Math.round(bar.getBoundingClientRect().height) : 0;
+  const theadH = thead && thead.offsetHeight > 0 ? Math.round(thead.getBoundingClientRect().height) : 0;
 
-  if (topbarH > 0) {
-    document.documentElement.style.setProperty('--topbar-h', `${topbarH}px`);
+  // 2) 변경된 CSS 변수만 선택적으로 쓰기
+  const rootStyle = document.documentElement.style;
+  if (topbarH > 0 && lastStickyCssVars.topbar !== topbarH) {
+    lastStickyCssVars.topbar = topbarH;
+    rootStyle.setProperty('--topbar-h', `${topbarH}px`);
   }
-  document.documentElement.style.setProperty('--tabs-h', `${tabsH}px`);
-  document.documentElement.style.setProperty('--nav-h', `${topbarH + tabsH}px`);
-
-  const bar = $('schedStickyBar');
-  if (bar && bar.offsetHeight > 0) {
-    document.documentElement.style.setProperty('--sched-sticky-h', `${Math.round(bar.getBoundingClientRect().height)}px`);
+  if (lastStickyCssVars.tabs !== tabsH) {
+    lastStickyCssVars.tabs = tabsH;
+    rootStyle.setProperty('--tabs-h', `${tabsH}px`);
   }
-  const thead = document.querySelector('#scheduleTable thead');
-  if (thead && thead.offsetHeight > 0) {
-    document.documentElement.style.setProperty('--thead-h', `${Math.round(thead.getBoundingClientRect().height)}px`);
+  const navH = topbarH + tabsH;
+  if (lastStickyCssVars.nav !== navH) {
+    lastStickyCssVars.nav = navH;
+    rootStyle.setProperty('--nav-h', `${navH}px`);
+  }
+  if (barH > 0 && lastStickyCssVars.bar !== barH) {
+    lastStickyCssVars.bar = barH;
+    rootStyle.setProperty('--sched-sticky-h', `${barH}px`);
+  }
+  if (theadH > 0 && lastStickyCssVars.thead !== theadH) {
+    lastStickyCssVars.thead = theadH;
+    rootStyle.setProperty('--thead-h', `${theadH}px`);
   }
   updateStickyBarStuck();
+}
+
+export function updateStickyOffsets() {
+  if (stickyOffsetRafId) return;
+  stickyOffsetRafId = requestAnimationFrame(() => {
+    stickyOffsetRafId = 0;
+    applyStickyOffsetsNow();
+  });
 }
 
 // PC 호버 & 모바일 탭 공용 플로팅 툴팁 (부서 칩 + 캘린더 일자 미리보기)
@@ -1572,7 +1601,7 @@ export function showDeptTooltip(chip) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = chip;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip');
   try {
     const rows = JSON.parse(chip.dataset.deptTip || '[]');
     floatingTip.innerHTML = rows
@@ -1667,7 +1696,7 @@ export function showCalDayTooltip(cell) {
   }
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = cell;
-  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip');
+  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip', 'is-conflict-tip');
   floatingTip.classList.add('is-cal-preview');
   floatingTip.innerHTML = `
     <div class="cal-tip-head">
@@ -1711,7 +1740,51 @@ export function hideDeptTooltip() {
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = null;
   floatingTip.classList.add('hidden');
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip', 'is-conflict-tip');
+}
+
+
+export function showConflictTooltip(el) {
+  if (!el) return;
+  clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = el;
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm');
+  floatingTip.classList.add('is-conflict-tip');
+  try {
+    const data = JSON.parse(el.dataset.conflictTip || '{}');
+    const items = Array.isArray(data.items) ? data.items : [];
+    const rowsHtml = items.map((reason) => {
+      const str = String(reason || '');
+      const sepIdx = str.indexOf(': ');
+      if (sepIdx > 0) {
+        const who = str.slice(0, sepIdx);
+        const detail = str.slice(sepIdx + 2);
+        return `<div class="tip-conflict-row"><span class="tip-conflict-who">${esc(who)}</span><span class="tip-conflict-detail">${esc(detail)}</span></div>`;
+      }
+      return `<div class="tip-conflict-row"><span class="tip-conflict-detail">${esc(str)}</span></div>`;
+    }).join('');
+    const headSub = data.date ? `${esc(data.date)} · ` : '';
+    floatingTip.innerHTML = `
+      <div class="tip-conflict-head">${headSub}충돌 내역 (${items.length}건)</div>
+      ${rowsHtml}
+    `;
+  } catch (_) {
+    floatingTip.textContent = '동일 시간대 인원·차량 충돌';
+  }
+  floatingTip.classList.remove('hidden');
+  const rect = el.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.right - tipRect.width, vw - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
 }
 
 export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
@@ -1722,7 +1795,7 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip');
   floatingTip.classList.add('is-busy-tip');
   floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
   if (mobileConfirmHint && el.classList) {
@@ -1763,7 +1836,7 @@ export function showMyChangesTooltip(el) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip');
   floatingTip.classList.add('is-changes-tip');
 
   const rows = entries.map(({ schedule: s, info }) => {
