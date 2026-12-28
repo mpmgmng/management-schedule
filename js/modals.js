@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=82';
+} from './firebase-state.js?v=83';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -50,6 +50,7 @@ import {
   getWeekDates,
   hasAnyAssignment,
   isAdminRole,
+  isConflictExemptTask,
   isDarkThemeActive,
   isInfoOnly,
   isTaskEffectivelyNone,
@@ -58,10 +59,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=82';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=82';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=82';
-import { updateScheduleMapLinks } from './transit.js?v=82';
+} from './utils.js?v=83';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=83';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=83';
+import { updateScheduleMapLinks } from './transit.js?v=83';
 
 let lockedScrollY = 0;
 
@@ -478,7 +479,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
           options
             .map((opt) => {
               const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
-              const busyList = (!isExt && task.key !== 'comm')
+              const busyList = (!isExt && !isConflictExemptTask(task))
                 ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
                 : [];
               const busyTipAttr = busyList.length > 0

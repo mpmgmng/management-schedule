@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=82';
+} from './firebase-state.js?v=83';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -36,6 +36,7 @@ import {
   getWeekDates,
   isAllDaySchedule,
   isCancelledSchedule,
+  isConflictExemptTask,
   isDesignerStaff,
   isAllDeptsMarkedNone,
   isInfoOnly,
@@ -50,20 +51,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=82';
+} from './utils.js?v=83';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=82';
+} from './data-sync.js?v=83';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=82';
-import { getDeptTaskCompletion } from './views-manage.js?v=82';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=82';
+} from './views-schedule.js?v=83';
+import { getDeptTaskCompletion } from './views-manage.js?v=83';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=83';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)
@@ -1232,7 +1233,7 @@ function findConflictTeamsForSchedule(nextItem, dayList) {
       for (const t of dept.tasks) {
         const td = dData[t.key];
         if (!td || td.none) continue;
-        const hitMgr = t.key !== 'comm' && Array.isArray(td.members) && td.members.some((m) => collidedMgrs.has(m));
+        const hitMgr = !isConflictExemptTask(t) && Array.isArray(td.members) && td.members.some((m) => collidedMgrs.has(m));
         const hitVeh = Boolean(td.vehicle && collidedVehs.has(td.vehicle));
         if (hitMgr || hitVeh) teams.add(dept.key);
       }

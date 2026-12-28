@@ -10,6 +10,7 @@ import {
   ATTENDANCE_CALENDARS,
   ATTENDANCE_CATEGORIES,
   DEPT_TASKS,
+  CONFLICT_EXEMPT_TASKS,
   EXTERNAL_LABELS,
   INFO_ONLY_CATEGORIES,
   LOAN_TEAM_THEME,
@@ -22,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=82';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=82';
+} from './firebase-state.js?v=83';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=83';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=82';
-import { renderVehicleBoardModal } from './modals.js?v=82';
+} from './views-schedule.js?v=83';
+import { renderVehicleBoardModal } from './modals.js?v=83';
 
 export function getStoredThemeMode() {
   try {
@@ -1392,6 +1393,11 @@ export function getAssignableStaff() {
   return state.staffList.filter((s) => s.name && s.role !== 'admin');
 }
 
+export function isConflictExemptTask(taskOrKey) {
+  const key = typeof taskOrKey === 'string' ? taskOrKey : String(taskOrKey?.key || '');
+  return CONFLICT_EXEMPT_TASKS.has(key);
+}
+
 export function getConflictManagers(s) {
   if (s.assignments) {
     const set = new Set();
@@ -1399,7 +1405,7 @@ export function getConflictManagers(s) {
       const deptData = s.assignments[dept.key];
       if (!deptData) continue;
       for (const task of dept.tasks) {
-        if (task.key === 'comm') continue; // 소통 업무는 동시 진행 가능하므로 충돌 제외
+        if (isConflictExemptTask(task)) continue; // 소통·스타일링 업무는 동시 진행 가능하므로 충돌 제외
         const td = deptData[task.key];
         if (td && !td.none && Array.isArray(td.members)) {
           for (const m of td.members) {

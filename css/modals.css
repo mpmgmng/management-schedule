@@ -3584,3 +3584,34 @@
     font-size: 13px;
   }
 }
+
+/* =========================================================
+   [v83] PC 스케줄 목록 담당자 열 폭 확장 & 1줄 배치 최적화
+   ========================================================= */
+#scheduleTable col.col-time {
+  width: 108px;
+}
+#scheduleTable col.col-mgr {
+  width: 440px;
+}
+@media (max-width: 1380px) {
+  body.has-notif-dock #scheduleTable col.col-mgr {
+    width: 396px;
+  }
+}
+#scheduleTable tr.schedule-row td:last-child {
+  padding-left: 10px;
+  padding-right: 12px;
+}
+#scheduleTable tr.schedule-row td:last-child > div {
+  gap: 5px;
+}
+#scheduleTable .dept-assign-wrap {
+  gap: 5px;
+}
+#scheduleTable .dept-chip {
+  padding: 4px 8px;
+}
+#scheduleTable .dept-status-chip {
+  padding: 4px 8px;
+}

@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=82';
+} from './firebase-state.js?v=83';
 import {
   canAssignAllDepartments,
   canMarkOtherDeptsNone,
@@ -33,6 +33,7 @@ import {
   getVisibleSchedules,
   hasAnyAssignment,
   isAdminRole,
+  isConflictExemptTask,
   isCancelledSchedule,
   isAllDeptsMarkedNone,
   isInfoOnly,
@@ -44,10 +45,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=82';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=82';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=82';
-import { syncMobileSelectTriggers } from './modals.js?v=82';
+} from './utils.js?v=83';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=83';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=83';
+import { syncMobileSelectTriggers } from './modals.js?v=83';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -323,7 +324,7 @@ export function renderQuickAssignTab() {
       const pillsHtml = options.map((opt) => {
         const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
         const isActive = selectedSet.has(opt);
-        const busyItems = (!isExt && task.key !== 'comm')
+        const busyItems = (!isExt && !isConflictExemptTask(task))
           ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
           : [];
         const busyTipAttr = busyItems.length > 0

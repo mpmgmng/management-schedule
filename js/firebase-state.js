@@ -449,6 +449,9 @@ export const DEPT_TASKS = [
 
 export const EXTERNAL_LABELS = new Set(['외부 스타일리스트', '외부팀', '셀프착장', '개인이동']);
 
+// 소통·스타일링 업무는 여러 팀/아티스트 동시 진행 가능하므로 충돌 집계·표시·알림에서 제외
+export const CONFLICT_EXEMPT_TASKS = new Set(['comm', 'styling']);
+
 export const VEHICLE_META = [
   { plate: '246호 1384', owner: 'management' },
   { plate: '232호 3531', owner: 'management' },
