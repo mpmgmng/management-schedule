@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=94';
+} from './firebase-state.js?v=96';
 import {
   canAssignAllDepartments,
   canAssignSchedules,
@@ -45,10 +45,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=94';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=94';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=94';
-import { buildVehicleTriggerHtml } from './modals.js?v=94';
+} from './utils.js?v=96';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=96';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=96';
+import { buildVehicleTriggerHtml } from './modals.js?v=96';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -232,7 +232,6 @@ export function renderQuickAssignTab() {
     state.quickAssignDept = availableDepts[0].key;
   }
   const activeDept = availableDepts.find((d) => d.key === state.quickAssignDept) || availableDepts[0];
-  const deptMembers = getTeamSortedMembers(activeDept.key);
 
   const todayStr = getTodayKstStr();
   let pendingCount = 0;

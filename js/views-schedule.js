@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=94';
+} from './firebase-state.js?v=96';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=94';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=94';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=94';
-import { renderAnnualTab } from './views-annual.js?v=94';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=94';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=94';
+} from './utils.js?v=96';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=96';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=96';
+import { renderAnnualTab } from './views-annual.js?v=96';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=96';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=96';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -881,6 +881,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
   if (patchIdSet.size > 8) return false;
 
   const isMobile = window.innerWidth <= 960;
+  const todayStr = getTodayKstStr();
   let patchedAny = false;
 
   for (const id of patchIdSet) {
@@ -903,14 +904,14 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
       const el = container?.querySelector(selector);
       if (!el) return false;
       el.outerHTML = isMobile
-        ? buildMobileScheduleCardHtml(item, nextConflicts)
-        : buildDesktopScheduleRowHtml(item, nextConflicts);
+        ? buildMobileScheduleCardHtml(item, nextConflicts, curUser, todayStr)
+        : buildDesktopScheduleRowHtml(item, nextConflicts, curUser, todayStr);
       patchedAny = true;
     } else {
       const container = $('weekBoardGrid');
       const el = container?.querySelector(`button.week-card[data-open-schedule="${safeSel}"]`);
       if (!el) return false;
-      el.outerHTML = buildWeekCardHtml(item, nextConflicts);
+      el.outerHTML = buildWeekCardHtml(item, nextConflicts, curUser, todayStr);
       patchedAny = true;
     }
   }
@@ -924,7 +925,6 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
   const isSuperAdmin = curUser?.role === 'admin';
   const pulseEl = $('adminPulseBar');
   if (pulseEl && canSeeAdminChips) {
-    const todayStr = getTodayKstStr();
     const activePeriodItems = periodItems.filter((s) => !isCancelledSchedule(s));
     const isCurrentMonthScope = activeYm === todayStr.slice(0, 7);
     const pulseCutoffDate = isList ? state.listBaseDate : (isCurrentMonthScope ? todayStr : '');

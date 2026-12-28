@@ -1750,6 +1750,7 @@
 [data-theme="dark"] .my-changes-detail-row {
   background: var(--surface);
   border-color: var(--border);
+  border-left-color: var(--accent, var(--primary));
   color: var(--text);
 }
 [data-theme="dark"] .my-changes-detail-row:hover {

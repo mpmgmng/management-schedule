@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=94';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=94';
+} from './firebase-state.js?v=96';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=96';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=94';
-import { renderVehicleBoardModal } from './modals.js?v=94';
+} from './views-schedule.js?v=96';
+import { renderVehicleBoardModal } from './modals.js?v=96';
 
 export function getStoredThemeMode() {
   try {
@@ -1390,15 +1390,20 @@ export function renderMyChangesBannerInto(el) {
           const dateLabel = formatShortDateLabel(s.date);
           const tStr = isAllDaySchedule(s) ? '종일' : (s.startTime && s.startTime !== '00:00' ? String(s.startTime).slice(0, 5) : '미정');
           const titleStr = formatDisplayTitle(s);
+          const theme = getArtistTheme(s);
           return `
-            <button type="button" class="my-changes-detail-row" data-open-schedule="${esc(s.id)}">
-              <span class="change-pill ${pillCls}">${esc(info.label)}</span>
-              <span class="my-changes-row-date">${esc(dateLabel)} ${esc(tStr)}</span>
-              <span class="my-changes-row-body">
-                <strong class="my-changes-row-title">${esc(titleStr)}</strong>
-                <span class="my-changes-row-desc">${esc(info.detail)}</span>
+            <button type="button" class="my-changes-detail-row" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}" title="${esc(titleStr)}">
+              <span class="my-changes-row-meta">
+                <span class="my-changes-row-meta-left">
+                  <span class="change-pill ${pillCls}">${esc(info.label)}</span>
+                  <span class="my-changes-row-date">${esc(dateLabel)} ${esc(tStr)}</span>
+                </span>
+                <span class="my-changes-row-meta-right">
+                  <span class="my-changes-row-desc">${esc(info.detail)}</span>
+                  <span class="my-changes-row-arrow" aria-hidden="true">›</span>
+                </span>
               </span>
-              <span class="my-changes-row-arrow" aria-hidden="true">›</span>
+              <strong class="my-changes-row-title">${esc(titleStr)}</strong>
             </button>
           `;
         }).join('')}

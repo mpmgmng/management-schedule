@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=94';
+} from './firebase-state.js?v=96';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=94';
+} from './utils.js?v=96';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=94';
+} from './data-sync.js?v=96';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -123,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=94';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=94';
+} from './views-schedule.js?v=96';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=96';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=94';
+} from './views-annual.js?v=96';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=94';
+} from './transit.js?v=96';
 import {
   MOBILE_SELECT_SELECTOR,
   buildVehicleTriggerHtml,
@@ -184,8 +184,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=94';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=94';
+} from './modals.js?v=96';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=96';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -677,6 +677,7 @@ document.querySelectorAll('input[name="schVisibility"]').forEach((r) => {
 });
 
 $('schDate').addEventListener('change', () => {
+  closeVehiclePicker();
   const id = $('schId').value;
   const item = findScheduleById(id);
   const user = getEffectiveUser();
@@ -1237,16 +1238,27 @@ $('scheduleForm').addEventListener('submit', async (e) => {
       }
     : {};
 
+  const nextTitleVal = isDaouItem
+    ? (existingItem?.title || $('schTitle').value.trim())
+    : ($('schTitle').value.trim() || existingItem?.title || '');
+  const nextStartVal = isDaouItem
+    ? (existingItem?.startTime || '00:00')
+    : ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart').value || '00:00'));
+  const nextEndVal = isDaouItem
+    ? (existingItem?.endTime || '00:00')
+    : ($('schAllDayToggle')?.checked ? '00:00' : ($('schEnd').value || '00:00'));
+
+  if (!isDaouItem && !$('schAllDayToggle')?.checked && nextStartVal && nextEndVal && nextEndVal !== '00:00' && nextEndVal < nextStartVal) {
+    showToast('종료 시각은 시작 시각 이후로 입력해 주세요.', 'warn');
+    return;
+  }
+
   const payload = {
     artist: artistVal,
-    title: (id && existingItem) ? (existingItem.title || $('schTitle').value.trim()) : $('schTitle').value.trim(),
+    title: nextTitleVal,
     date: isDaouItem ? (existingItem?.date || $('schDate').value) : $('schDate').value,
-    startTime: isDaouItem
-      ? (existingItem?.startTime || '00:00')
-      : ($('schAllDayToggle')?.checked ? '00:00' : ($('schStart').value || '00:00')),
-    endTime: isDaouItem
-      ? (existingItem?.endTime || '00:00')
-      : ($('schAllDayToggle')?.checked ? '00:00' : ($('schEnd').value || '00:00')),
+    startTime: nextStartVal,
+    endTime: nextEndVal,
     location: $('schLocation').value.trim(),
     status: existingItem?.status || 'confirmed',
     memo: nextMemo,
@@ -1315,6 +1327,10 @@ $('scheduleForm').addEventListener('submit', async (e) => {
         return { managers: Array.from(mergedMgrSet), assignments: mergedAssignments };
       };
 
+      const canSaveMemoOnEdit =
+        Boolean(user?.canEdit) ||
+        (user?.role === 'member' && (existingItem?.managers || []).includes(user?.name));
+
       let updateData;
       if (user?.canEdit) {
         if (restrictToOwnTeam && user.team && assignments[user.team]) {
@@ -1328,9 +1344,10 @@ $('scheduleForm').addEventListener('submit', async (e) => {
         updateData = {
           managers: merged.managers,
           assignments: merged.assignments,
+          ...(canSaveMemoOnEdit ? { memo: payload.memo, ...memoMetaUpdate } : {}),
           updatedAt: serverTimestamp(),
         };
-      } else if (user?.role === 'member' && (existingItem?.managers || []).includes(user.name)) {
+      } else if (canSaveMemoOnEdit) {
         updateData = { memo: payload.memo, ...memoMetaUpdate, updatedAt: serverTimestamp() };
       } else {
         updateData = { managers, assignments, updatedAt: serverTimestamp() };
@@ -1339,17 +1356,45 @@ $('scheduleForm').addEventListener('submit', async (e) => {
       await updateDoc(doc(db, 'schedules', id), updateData);
 
       savedNextItem = { ...(existingItem || {}), ...updateData, id };
-      // [v77] 저장 직후 로컬 메모리(state.schedules)를 즉시 동기화해 재오픈·알림함·빠른배정에 지연 없이 반영
+      // [v95] 저장 직후 로컬 메모리(state.schedules & schedulesByDate) 전체 필드 즉시 동기화
       const localIdx = state.schedules.findIndex((x) => x.id === id);
       if (localIdx !== -1) {
-        state.schedules[localIdx] = {
+        const prevDate = state.schedules[localIdx].date;
+        const mergedLocal = {
           ...state.schedules[localIdx],
+          ...(updateData.artist !== undefined ? { artist: updateData.artist } : {}),
+          ...(updateData.title !== undefined ? { title: updateData.title } : {}),
+          ...(updateData.date !== undefined ? { date: updateData.date } : {}),
+          ...(updateData.startTime !== undefined ? { startTime: updateData.startTime } : {}),
+          ...(updateData.endTime !== undefined ? { endTime: updateData.endTime } : {}),
           ...(updateData.managers !== undefined ? { managers: updateData.managers } : {}),
           ...(updateData.assignments !== undefined ? { assignments: updateData.assignments } : {}),
           ...(updateData.memo !== undefined ? { memo: updateData.memo } : {}),
+          ...(updateData.memoUpdatedBy !== undefined ? { memoUpdatedBy: updateData.memoUpdatedBy } : {}),
+          ...(updateData.memoUpdatedByTeam !== undefined ? { memoUpdatedByTeam: updateData.memoUpdatedByTeam } : {}),
+          ...(updateData.memoUpdatedAtMs !== undefined ? { memoUpdatedAtMs: updateData.memoUpdatedAtMs } : {}),
+          ...(updateData.memoHistory !== undefined ? { memoHistory: updateData.memoHistory } : {}),
           ...(updateData.location !== undefined ? { location: updateData.location } : {}),
           ...(updateData.visibility !== undefined ? { visibility: updateData.visibility } : {}),
         };
+        state.schedules[localIdx] = mergedLocal;
+        if (state.schedulesByDate instanceof Map) {
+          if (prevDate && prevDate !== mergedLocal.date) {
+            const oldArr = state.schedulesByDate.get(prevDate);
+            if (oldArr) state.schedulesByDate.set(prevDate, oldArr.filter((x) => x.id !== id));
+            const newArr = state.schedulesByDate.get(mergedLocal.date) || [];
+            if (!newArr.some((x) => x.id === id)) {
+              newArr.push(mergedLocal);
+              state.schedulesByDate.set(mergedLocal.date, newArr);
+            }
+          } else if (mergedLocal.date) {
+            const curArr = state.schedulesByDate.get(mergedLocal.date);
+            if (curArr) {
+              const di = curArr.findIndex((x) => x.id === id);
+              if (di !== -1) curArr[di] = mergedLocal;
+            }
+          }
+        }
       }
       const savedMgrs = Array.isArray(updateData.managers) ? updateData.managers : managers;
       await writeLog('일정 수정/배정', `${formatScheduleDisplayTitle(payload.artist, payload.title)} (담당자: ${savedMgrs.join(', ') || '미배정'})`);
@@ -3112,7 +3157,7 @@ document.addEventListener('touchstart', (e) => {
     swipeStartTime = 0;
     return;
   }
-  if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden')) {
+  if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden') || !$('vehPickerLayer')?.classList.contains('hidden') || !$('placeAcMenu')?.classList.contains('hidden')) {
     swipeIgnore = true;
     swipeStartTime = 0;
     return;
@@ -3183,6 +3228,14 @@ document.addEventListener('touchend', (e) => {
 window.addEventListener('popstate', (e) => {
   if (appRuntime.ignoringPopstateCount > 0) {
     appRuntime.ignoringPopstateCount--;
+    return;
+  }
+  if (!$('placeAcMenu')?.classList.contains('hidden')) {
+    closePlaceAutocomplete();
+    return;
+  }
+  if (!$('vehPickerLayer')?.classList.contains('hidden')) {
+    closeVehiclePicker();
     return;
   }
   const topModal = getTopOpenModal();
@@ -3546,7 +3599,7 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
       dragging = false;
       return;
     }
-    if (e.target.closest('#placeAcMenu')) {
+    if (e.target.closest('#placeAcMenu, #vehPickerLayer') || !$('vehPickerLayer')?.classList.contains('hidden')) {
       canDrag = false;
       dragging = false;
       return;

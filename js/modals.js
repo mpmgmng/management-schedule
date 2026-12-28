@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=94';
+} from './firebase-state.js?v=96';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -62,10 +62,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=94';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=94';
-import { hideDeptTooltip } from './views-schedule.js?v=94';
-import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=94';
+} from './utils.js?v=96';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=96';
+import { hideDeptTooltip } from './views-schedule.js?v=96';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=96';
 
 let lockedScrollY = 0;
 
@@ -365,6 +365,8 @@ export function buildVehicleTriggerHtml({
 
 let activeVehPickerCtx = null;
 
+let vehPickerListenersBound = false;
+
 function ensureVehPickerEl() {
   let layer = document.getElementById('vehPickerLayer');
   if (!layer) {
@@ -372,6 +374,71 @@ function ensureVehPickerEl() {
     layer.id = 'vehPickerLayer';
     layer.className = 'veh-picker-layer hidden';
     document.body.appendChild(layer);
+  }
+  if (!vehPickerListenersBound) {
+    vehPickerListenersBound = true;
+    // PC 팝오버: 외부 스크롤·리사이즈 시 좌표 어긋남 방지를 위해 자동 닫기 (.veh-picker-grid 내부 스크롤은 유지)
+    window.addEventListener('scroll', (e) => {
+      if (!activeVehPickerCtx || window.innerWidth <= 960) return;
+      const t = e.target;
+      if (t && typeof t.closest === 'function' && t.closest('#vehPickerLayer')) return;
+      closeVehiclePicker();
+    }, { passive: true, capture: true });
+
+    window.addEventListener('resize', () => {
+      if (activeVehPickerCtx) closeVehiclePicker();
+    }, { passive: true });
+
+    // 모바일 차량 피커 시트 상단 핸들/헤더 아래로 드래그 시 닫기
+    let vpStartY = 0;
+    let vpDragging = false;
+    let vpDy = 0;
+    layer.addEventListener('touchstart', (e) => {
+      if (window.innerWidth > 960 || e.touches.length !== 1) { vpDragging = false; return; }
+      const pop = layer.querySelector('.veh-picker-pop.is-sheet');
+      if (!pop) { vpDragging = false; return; }
+      const grid = pop.querySelector('.veh-picker-grid');
+      const onHead = Boolean(e.target.closest('.sheet-handle, .veh-picker-head'));
+      if (onHead || !grid || grid.scrollTop <= 1) {
+        vpStartY = e.touches[0].clientY;
+        vpDragging = true;
+        vpDy = 0;
+      } else {
+        vpDragging = false;
+      }
+    }, { passive: true });
+
+    layer.addEventListener('touchmove', (e) => {
+      if (!vpDragging || e.touches.length !== 1) return;
+      const pop = layer.querySelector('.veh-picker-pop.is-sheet');
+      if (!pop) return;
+      const dy = e.touches[0].clientY - vpStartY;
+      if (dy < 0) { vpDragging = false; pop.style.transform = ''; return; }
+      if (dy > 6) {
+        if (e.cancelable) e.preventDefault();
+        vpDy = dy;
+        pop.style.transition = 'none';
+        pop.style.transform = `translate3d(0, ${dy}px, 0)`;
+      }
+    }, { passive: false });
+
+    const endVpDrag = () => {
+      if (!vpDragging) return;
+      vpDragging = false;
+      const pop = layer.querySelector('.veh-picker-pop.is-sheet');
+      if (!pop) return;
+      if (vpDy >= 44) {
+        pop.style.transition = 'transform 0.15s ease-out';
+        pop.style.transform = 'translate3d(0, 100%, 0)';
+        setTimeout(() => closeVehiclePicker(), 145);
+      } else {
+        pop.style.transition = 'transform 0.18s ease';
+        pop.style.transform = '';
+      }
+      vpDy = 0;
+    };
+    layer.addEventListener('touchend', endVpDrag, { passive: true });
+    layer.addEventListener('touchcancel', endVpDrag, { passive: true });
   }
   return layer;
 }
@@ -804,7 +871,7 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   }
 
   $('schId').value = item?.id || '';
-  $('schTitle').value = item ? formatDisplayTitle(item) : '';
+  $('schTitle').value = item ? (isDaouEarly ? formatDisplayTitle(item) : (item.title || '')) : '';
   const dateVal = item?.date || presetDate || getTodayKstStr();
   const startVal = item?.startTime || '00:00';
   const endVal = item?.endTime || '00:00';
@@ -866,7 +933,7 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   renderModalManagerBox(infoOnly, item, canModifyManagers);
 
   const isDaou = item?.source === 'daouoffice';
-  $('schTitle').disabled = !isNew;
+  $('schTitle').disabled = isDaou || !canModifyFields;
   $('schLocation').disabled = isDaou || !canModifyFields;
 
   const showReadonlyDt = isDaou || !canModifyFields;
