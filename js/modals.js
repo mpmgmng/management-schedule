@@ -16,11 +16,13 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=83';
+} from './firebase-state.js?v=84';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
   canAssignAllDepartments,
+  canAssignDepartment,
+  canAssignSchedules,
   canManageVehicleLoans,
   canMarkOtherDeptsNone,
   dateBadgeHtml,
@@ -50,7 +52,7 @@ import {
   getWeekDates,
   hasAnyAssignment,
   isAdminRole,
-  isConflictExemptTask,
+  isMemberConflictApplicable,
   isDarkThemeActive,
   isInfoOnly,
   isTaskEffectivelyNone,
@@ -59,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=83';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=83';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=83';
-import { updateScheduleMapLinks } from './transit.js?v=83';
+} from './utils.js?v=84';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=84';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=84';
+import { updateScheduleMapLinks } from './transit.js?v=84';
 
 let lockedScrollY = 0;
 
@@ -391,11 +393,10 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
   labelEl.textContent = '담당자 배정';
 
   const user = getEffectiveUser();
-  const isTeamLeadOnly =
+  const restrictToOwnDept =
     !canAssignAllDepartments(user) &&
-    (user?.role === 'lead' || user?.role === 'manager');
-  const defaultDeptKey =
-    isTeamLeadOnly && DEPT_TASKS.some((d) => d.key === user.team) ? user.team : DEPT_TASKS[0].key;
+    Boolean(user?.team && DEPT_TASKS.some((d) => d.key === user.team));
+  const defaultDeptKey = restrictToOwnDept ? user.team : DEPT_TASKS[0].key;
 
   const saved = item?.assignments || {};
   const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
@@ -424,7 +425,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
     const deptData = saved[dept.key] || {};
     const deptManagers = getTeamSortedMembers(dept.key);
     const canModifyThisDept =
-      canModifyManagers && (!isTeamLeadOnly || dept.key === user.team);
+      canModifyManagers && canAssignDepartment(user, dept.key);
     const tasksHtml = dept.tasks
       .map((task) => {
         const td = deptData[task.key] || {};
@@ -479,7 +480,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
           options
             .map((opt) => {
               const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
-              const busyList = (!isExt && !isConflictExemptTask(task))
+              const busyList = (!isExt && isMemberConflictApplicable(dept.key, task))
                 ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
                 : [];
               const busyTipAttr = busyList.length > 0
@@ -593,7 +594,7 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   const isNew = !item;
   const infoOnly = isInfoOnly(item);
   const canModifyFields = isNew ? Boolean(user?.canCreate) : Boolean(user?.canEdit);
-  const canModifyManagers = !infoOnly && (isAdminRole(user?.role) || Boolean(user?.canAssign));
+  const canModifyManagers = !infoOnly && canAssignSchedules(user);
 
   $('scheduleModalTitle').textContent = isNew
     ? '새 스케줄 등록'
@@ -816,7 +817,10 @@ export function openStaffModal(email = '') {
   const preset = ROLE_PRESETS[normalizedRole] || ROLE_PRESETS.member;
   $('permCreate').checked = Boolean(existing ? existing.canCreate : preset.canCreate);
   $('permEdit').checked = Boolean(existing ? existing.canEdit : preset.canEdit);
-  $('permAssign').checked = Boolean(existing ? existing.canAssign : preset.canAssign);
+  const isMngMemberDefault = normalizedRole === 'member' && resolvedTeam === 'management';
+  $('permAssign').checked = Boolean(
+    existing ? (existing.canAssign || isMngMemberDefault) : (preset.canAssign || isMngMemberDefault)
+  );
   const isMngLeadDefault = normalizedRole === 'lead' && resolvedTeam === 'management';
   $('permAssignAllDepts').checked = Boolean(
     existing

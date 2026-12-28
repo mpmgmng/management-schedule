@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=83';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=83';
+} from './firebase-state.js?v=84';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=84';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=83';
-import { renderVehicleBoardModal } from './modals.js?v=83';
+} from './views-schedule.js?v=84';
+import { renderVehicleBoardModal } from './modals.js?v=84';
 
 export function getStoredThemeMode() {
   try {
@@ -302,6 +302,31 @@ export function canMarkOtherDeptsNone(user) {
   return canAssignAllDepartments(user);
 }
 
+export function canAssignOwnManagement(user) {
+  if (!user) return false;
+  return user.team === 'management' && user.role === 'member';
+}
+
+export function canAssignSchedules(user) {
+  if (!user) return false;
+  return isAdminRole(user.role) || Boolean(user.canAssign) || canAssignOwnManagement(user);
+}
+
+export function canAssignDepartment(user, deptKey) {
+  if (!user || !canAssignSchedules(user)) return false;
+  if (canAssignAllDepartments(user)) return true;
+  return Boolean(user.team && user.team === deptKey);
+}
+
+const STAFF_ROLE_SORT_ORDER = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
+
+export function compareStaffByRoleAndName(a, b) {
+  const ra = STAFF_ROLE_SORT_ORDER[a?.role] ?? 9;
+  const rb = STAFF_ROLE_SORT_ORDER[b?.role] ?? 9;
+  if (ra !== rb) return ra - rb;
+  return String(a?.name || '').localeCompare(String(b?.name || ''), 'ko');
+}
+
 export function isStylistStaff(s) {
   if (!s) return false;
   if (typeof s.isStylist === 'boolean') return s.isStylist;
@@ -345,12 +370,7 @@ export function isDesignerStaff(s) {
 export function getTaskMemberOptions(deptKey, task) {
   const teamStaff = getAssignableStaff()
     .filter((s) => (s.team || 'none') === deptKey)
-    .sort((a, b) => {
-      const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
-      const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
-      if (aLead !== bLead) return aLead - bLead;
-      return a.name.localeCompare(b.name, 'ko');
-    });
+    .sort(compareStaffByRoleAndName);
   if (deptKey === 'management') {
     if (task?.stylistOnly || task?.key === 'styling') {
       return teamStaff.filter((s) => isStylistStaff(s)).map((s) => s.name);
@@ -1398,14 +1418,19 @@ export function isConflictExemptTask(taskOrKey) {
   return CONFLICT_EXEMPT_TASKS.has(key);
 }
 
+// [v84] 인원 중복 충돌은 매니지먼트팀(소통·스타일링 제외 -> 현장·추가지원)만 적용, 타 부서는 중복 배정 허용
+export function isMemberConflictApplicable(deptKey, taskOrKey) {
+  return deptKey === 'management' && !isConflictExemptTask(taskOrKey);
+}
+
 export function getConflictManagers(s) {
   if (s.assignments) {
     const set = new Set();
-    for (const dept of DEPT_TASKS) {
-      const deptData = s.assignments[dept.key];
-      if (!deptData) continue;
-      for (const task of dept.tasks) {
-        if (isConflictExemptTask(task)) continue; // 소통·스타일링 업무는 동시 진행 가능하므로 충돌 제외
+    const mngDept = DEPT_TASKS.find((d) => d.key === 'management');
+    const deptData = mngDept ? s.assignments.management : null;
+    if (mngDept && deptData) {
+      for (const task of mngDept.tasks) {
+        if (!isMemberConflictApplicable('management', task)) continue;
         const td = deptData[task.key];
         if (td && !td.none && Array.isArray(td.members)) {
           for (const m of td.members) {
@@ -1479,7 +1504,12 @@ export function isScheduleUnassigned(s) {
 export function getOwnLeadDeptDef(user) {
   if (!user) return null;
   if (isAdminRole(user.role)) return null;
-  if (user.role !== 'lead' && user.role !== 'manager') return null;
+  const isOwnDeptAssigner =
+    user.role === 'lead' ||
+    user.role === 'manager' ||
+    canAssignOwnManagement(user) ||
+    Boolean(user.canAssign);
+  if (!isOwnDeptAssigner) return null;
   if (isDesignerStaff(user)) return null;
   const teamKey = String(user.team || '').toLowerCase();
   return DEPT_TASKS.find((d) => d.key === teamKey) || null;

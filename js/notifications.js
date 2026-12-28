@@ -15,9 +15,11 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=83';
+} from './firebase-state.js?v=84';
 import {
   canUserSeeSchedule,
+  canAssignOwnManagement,
+  canAssignSchedules,
   computeConflicts,
   esc,
   findScheduleById,
@@ -36,7 +38,7 @@ import {
   getWeekDates,
   isAllDaySchedule,
   isCancelledSchedule,
-  isConflictExemptTask,
+  isMemberConflictApplicable,
   isDesignerStaff,
   isAllDeptsMarkedNone,
   isInfoOnly,
@@ -51,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=83';
+} from './utils.js?v=84';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=83';
+} from './data-sync.js?v=84';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=83';
-import { getDeptTaskCompletion } from './views-manage.js?v=83';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=83';
+} from './views-schedule.js?v=84';
+import { getDeptTaskCompletion } from './views-manage.js?v=84';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=84';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)
@@ -430,7 +432,7 @@ function executeNotifSummaryJump(action) {
     const hasOwnDept = Boolean(teamKey && DEPT_TASKS.some((d) => d.key === teamKey));
     state.year = y;
     state.month = m;
-    if (user.role !== 'subadmin' && hasOwnDept && user.canAssign && !isDesignerStaff(user)) {
+    if (user.role !== 'subadmin' && hasOwnDept && canAssignSchedules(user) && !isDesignerStaff(user)) {
       // [v74] 부서 팀장은 알림함 미배정 건수와 100% 일치하는 '빠른 배정 > 본인 부서 > 미완료'로 바로 이동
       state.activeTab = 'quickassign';
       state.quickAssignDept = teamKey;
@@ -595,7 +597,7 @@ function getWorkBriefingData(user) {
     .filter((s) => s.date && s.date >= weekStart && s.date <= weekEnd && isMySchedule(s, user))
     .sort(sortByTime);
 
-  const isLeadOrSub = user.role === 'lead' || user.role === 'manager' || user.role === 'subadmin';
+  const isLeadOrSub = user.role === 'lead' || user.role === 'manager' || user.role === 'subadmin' || canAssignOwnManagement(user);
   const isDesignerOnlyLead = isDesignerStaff(user) && user.role !== 'subadmin' && !user.canAssignAllDepts;
   const showUnassignedLink = isLeadOrSub && !isDesignerOnlyLead;
   let unassignedCount = 0;
@@ -1233,7 +1235,7 @@ function findConflictTeamsForSchedule(nextItem, dayList) {
       for (const t of dept.tasks) {
         const td = dData[t.key];
         if (!td || td.none) continue;
-        const hitMgr = !isConflictExemptTask(t) && Array.isArray(td.members) && td.members.some((m) => collidedMgrs.has(m));
+        const hitMgr = isMemberConflictApplicable(dept.key, t) && Array.isArray(td.members) && td.members.some((m) => collidedMgrs.has(m));
         const hitVeh = Boolean(td.vehicle && collidedVehs.has(td.vehicle));
         if (hitMgr || hitVeh) teams.add(dept.key);
       }

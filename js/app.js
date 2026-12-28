@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=83';
+} from './firebase-state.js?v=84';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -42,6 +42,8 @@ import {
   buildSingleScheduleBriefingText,
   canBookVehicleForUser,
   canAssignAllDepartments,
+  canAssignDepartment,
+  canAssignSchedules,
   canDeleteScheduleItem,
   canMarkOtherDeptsNone,
   canManageVehicleLoans,
@@ -74,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=83';
+} from './utils.js?v=84';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -93,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=83';
+} from './data-sync.js?v=84';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -119,8 +121,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=83';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=83';
+} from './views-schedule.js?v=84';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=84';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -132,7 +134,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=83';
+} from './views-annual.js?v=84';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -146,7 +148,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=83';
+} from './transit.js?v=84';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -171,8 +173,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=83';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=83';
+} from './modals.js?v=84';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=84';
 
 let isLoggingInNow = false;
 
@@ -640,7 +642,7 @@ $('schDate').addEventListener('change', () => {
   const item = findScheduleById(id);
   const user = getEffectiveUser();
   const infoOnly = isInfoOnly(item);
-  const canModifyManagers = !infoOnly && (isAdminRole(user?.role) || Boolean(user?.canAssign));
+  const canModifyManagers = !infoOnly && canAssignSchedules(user);
   if (canModifyManagers && !id) {
     const anyChecked = document.querySelector('#schManagersBox input:checked') !== null;
     if (!anyChecked) {
@@ -1063,6 +1065,9 @@ $('stfTeam')?.addEventListener('change', (e) => {
   if (curRole === 'lead' && $('permAssignAllDepts')) {
     $('permAssignAllDepts').checked = isMng;
   }
+  if (curRole === 'member' && $('permAssign')) {
+    $('permAssign').checked = isMng;
+  }
 });
 
 $('stfRole').addEventListener('change', (e) => {
@@ -1072,7 +1077,7 @@ $('stfRole').addEventListener('change', (e) => {
   if (!p) return;
   $('permCreate').checked = p.canCreate;
   $('permEdit').checked = p.canEdit;
-  $('permAssign').checked = p.canAssign;
+  $('permAssign').checked = Boolean(p.canAssign || (role === 'member' && $('stfTeam')?.value === 'management'));
   $('permAssignAllDepts').checked = Boolean(p.canAssignAllDepts || (role === 'lead' && $('stfTeam')?.value === 'management'));
   $('permDelete').checked = p.canDelete;
   $('permStats').checked = p.canStats;
@@ -1118,7 +1123,7 @@ $('scheduleForm').addEventListener('submit', async (e) => {
   const managerSet = new Set();
 
   const userForPerm = getEffectiveUser();
-  const allowAssignSave = !isInfoOnly(existingItem) && (isAdminRole(userForPerm?.role) || Boolean(userForPerm?.canAssign));
+  const allowAssignSave = !isInfoOnly(existingItem) && canAssignSchedules(userForPerm);
 
   if (allowAssignSave) {
     for (const dept of DEPT_TASKS) {
@@ -1233,7 +1238,7 @@ $('scheduleForm').addEventListener('submit', async (e) => {
     } else {
       const restrictToOwnTeam =
         !canAssignAllDepartments(user) &&
-        (user?.role === 'lead' || user?.role === 'manager');
+        Boolean(user?.team && DEPT_TASKS.some((d) => d.key === user.team));
 
       const otherNoneBtnEl = document.querySelector('[data-modal-other-depts-none]');
       const otherNoneTouched = otherNoneBtnEl?.dataset.otherNoneTouched === '1';
@@ -1812,6 +1817,7 @@ document.addEventListener('click', async (e) => {
     const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
     const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
     if (!targetSch || !deptDef || !taskDef) return;
+    if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
 
     const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
     const nextAssignments = cloneScheduleAssignments(targetSch);
@@ -1882,6 +1888,7 @@ document.addEventListener('click', async (e) => {
     const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
     const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
     if (!targetSch || !deptDef || !taskDef) return;
+    if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
 
     const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
     const nextAssignments = cloneScheduleAssignments(targetSch);
@@ -1922,6 +1929,7 @@ document.addEventListener('click', async (e) => {
     const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
     const nextAssignments = cloneScheduleAssignments(targetSch);
     if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+    if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
     const wasNone = Boolean(nextAssignments[deptKey][taskKey]?.none);
     nextAssignments[deptKey][taskKey] = {
       none: !wasNone,
@@ -2437,6 +2445,7 @@ document.addEventListener('click', async (e) => {
   if (qaAllNoneBtn) {
     const schId = qaAllNoneBtn.dataset.qaAllNone;
     const deptKey = qaAllNoneBtn.dataset.qaDeptKey;
+    if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
     const targetSch = state.schedules.find((s) => s.id === schId);
     const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
     if (!targetSch || !deptDef) return;
@@ -2711,6 +2720,7 @@ document.addEventListener('change', async (e) => {
   const deptKey = qaVehSel.dataset.qaDeptKey;
   const taskKey = qaVehSel.dataset.qaTaskKey;
   const vehicleVal = qaVehSel.value;
+  if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
   const targetSch = state.schedules.find((s) => s.id === schId);
   if (!targetSch) return;
 

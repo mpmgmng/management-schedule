@@ -10,9 +10,10 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=83';
+} from './firebase-state.js?v=84';
 import {
   canAssignAllDepartments,
+  canAssignSchedules,
   canMarkOtherDeptsNone,
   dateBadgeHtml,
   esc,
@@ -33,7 +34,7 @@ import {
   getVisibleSchedules,
   hasAnyAssignment,
   isAdminRole,
-  isConflictExemptTask,
+  isMemberConflictApplicable,
   isCancelledSchedule,
   isAllDeptsMarkedNone,
   isInfoOnly,
@@ -45,10 +46,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=83';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=83';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=83';
-import { syncMobileSelectTriggers } from './modals.js?v=83';
+} from './utils.js?v=84';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=84';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=84';
+import { syncMobileSelectTriggers } from './modals.js?v=84';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -221,8 +222,7 @@ export function renderQuickAssignTab() {
 
   const restrictToOwnTeam =
     !canAssignAllDepartments(user) &&
-    (user?.role === 'lead' || user?.role === 'manager') &&
-    DEPT_TASKS.some((d) => d.key === user.team);
+    Boolean(user?.team && DEPT_TASKS.some((d) => d.key === user.team));
 
   const availableDepts = restrictToOwnTeam
     ? DEPT_TASKS.filter((d) => d.key === user.team)
@@ -324,7 +324,7 @@ export function renderQuickAssignTab() {
       const pillsHtml = options.map((opt) => {
         const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
         const isActive = selectedSet.has(opt);
-        const busyItems = (!isExt && !isConflictExemptTask(task))
+        const busyItems = (!isExt && isMemberConflictApplicable(activeDept.key, task))
           ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
           : [];
         const busyTipAttr = busyItems.length > 0
@@ -578,7 +578,7 @@ export function renderSettingsTab() {
     const permBadges = [
       { flag: s.canCreate, label: '등록' },
       { flag: s.canEdit, label: '수정' },
-      { flag: s.canAssign, label: '배정' },
+      { flag: canAssignSchedules(s), label: '배정' },
       { flag: canAssignAllDepartments(s), label: '타부서 배정' },
       { flag: s.canDelete, label: '삭제' },
       { flag: s.canStats, label: '통계' },

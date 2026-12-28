@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=83';
+} from './firebase-state.js?v=84';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -34,6 +34,8 @@ import {
   getWeekDates,
   hasAnyAssignment,
   canAssignAllDepartments,
+  canAssignSchedules,
+  compareStaffByRoleAndName,
   getDeptAssignmentState,
   getOwnLeadDeptDef,
   getTaskCustomText,
@@ -59,12 +61,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=83';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=83';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=83';
-import { renderAnnualTab } from './views-annual.js?v=83';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=83';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=83';
+} from './utils.js?v=84';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=84';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=84';
+import { renderAnnualTab } from './views-annual.js?v=84';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=84';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=84';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -249,12 +251,13 @@ export function renderAppShell() {
   $('btnMobileImpersonate')?.classList.toggle('hidden', !isAdminRole(real.role));
 
   const isDesignerOnlyLead = isDesignerStaff(user) && !isAdminRole(user.role) && !user.canAssignAllDepts;
-  const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || Boolean(user.canAssign);
+  const canAssign = canAssignSchedules(user);
+  const isManagementRole = isAdminRole(user.role) || user.role === 'lead' || user.role === 'manager' || canAssign;
   const tabAllowed = {
     schedules: true,
     myschedules: user.role === 'member' || user.role === 'lead' || user.role === 'manager',
     managers: isManagementRole,
-    quickassign: Boolean(user.canAssign) && !isDesignerOnlyLead,
+    quickassign: canAssign && !isDesignerOnlyLead,
     artists: user.role !== 'viewer' || Boolean(user.canStats),
     // [v58] 연간 활동 요약 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
     annual: user.role === 'admin',
@@ -305,12 +308,7 @@ export function renderActiveTab() {
 export function getTeamSortedMembers(teamKey) {
   return getAssignableStaff()
     .filter((s) => (s.team || 'none') === teamKey)
-    .sort((a, b) => {
-      const aLead = a.role === 'lead' || a.role === 'manager' ? 0 : 1;
-      const bLead = b.role === 'lead' || b.role === 'manager' ? 0 : 1;
-      if (aLead !== bLead) return aLead - bLead;
-      return a.name.localeCompare(b.name, 'ko');
-    })
+    .sort(compareStaffByRoleAndName)
     .map((s) => s.name);
 }
 
@@ -451,7 +449,7 @@ export function renderSchedulesTab() {
 
   const curUser = getEffectiveUser();
   const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
-  const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const canSeeAdminChips = isAdminRole(curUser?.role) || canAssignSchedules(curUser);
   const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
   const isViewer = curUser?.role === 'viewer';
   const isSuperAdmin = curUser?.role === 'admin';
@@ -833,7 +831,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
 
   // 상단 펄스 스트립 · 변경 배너 · 알림 사이드바 카운트만 경량 동기화 (스크롤/DOM 파괴 0)
   const isDesignerOnlyLead = isDesignerStaff(curUser) && !isAdminRole(curUser?.role) && !curUser?.canAssignAllDepts;
-  const canSeeAdminChips = isAdminRole(curUser?.role) || Boolean(curUser?.canAssign);
+  const canSeeAdminChips = isAdminRole(curUser?.role) || canAssignSchedules(curUser);
   const showUnassignedUI = canSeeAdminChips && !isDesignerOnlyLead;
   const isSuperAdmin = curUser?.role === 'admin';
   const pulseEl = $('adminPulseBar');
