@@ -3,6 +3,7 @@
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.5);
+      -webkit-backdrop-filter: blur(2px);
       backdrop-filter: blur(2px);
       z-index: 60;
       display: flex;
@@ -3614,4 +3615,185 @@
 }
 #scheduleTable .dept-status-chip {
   padding: 4px 8px;
+}
+
+/* =========================================================
+   [v85] 모달 Z-Index 계층 정비 · 차량 드롭다운 상향 플립 ·
+         모바일 빠른 배정 1줄 가독성 개편 · iOS/Android Safari 최적화
+   ========================================================= */
+/* 1) 중첩 모달 Z-Index 계층 보장 (공지/알림함 위에도 확인 다이얼로그·선택시트 항상 최상단) */
+#vehicleLoanModal,
+#mngTimeModal {
+  z-index: 75;
+}
+#selectSheetModal {
+  z-index: 85;
+}
+#appDialogModal {
+  z-index: 100;
+}
+
+/* 2) 차량 드롭다운 하단 클리핑 방지 (자동 상향 플립 & 활성 카드 레이어 상승) */
+.task-card {
+  position: relative;
+}
+.task-card.has-open-dropdown {
+  z-index: 35;
+}
+.vehicle-menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.14);
+}
+
+/* 3) iOS Safari 100dvh 높이 보정 */
+.auth-wrap {
+  min-height: 100dvh;
+}
+.cal-side-col {
+  max-height: calc(100dvh - var(--nav-h, 55px) - var(--sched-sticky-h, 96px) - 24px);
+}
+
+/* 4) 빠른 배정 카드 헤더: PC 1줄 깔끔 유지 · 모바일 100% 전체 폭 단일 줄 제목 + 액션 바 분리 */
+.qa-card-meta-line {
+  display: contents;
+}
+.qa-card-dt-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.qa-status-mobile {
+  display: none !important;
+}
+.qa-status-pc {
+  display: inline-flex !important;
+}
+.qa-card-title {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.3;
+}
+.qa-card-title:hover .qa-card-title-text {
+  color: var(--primary);
+}
+.qa-card-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 961px) {
+  .qa-card-head-left {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 960px) {
+  /* 빠른 배정 상단 부서 칩 1줄 가로 스크롤 */
+  #tab-quickassign .qa-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 8px 10px;
+  }
+  #tab-quickassign .qa-selector-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  #tab-quickassign .qa-selector-row::-webkit-scrollbar {
+    display: none;
+  }
+  #tab-quickassign .qa-selector-label {
+    min-width: auto;
+    flex-shrink: 0;
+  }
+  #tab-quickassign .qa-selector-row .chip {
+    flex-shrink: 0;
+  }
+  #tab-quickassign .qa-status-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  /* 모바일 빠른 배정 카드 헤더 3단 정리: [날짜·시간 | 상태] -> [전체폭 1줄 제목] -> [액션 버튼] */
+  .qa-card-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 10px 11px 9px;
+  }
+  .qa-card-head-left {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    width: 100%;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .qa-card-meta-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .qa-status-mobile {
+    display: inline-flex !important;
+    flex-shrink: 0;
+  }
+  .qa-status-pc {
+    display: none !important;
+  }
+  .qa-card-title {
+    width: 100%;
+    font-size: 13.5px;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  .qa-card-head-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+  }
+  .qa-card-head-right .btn-sm,
+  .qa-card-head-right .btn-qa-none,
+  .qa-card-head-right .btn-qa-other-none {
+    min-height: 27px !important;
+    height: 27px !important;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* iOS Safari 포커스 자동 줌 방지 (전 페이지 입력창 16px 통일) */
+  #tab-settings .input,
+  #tab-annual .input,
+  #releaseNotesModal .input,
+  #releaseNotesModal .textarea,
+  #myAccountModal .input,
+  #vehicleLoanModal .input,
+  #vehicleLoanModal .select {
+    font-size: 16px !important;
+  }
 }

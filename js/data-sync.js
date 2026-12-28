@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=84';
+} from './firebase-state.js?v=85';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=84';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=84';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=84';
-import { renderAnnualTab } from './views-annual.js?v=84';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=84';
+} from './utils.js?v=85';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=85';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=85';
+import { renderAnnualTab } from './views-annual.js?v=85';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=85';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=84';
+} from './notifications.js?v=85';
 
 let lastUpdateCheckAt = 0;
 
@@ -408,7 +408,7 @@ function subscribeSchedulesRange(startStr, endStr, tagYear = null) {
       renderVehicleBoardModal();
     }
     if (typeof flushPendingLandingSchedule === 'function') flushPendingLandingSchedule();
-  });
+  }, (err) => console.warn('schedules 구독 오류:', err?.code || err?.message));
 }
 
 function subscribeSchedulesDefaultWindow() {
@@ -503,7 +503,7 @@ export function ensureAnnualConfigSubscribed() {
       lastSyncedBy: d.lastSyncedBy || '',
     };
     if (state.activeTab === 'annual') renderAnnualTab();
-  });
+  }, (err) => console.warn('annual_config 구독 오류:', err?.code || err?.message));
 }
 
 export function startRealtimeListeners(user) {

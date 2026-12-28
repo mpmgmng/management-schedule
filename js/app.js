@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=84';
+} from './firebase-state.js?v=85';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=84';
+} from './utils.js?v=85';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=84';
+} from './data-sync.js?v=85';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -121,8 +121,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=84';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=84';
+} from './views-schedule.js?v=85';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=85';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -134,7 +134,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=84';
+} from './views-annual.js?v=85';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -148,7 +148,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=84';
+} from './transit.js?v=85';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -173,8 +173,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=84';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=84';
+} from './modals.js?v=85';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=85';
 
 let isLoggingInNow = false;
 
@@ -1514,6 +1514,12 @@ let lastPointerType = 'mouse';
 document.addEventListener('pointerdown', (e) => {
   lastPointerType = e.pointerType || 'mouse';
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
+  // iOS Safari 등에서 툴팁 외부 영역 탭 시 호버/기배정 툴팁 즉시 해제
+  if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
+    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-toggle-my-changes]')) {
+      hideDeptTooltip();
+    }
+  }
 });
 
 function syncModalDeptTabAndOtherBtn() {
@@ -2562,19 +2568,36 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const closeAllVehicleMenus = () => {
+    document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
+      el.classList.remove('open');
+      el.closest('.task-card')?.classList.remove('has-open-dropdown');
+      const m = el.querySelector('.vehicle-menu');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('open-up');
+      }
+    });
+  };
+
   const vTrigger = e.target.closest('[data-vehicle-trigger]');
   if (vTrigger) {
     e.stopPropagation();
     const dd = vTrigger.closest('.vehicle-dropdown');
     const menu = dd?.querySelector('.vehicle-menu');
     const willOpen = menu?.classList.contains('hidden');
-    document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
-      el.classList.remove('open');
-      el.querySelector('.vehicle-menu')?.classList.add('hidden');
-    });
+    closeAllVehicleMenus();
     if (willOpen && dd && menu) {
       dd.classList.add('open');
+      dd.closest('.task-card')?.classList.add('has-open-dropdown');
       menu.classList.remove('hidden');
+      // 하단 공간 부족 시 자동으로 위로 펼쳐 스티키 푸터/화면 밖 클리핑 방지
+      const trgRect = vTrigger.getBoundingClientRect();
+      const footEl = document.querySelector('#scheduleModal .modal-foot');
+      const footTop = footEl ? footEl.getBoundingClientRect().top : window.innerHeight;
+      const spaceBelow = Math.min(window.innerHeight, footTop) - trgRect.bottom - 12;
+      const menuH = Math.min(210, menu.scrollHeight || 190);
+      menu.classList.toggle('open-up', spaceBelow < menuH && trgRect.top > menuH + 20);
     }
     return;
   }
@@ -2600,10 +2623,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
-    el.classList.remove('open');
-    el.querySelector('.vehicle-menu')?.classList.add('hidden');
-  });
+  closeAllVehicleMenus();
 
   const deptTabBtn = e.target.closest('[data-dept-tab]');
   if (deptTabBtn) {
@@ -2811,41 +2831,84 @@ document.addEventListener('pointerout', (e) => {
 window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
 
 let swipeStartX = 0;
-
 let swipeStartY = 0;
-
 let swipeStartTime = 0;
-
 let swipeIgnore = false;
+let swipeHScrollerEl = null;
+let swipeHStartLeft = 0;
+
+const findSwipeActiveHScroller = (target) => {
+  if (!target || typeof target.closest !== 'function') return null;
+  let el = target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el.scrollWidth > el.clientWidth + 6) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return el;
+    }
+    el = el.parentElement;
+  }
+  return null;
+};
 
 document.addEventListener('touchstart', (e) => {
   if (window.innerWidth > 960 || e.touches.length !== 1) {
     swipeIgnore = true;
+    swipeStartTime = 0;
     return;
   }
   if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden')) {
     swipeIgnore = true;
+    swipeStartTime = 0;
     return;
   }
   const touchX = e.touches[0].clientX;
-  const edgeGuard = 28;
+  const edgeGuard = 24;
   if (touchX <= edgeGuard || touchX >= window.innerWidth - edgeGuard) {
     swipeIgnore = true;
+    swipeStartTime = 0;
     return;
   }
-  swipeIgnore = isInsideHorizontalScroller(e.target);
+  if (e.target?.closest?.('.week-mobile-strip, input, select, textarea, .modal-backdrop')) {
+    swipeIgnore = true;
+    swipeStartTime = 0;
+    return;
+  }
+  swipeHScrollerEl = findSwipeActiveHScroller(e.target);
+  swipeHStartLeft = swipeHScrollerEl ? swipeHScrollerEl.scrollLeft : 0;
+  swipeIgnore = false;
   swipeStartX = touchX;
   swipeStartY = e.touches[0].clientY;
   swipeStartTime = Date.now();
 }, { passive: true });
 
+document.addEventListener('touchcancel', () => {
+  swipeIgnore = true;
+  swipeStartTime = 0;
+  swipeHScrollerEl = null;
+}, { passive: true });
+
 document.addEventListener('touchend', (e) => {
-  if (swipeIgnore || window.innerWidth > 960 || e.changedTouches.length !== 1) return;
+  if (swipeIgnore || !swipeStartTime || window.innerWidth > 960 || e.changedTouches.length !== 1) return;
   if (document.body.classList.contains('modal-open')) return;
   const dt = Date.now() - swipeStartTime;
   const dx = e.changedTouches[0].clientX - swipeStartX;
   const dy = e.changedTouches[0].clientY - swipeStartY;
-  if (dt < 700 && Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+  const scroller = swipeHScrollerEl;
+  const startLeft = swipeHStartLeft;
+  swipeStartTime = 0;
+  swipeHScrollerEl = null;
+
+  if (dt < 720 && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+    // 가로 스크롤 영역은 실제 스크롤이 일어났으면 존중하고, 끝자락이면 자연스럽게 탭 전환
+    if (scroller) {
+      const maxLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      const didScrollH = Math.abs(scroller.scrollLeft - startLeft) > 6;
+      const atLeftEdge = startLeft <= 3 && scroller.scrollLeft <= 3;
+      const atRightEdge = startLeft >= maxLeft - 3 && scroller.scrollLeft >= maxLeft - 3;
+      if (didScrollH) return;
+      if (dx < 0 && !atRightEdge) return;
+      if (dx > 0 && !atLeftEdge) return;
+    }
     const order = getVisibleTabOrder();
     if (order.length <= 1) return;
     const idx = order.indexOf(state.activeTab);
@@ -2917,17 +2980,22 @@ $('impersonateChips')?.addEventListener('wheel', (e) => {
 // 키보드 단축키: ESC 모달 닫기 · 캘린더 Enter/Space · PC 단축키(/, T, N, 1/2/3, V, ?)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    const topModal = getTopOpenModal();
-    if (topModal) {
-      closeModal(topModal.id);
-      return;
-    }
     const openDropdowns = document.querySelectorAll('.vehicle-dropdown.open');
     if (openDropdowns.length > 0) {
       openDropdowns.forEach((el) => {
         el.classList.remove('open');
-        el.querySelector('.vehicle-menu')?.classList.add('hidden');
+        el.closest('.task-card')?.classList.remove('has-open-dropdown');
+        const m = el.querySelector('.vehicle-menu');
+        if (m) {
+          m.classList.add('hidden');
+          m.classList.remove('open-up');
+        }
       });
+      return;
+    }
+    const topModal = getTopOpenModal();
+    if (topModal) {
+      closeModal(topModal.id);
       return;
     }
     if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
@@ -3300,6 +3368,10 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
 
 bindBottomSheetPullClose('calDayModal', '.cal-day-sheet-body');
 bindBottomSheetPullClose('impersonateModal', '.imp-modal-body');
+bindBottomSheetPullClose('notifModal', '.notif-list');
+bindBottomSheetPullClose('selectSheetModal', '.select-sheet-list');
+bindBottomSheetPullClose('logModal', '.log-list');
+bindBottomSheetPullClose('releaseNotesModal', '.release-notes-list');
 
 // [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
 (() => {

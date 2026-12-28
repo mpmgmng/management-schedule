@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=84';
+} from './firebase-state.js?v=85';
 import {
   canAssignAllDepartments,
   canAssignSchedules,
@@ -46,10 +46,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=84';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=84';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=84';
-import { syncMobileSelectTriggers } from './modals.js?v=84';
+} from './utils.js?v=85';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=85';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=85';
+import { syncMobileSelectTriggers } from './modals.js?v=85';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -404,12 +404,17 @@ export function renderQuickAssignTab() {
       <div class="qa-card ${comp.isComplete ? 'is-done' : ''} ${isPastQa ? 'is-past-qa' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
         <div class="qa-card-head">
           <div class="qa-card-head-left">
-            ${dateBadgeHtml(s.date, true)}
-            <span class="qa-card-time">${esc(timeLabel(s))}</span>
-            <span class="qa-card-title">${esc(formatDisplayTitle(s))}${memoIndicatorHtml(s)}</span>
+            <div class="qa-card-meta-line">
+              <div class="qa-card-dt-group">
+                ${dateBadgeHtml(s.date, true)}
+                <span class="qa-card-time">${esc(timeLabel(s))}</span>
+              </div>
+              <span class="qa-status-tag qa-status-mobile ${statusCls}">${statusText}</span>
+            </div>
+            <button type="button" class="qa-card-title" data-open-schedule="${esc(s.id)}" title="${esc(formatDisplayTitle(s))}"><span class="qa-card-title-text">${esc(formatDisplayTitle(s))}</span>${memoIndicatorHtml(s)}</button>
           </div>
           <div class="qa-card-head-right">
-            <span class="qa-status-tag ${statusCls}">${statusText}</span>
+            <span class="qa-status-tag qa-status-pc ${statusCls}">${statusText}</span>
             ${activeDept.key === 'management' && canMarkOtherDeptsNone(user)
               ? (() => {
                   const others = DEPT_TASKS.filter((d) => d.key !== 'management');

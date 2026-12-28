@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=84';
+} from './firebase-state.js?v=85';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -61,12 +61,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=84';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=84';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=84';
-import { renderAnnualTab } from './views-annual.js?v=84';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=84';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=84';
+} from './utils.js?v=85';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=85';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=85';
+import { renderAnnualTab } from './views-annual.js?v=85';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=85';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=85';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1599,13 +1599,13 @@ export function showDeptTooltip(chip) {
   floatingTip.classList.remove('hidden');
   const rect = chip.getBoundingClientRect();
   const tipRect = floatingTip.getBoundingClientRect();
-  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
-  const left = Math.min(
-    Math.max(8, rect.right - tipRect.width),
-    window.innerWidth - tipRect.width - 8
-  );
-  floatingTip.style.top = `${top}px`;
-  floatingTip.style.left = `${left}px`;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.right - tipRect.width, vw - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
 }
 
 export function showCalDayTooltip(cell) {
@@ -1662,8 +1662,12 @@ export function showCalDayTooltip(cell) {
     `;
   }).join('');
 
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = cell;
+  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip');
   floatingTip.classList.add('is-cal-preview');
   floatingTip.innerHTML = `
     <div class="cal-tip-head">
@@ -1743,10 +1747,13 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   floatingTip.classList.remove('hidden');
   const rect = el.getBoundingClientRect();
   const tipRect = floatingTip.getBoundingClientRect();
-  const top = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : Math.min(window.innerHeight - tipRect.height - 8, rect.bottom + 8);
-  const left = Math.min(Math.max(8, rect.left + rect.width / 2 - tipRect.width / 2), window.innerWidth - tipRect.width - 8);
-  floatingTip.style.top = `${Math.max(8, top)}px`;
-  floatingTip.style.left = `${Math.max(8, left)}px`;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, vw - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
 }
 
 export function showMyChangesTooltip(el) {
@@ -1778,12 +1785,13 @@ export function showMyChangesTooltip(el) {
   floatingTip.classList.remove('hidden');
   const rect = el.getBoundingClientRect();
   const tipRect = floatingTip.getBoundingClientRect();
-  const top = rect.bottom + 8 + tipRect.height < window.innerHeight - 8
+  const rawTop = rect.bottom + 8 + tipRect.height < window.innerHeight - 8
     ? rect.bottom + 8
-    : Math.max(8, rect.top - tipRect.height - 8);
-  const left = Math.min(Math.max(8, rect.left), window.innerWidth - tipRect.width - 8);
-  floatingTip.style.top = `${top}px`;
-  floatingTip.style.left = `${left}px`;
+    : rect.top - tipRect.height - 8;
+  const top = Math.max(8, Math.min(rawTop, window.innerHeight - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
 }
 
 // 모바일 좌우 스와이프로 탭 자연스럽게 전환 (가로 스크롤 영역 자동 보호)

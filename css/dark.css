@@ -1958,3 +1958,13 @@
   border-color: var(--border);
   color: var(--text);
 }
+
+/* [v85] 다크모드 모바일 빠른 배정 헤더 구분선 & 차량 상향 드롭다운 */
+[data-theme="dark"] .vehicle-menu.open-up {
+  box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.52);
+}
+@media (max-width: 960px) {
+  [data-theme="dark"] .qa-card-head-right {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+}

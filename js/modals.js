@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=84';
+} from './firebase-state.js?v=85';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=84';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=84';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=84';
-import { updateScheduleMapLinks } from './transit.js?v=84';
+} from './utils.js?v=85';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=85';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=85';
+import { updateScheduleMapLinks } from './transit.js?v=85';
 
 let lockedScrollY = 0;
 
@@ -1031,6 +1031,7 @@ export function renderVehicleBoardModal() {
 }
 
 export function openVehicleBoardModal(presetDate = '') {
+  ensureVehicleLoansSubscribed();
   state.vbDate = presetDate || (state.viewMode === 'calendar' ? state.selectedDate : state.viewMode === 'week' ? state.weekBaseDate : state.listBaseDate) || getTodayKstStr();
   const targetYear = Number(state.vbDate.slice(0, 4));
   if (!isDateCoveredBySubscribedRange(state.vbDate)) ensureVbYearLoaded(targetYear);
@@ -1130,6 +1131,7 @@ export function updateVehicleLoanHint() {
 }
 
 export function openVehicleLoanModal(loanId = '', presetPlate = '', presetDate = '') {
+  ensureVehicleLoansSubscribed();
   const user = getEffectiveUser();
   if (!canManageVehicleLoans(user)) {
     showToast('타팀 배차 기록은 매니지먼트팀만 관리할 수 있습니다.', 'warn');
