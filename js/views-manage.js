@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=76';
+} from './firebase-state.js?v=77';
 import {
   canMarkOtherDeptsNone,
   dateBadgeHtml,
@@ -41,10 +41,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=76';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=76';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=76';
-import { syncMobileSelectTriggers } from './modals.js?v=76';
+} from './utils.js?v=77';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=77';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=77';
+import { syncMobileSelectTriggers } from './modals.js?v=77';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -248,6 +248,9 @@ export function renderQuickAssignTab() {
   );
 
   $('quickAssignSelectorBar').className = 'qa-top-bar';
+  const activeQaFilter = state.quickAssignFilter === 'done' || state.quickAssignFilter === 'all' ? 'done' : 'pending';
+  state.quickAssignFilter = activeQaFilter;
+
   $('quickAssignSelectorBar').innerHTML = `
     <div class="qa-selector-row">
       <span class="qa-selector-label">부서</span>
@@ -256,17 +259,19 @@ export function renderQuickAssignTab() {
       `).join('')}
     </div>
     <div class="qa-status-controls">
-      <button type="button" class="chip ${state.quickAssignFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
-      <button type="button" class="chip ${state.quickAssignFilter === 'all' ? 'active' : ''}" data-qa-filter="all">전체 (${visible.length})</button>
-      ${state.quickAssignFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
+      <button type="button" class="chip ${activeQaFilter === 'pending' ? 'active' : ''}" data-qa-filter="pending">미완료 (${pendingCount})</button>
+      <button type="button" class="chip ${activeQaFilter === 'done' ? 'active' : ''}" data-qa-filter="done">완료 (${doneCount})</button>
+      ${activeQaFilter === 'pending' && hasTouchedCompleted ? '<button type="button" class="btn btn-sm" data-qa-clear-touched>완료 항목 숨기기</button>' : ''}
     </div>
   `;
 
   const listToShow = visible.filter((s) => {
-    if (state.quickAssignFilter === 'all') return true;
+    const st = getDeptTaskCompletion(s, activeDept);
+    if (activeQaFilter === 'done') {
+      return st.isComplete;
+    }
     // [v74] 오늘 이전 지난 날짜의 미배정 건은 숨김
     if (s.date < todayStr) return false;
-    const st = getDeptTaskCompletion(s, activeDept);
     // 작업 중인 카드는 완료되더라도 즉시 사라지지 않도록 유지
     return !st.isComplete || state.qaTouchedIds.has(s.id);
   });
@@ -274,9 +279,11 @@ export function renderQuickAssignTab() {
   if (listToShow.length === 0) {
     $('quickAssignList').innerHTML = `
       <div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center;">
-        ${visible.length === 0
-          ? '선택 월에 배정 대상 스케줄이 없습니다.'
-          : `선택 월의 예정된 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
+        ${activeQaFilter === 'done'
+          ? `선택 월에 배정 완료된 <strong>${esc(activeDept.label)}</strong> 스케줄이 아직 없습니다.`
+          : visible.length === 0
+            ? '선택 월에 배정 대상 스케줄이 없습니다.'
+            : `선택 월의 예정된 <strong>${esc(activeDept.label)}</strong> 스케줄 배정이 모두 완료되었습니다.`}
       </div>`;
     return;
   }
@@ -286,7 +293,8 @@ export function renderQuickAssignTab() {
     const comp = getDeptTaskCompletion(s, activeDept);
     const isPastQa = s.date < todayStr;
     const statusCls = comp.isComplete ? 'is-done' : comp.done > 0 ? 'is-partial' : 'is-pending';
-    const statusText = comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
+    const isDeptAllNone = comp.isComplete && activeDept.tasks.every((t) => Boolean(s.assignments?.[activeDept.key]?.[t.key]?.none));
+    const statusText = isDeptAllNone ? '배정 없음' : comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
     const busyMap = getMemberBusyMapForDate(s.date, s.id);
     const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
 

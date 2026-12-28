@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=76';
+} from './firebase-state.js?v=77';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=76';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=76';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=76';
-import { renderAnnualTab } from './views-annual.js?v=76';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=76';
+} from './utils.js?v=77';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=77';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=77';
+import { renderAnnualTab } from './views-annual.js?v=77';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=77';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=76';
+} from './notifications.js?v=77';
 
 let lastUpdateCheckAt = 0;
 
@@ -899,7 +899,7 @@ export function flushAllCoalescedQaWrites() {
   }
 }
 
-export function queueCoalescedQaWrite({ prevItem, nextManagers, nextAssignments, deptKey, logKey, logPart, toastText }) {
+export function queueCoalescedQaWrite({ prevItem, nextManagers, nextAssignments, deptKey, logKey, logPart, toastText, immediate = false }) {
   const schId = prevItem?.id;
   if (!schId) return;
 
@@ -913,13 +913,17 @@ export function queueCoalescedQaWrite({ prevItem, nextManagers, nextAssignments,
     existing.latestAssignments = nextAssignments;
     if (deptKey) existing.deptKeys.add(deptKey);
     if (logKey && logPart) existing.logParts.set(logKey, logPart);
-    existing.timer = setTimeout(() => flushCoalescedQaWrite(schId), QA_WRITE_COALESCE_MS);
+    if (immediate) {
+      flushCoalescedQaWrite(schId);
+    } else {
+      existing.timer = setTimeout(() => flushCoalescedQaWrite(schId), QA_WRITE_COALESCE_MS);
+    }
   } else {
     const logParts = new Map();
     if (logKey && logPart) logParts.set(logKey, logPart);
     const deptKeys = new Set();
     if (deptKey) deptKeys.add(deptKey);
-    const timer = setTimeout(() => flushCoalescedQaWrite(schId), QA_WRITE_COALESCE_MS);
+    const timer = immediate ? 0 : setTimeout(() => flushCoalescedQaWrite(schId), QA_WRITE_COALESCE_MS);
     qaWritePendingMap.set(schId, {
       timer,
       firstPrev: prevItem,
@@ -928,6 +932,9 @@ export function queueCoalescedQaWrite({ prevItem, nextManagers, nextAssignments,
       logParts,
       deptKeys,
     });
+    if (immediate) {
+      flushCoalescedQaWrite(schId);
+    }
   }
 }
 

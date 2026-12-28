@@ -3494,3 +3494,34 @@ button.my-summary-card.is-today-jump:active {
   font-weight: 800;
   white-space: nowrap;
 }
+
+/* =========================================================
+   [v77] 부서 팀장용 직관적 '배정 필요' / '배정 없음' 배지 & 모달 탭 '없음' 태그
+   ========================================================= */
+.badge-dept-needed {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+  font-weight: 800;
+}
+.badge-dept-none {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  font-weight: 700;
+}
+.dept-none-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 15px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}

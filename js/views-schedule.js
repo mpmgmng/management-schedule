@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=76';
+} from './firebase-state.js?v=77';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -33,8 +33,11 @@ import {
   getVisibleSchedules,
   getWeekDates,
   hasAnyAssignment,
+  getDeptAssignmentState,
+  getOwnLeadDeptDef,
   isAllDeptsMarkedNone,
   isScheduleUnassigned,
+  isScheduleUnassignedForUser,
   isAdminRole,
   isAllDaySchedule,
   isAttendanceSchedule,
@@ -54,12 +57,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=76';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=76';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=76';
-import { renderAnnualTab } from './views-annual.js?v=76';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=76';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=76';
+} from './utils.js?v=77';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=77';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=77';
+import { renderAnnualTab } from './views-annual.js?v=77';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=77';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=77';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -409,7 +412,7 @@ export function renderSchedulesTab() {
         if (!isMine) return false;
       }
       if (state.filters.unassignedOnly) {
-        if (!isScheduleUnassigned(s)) return false;
+        if (!isScheduleUnassignedForUser(s, curUserForFilter)) return false;
       }
       if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
       if (state.filters.artist && s.artist !== state.filters.artist) return false;
@@ -469,7 +472,7 @@ export function renderSchedulesTab() {
         : activePeriodItems;
       const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : conflicts;
       const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
-      const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassigned(s)).length;
+      const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassignedForUser(s, curUser)).length;
       const conflictCount = pulseConflicts.size;
       const myFilterFn = (s) => isMySchedule(s, curUser);
       const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
@@ -568,12 +571,33 @@ export function managerCellHtml(s) {
         );
       }
     }
+    const curLeadDept = !isInfoOnly(s) && !isCancelledSchedule(s) && s.visibility !== 'private'
+      ? getOwnLeadDeptDef(getEffectiveUser())
+      : null;
+    if (curLeadDept) {
+      const ownState = getDeptAssignmentState(s, curLeadDept.key);
+      if (ownState === 'none') {
+        chips.push(`<span class="badge badge-dept-none">${esc(curLeadDept.label)} 배정 없음</span>`);
+      } else if ((ownState === 'unassigned' || ownState === 'partial') && s.date >= getTodayKstStr()) {
+        chips.push(`<span class="badge badge-dept-needed">${esc(curLeadDept.label)} 배정 필요</span>`);
+      }
+    }
     if (chips.length > 0) {
       return `<div class="dept-assign-wrap">${chips.join('')}</div>`;
     }
   }
   if ((s.managers || []).length > 0) {
-    return `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
+    const curLeadDept = !isInfoOnly(s) && !isCancelledSchedule(s) && s.visibility !== 'private'
+      ? getOwnLeadDeptDef(getEffectiveUser())
+      : null;
+    const leadTag = curLeadDept && s.date >= getTodayKstStr() && getDeptAssignmentState(s, curLeadDept.key) !== 'assigned'
+      ? (getDeptAssignmentState(s, curLeadDept.key) === 'none'
+          ? `<span class="badge badge-dept-none">${esc(curLeadDept.label)} 배정 없음</span>`
+          : `<span class="badge badge-dept-needed">${esc(curLeadDept.label)} 배정 필요</span>`)
+      : '';
+    return leadTag
+      ? `<div class="dept-assign-wrap"><span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>${leadTag}</div>`
+      : `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
   }
   if (s.visibility === 'private') {
     return `<span class="badge badge-private">${esc(s.createdByName || '개인')} · 비공개</span>`;
@@ -586,6 +610,16 @@ export function managerCellHtml(s) {
   }
   if (isAllDeptsMarkedNone(s)) {
     return '<span class="badge badge-none-confirmed">배정 없음</span>';
+  }
+  const curLeadDeptEmpty = !isCancelledSchedule(s) ? getOwnLeadDeptDef(getEffectiveUser()) : null;
+  if (curLeadDeptEmpty) {
+    const ownSt = getDeptAssignmentState(s, curLeadDeptEmpty.key);
+    if (ownSt === 'none') {
+      return `<span class="badge badge-dept-none">${esc(curLeadDeptEmpty.label)} 배정 없음</span>`;
+    }
+    if (s.date >= getTodayKstStr()) {
+      return `<span class="badge badge-dept-needed">${esc(curLeadDeptEmpty.label)} 배정 필요</span>`;
+    }
   }
   return '<span class="badge badge-unassigned">미배정</span>';
 }
@@ -776,7 +810,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
       return true;
     };
     const todayCount = visible.filter((s) => s.date === todayStr && passesToggle(s)).length;
-    const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassigned(s)).length;
+    const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassignedForUser(s, curUser)).length;
     const conflictCount = pulseConflicts.size;
     const myFilterFn = (s) => isMySchedule(s, curUser);
     const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
@@ -935,7 +969,7 @@ function renderWeekView(weekDates, items, conflicts) {
       const dayList = byDate.get(ds) || [];
       const cnt = dayList.length;
       const hasConflict = dayList.some((it) => conflicts.has(it.id));
-      const hasUnassigned = dayList.some((it) => isScheduleUnassigned(it));
+      const hasUnassigned = dayList.some((it) => isScheduleUnassignedForUser(it, getEffectiveUser()));
       const clsList = [
         ds === todayStr ? 'is-today' : '',
         dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '',
@@ -1077,7 +1111,7 @@ function renderCalendarView(items, conflicts) {
         const displayTitle = formatDisplayTitle(s);
         const infoOnly = isInfoOnly(s);
         const theme = getArtistTheme(s);
-        const isUnassigned = isScheduleUnassigned(s);
+        const isUnassigned = isScheduleUnassignedForUser(s, getEffectiveUser());
         return `
           <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${isCancelledSchedule(s) ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
             ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}

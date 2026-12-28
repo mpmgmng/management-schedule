@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=76';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=76';
+} from './firebase-state.js?v=77';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=77';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=76';
-import { renderVehicleBoardModal } from './modals.js?v=76';
+} from './views-schedule.js?v=77';
+import { renderVehicleBoardModal } from './modals.js?v=77';
 
 export function getStoredThemeMode() {
   try {
@@ -1417,8 +1417,49 @@ export function isAllDeptsMarkedNone(s) {
   return true;
 }
 
+export function getDeptAssignmentState(s, deptKey) {
+  const dept = DEPT_TASKS.find((d) => d.key === deptKey);
+  if (!s || !dept) return 'unassigned';
+  let assignedCnt = 0;
+  let noneCnt = 0;
+  const total = dept.tasks.length;
+  for (const t of dept.tasks) {
+    const td = s.assignments?.[dept.key]?.[t.key];
+    const hasLegacy =
+      !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
+    if (td?.none) {
+      noneCnt++;
+    } else if ((Array.isArray(td?.members) && td.members.length > 0) || hasLegacy) {
+      assignedCnt++;
+    }
+  }
+  if (noneCnt === total) return 'none';
+  if (assignedCnt + noneCnt === total) return 'assigned';
+  if (assignedCnt + noneCnt > 0) return 'partial';
+  return 'unassigned';
+}
+
 export function isScheduleUnassigned(s) {
   if (!s || isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private') return false;
+  return !hasAnyAssignment(s) && !isAllDeptsMarkedNone(s);
+}
+
+export function getOwnLeadDeptDef(user) {
+  if (!user) return null;
+  if (isAdminRole(user.role) || user.canAssignAllDepts) return null;
+  if (user.role !== 'lead' && user.role !== 'manager') return null;
+  if (isDesignerStaff(user)) return null;
+  const teamKey = String(user.team || '').toLowerCase();
+  return DEPT_TASKS.find((d) => d.key === teamKey) || null;
+}
+
+export function isScheduleUnassignedForUser(s, user) {
+  if (!s || isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private') return false;
+  const ownDept = getOwnLeadDeptDef(user);
+  if (ownDept) {
+    const st = getDeptAssignmentState(s, ownDept.key);
+    return st === 'unassigned' || st === 'partial';
+  }
   return !hasAnyAssignment(s) && !isAllDeptsMarkedNone(s);
 }
 

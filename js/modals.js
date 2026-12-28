@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=76';
+} from './firebase-state.js?v=77';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -32,6 +32,7 @@ import {
   getAllArtists,
   getArtistDisplayName,
   getArtistTheme,
+  getDeptAssignmentState,
   getEffectiveUser,
   getLoanTeamTheme,
   getMemberBusyMapForDate,
@@ -54,10 +55,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=76';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=76';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=76';
-import { updateScheduleMapLinks } from './transit.js?v=76';
+} from './utils.js?v=77';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=77';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=77';
+import { updateScheduleMapLinks } from './transit.js?v=77';
 
 let lockedScrollY = 0;
 
@@ -404,7 +405,13 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
         const td = deptData[t.key];
         return td && !td.none && ((td.members && td.members.length > 0) || td.vehicle);
       });
-    return `<button type="button" class="dept-tab-btn dept-${dept.key} ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${hasAny ? '<span class="dept-dot"></span>' : ''}</button>`;
+    const isAllNone = !hasAny && dept.tasks.every((t) => Boolean(deptData[t.key]?.none));
+    const statusIndicator = hasAny
+      ? '<span class="dept-dot"></span>'
+      : isAllNone
+        ? '<span class="dept-none-tag">없음</span>'
+        : '';
+    return `<button type="button" class="dept-tab-btn dept-${dept.key} ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${statusIndicator}</button>`;
   }).join('');
 
   const panelsHtml = DEPT_TASKS.map((dept) => {
@@ -522,7 +529,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
     ? `
       <div class="modal-other-none-bar">
         <span class="modal-other-none-hint">크리에이티브 · 마케팅 · A&amp;R 배정 불필요 시</span>
-        <button type="button" class="btn btn-sm btn-other-none ${otherDeptsAlreadyNone ? 'is-applied' : ''}" data-modal-other-depts-none="1">${otherDeptsAlreadyNone ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
+        <button type="button" class="btn btn-sm btn-other-none ${otherDeptsAlreadyNone ? 'is-applied' : ''}" data-modal-other-depts-none="1" data-other-none-applied="${otherDeptsAlreadyNone ? '1' : '0'}" data-other-none-touched="0">${otherDeptsAlreadyNone ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
       </div>
     `
     : '';
@@ -554,7 +561,7 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   const isNew = !item;
   const infoOnly = isInfoOnly(item);
   const canModifyFields = isNew ? Boolean(user?.canCreate) : Boolean(user?.canEdit);
-  const canModifyManagers = !infoOnly && Boolean(user?.canAssign);
+  const canModifyManagers = !infoOnly && (isAdminRole(user?.role) || Boolean(user?.canAssign));
 
   $('scheduleModalTitle').textContent = isNew
     ? '새 스케줄 등록'

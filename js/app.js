@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=76';
+} from './firebase-state.js?v=77';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -72,7 +72,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=76';
+} from './utils.js?v=77';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -91,7 +91,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=76';
+} from './data-sync.js?v=77';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -117,8 +117,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=76';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=76';
+} from './views-schedule.js?v=77';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=77';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -130,7 +130,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=76';
+} from './views-annual.js?v=77';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -144,7 +144,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=76';
+} from './transit.js?v=77';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -169,8 +169,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=76';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=76';
+} from './modals.js?v=77';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=77';
 
 let isLoggingInNow = false;
 
@@ -638,9 +638,12 @@ $('schDate').addEventListener('change', () => {
   const item = findScheduleById(id);
   const user = getEffectiveUser();
   const infoOnly = isInfoOnly(item);
-  const canModifyManagers = !infoOnly && Boolean(user?.canAssign);
-  if (canModifyManagers) {
-    renderModalManagerBox(infoOnly, item, canModifyManagers);
+  const canModifyManagers = !infoOnly && (isAdminRole(user?.role) || Boolean(user?.canAssign));
+  if (canModifyManagers && !id) {
+    const anyChecked = document.querySelector('#schManagersBox input:checked') !== null;
+    if (!anyChecked) {
+      renderModalManagerBox(infoOnly, item, canModifyManagers);
+    }
   }
   refreshMngTimetablesFromInputs(false);
 });
@@ -1109,7 +1112,7 @@ $('scheduleForm').addEventListener('submit', async (e) => {
   const managerSet = new Set();
 
   const userForPerm = getEffectiveUser();
-  const allowAssignSave = !isInfoOnly(existingItem) && Boolean(userForPerm?.canAssign);
+  const allowAssignSave = !isInfoOnly(existingItem) && (isAdminRole(userForPerm?.role) || Boolean(userForPerm?.canAssign));
 
   if (allowAssignSave) {
     for (const dept of DEPT_TASKS) {
@@ -1198,72 +1201,113 @@ $('scheduleForm').addEventListener('submit', async (e) => {
     updatedAt: serverTimestamp(),
   };
 
+  const saveBtnEl = $('btnSaveSchedule');
+  if (saveBtnEl) saveBtnEl.disabled = true;
+
   let savedScheduleId = id;
   let savedNextItem = null;
-  if (!id) {
-    const addedRef = await addDoc(collection(db, 'schedules'), {
-      ...payload,
-      source: 'manual',
-      daouDeleted: false,
-      createdAt: serverTimestamp(),
-    });
-    savedScheduleId = addedRef.id;
-    savedNextItem = { id: savedScheduleId, ...payload, source: 'manual', daouDeleted: false };
-    await writeLog('일정 등록', `${payload.date} ${formatScheduleDisplayTitle(payload.artist, payload.title)}`);
-    if (typeof notifyScheduleChange === 'function') {
-      notifyScheduleChange({ mode: 'create', prev: null, next: savedNextItem, actor: getRealStaffProfile() || user });
-    }
-  } else {
-    const restrictToOwnTeam =
-      !isAdminRole(user?.role) &&
-      !user?.canAssignAllDepts &&
-      (user?.role === 'lead' || user?.role === 'manager');
+  try {
+    if (!id) {
+      const addedRef = await addDoc(collection(db, 'schedules'), {
+        ...payload,
+        source: 'manual',
+        daouDeleted: false,
+        createdAt: serverTimestamp(),
+      });
+      savedScheduleId = addedRef.id;
+      savedNextItem = { id: savedScheduleId, ...payload, source: 'manual', daouDeleted: false };
+      await writeLog('일정 등록', `${payload.date} ${formatScheduleDisplayTitle(payload.artist, payload.title)}`);
+      if (typeof notifyScheduleChange === 'function') {
+        notifyScheduleChange({ mode: 'create', prev: null, next: savedNextItem, actor: getRealStaffProfile() || user });
+      }
+    } else {
+      const restrictToOwnTeam =
+        !isAdminRole(user?.role) &&
+        !user?.canAssignAllDepts &&
+        (user?.role === 'lead' || user?.role === 'manager');
 
-    const buildOwnTeamMerged = () => {
-      const mergedAssignments = { ...(existingItem?.assignments || {}), [user.team]: assignments[user.team] };
-      const mergedMgrSet = new Set();
-      for (const d of DEPT_TASKS) {
-        const dData = mergedAssignments[d.key] || {};
-        for (const t of d.tasks) {
-          const td = dData[t.key];
-          if (td && !td.none && Array.isArray(td.members)) {
-            for (const m of td.members) if (!EXTERNAL_LABELS.has(m)) mergedMgrSet.add(m);
+      const otherNoneBtnEl = document.querySelector('[data-modal-other-depts-none]');
+      const otherNoneTouched = otherNoneBtnEl?.dataset.otherNoneTouched === '1';
+
+      const buildOwnTeamMerged = () => {
+        const mergedAssignments = { ...(existingItem?.assignments || {}), [user.team]: assignments[user.team] };
+        // [v77] 매니지먼트 팀장이 '타 부서 배정 없음' 권한으로 설정한 크리에이티브·마케팅·A&R 없음 상태를 보존
+        if (canMarkOtherDeptsNone(user)) {
+          for (const d of DEPT_TASKS) {
+            if (d.key === user.team) continue;
+            const deptFormAssign = assignments[d.key];
+            if (!deptFormAssign) continue;
+            const allFormNone = d.tasks.every((t) => Boolean(deptFormAssign[t.key]?.none));
+            if (allFormNone || otherNoneTouched) {
+              mergedAssignments[d.key] = deptFormAssign;
+            }
           }
         }
-      }
-      return { managers: Array.from(mergedMgrSet), assignments: mergedAssignments };
-    };
-
-    let updateData;
-    if (user?.canEdit) {
-      if (restrictToOwnTeam && user.team && assignments[user.team]) {
-        const merged = buildOwnTeamMerged();
-        updateData = { ...payload, managers: merged.managers, assignments: merged.assignments };
-      } else {
-        updateData = payload;
-      }
-    } else if (restrictToOwnTeam && user.team && assignments[user.team]) {
-      const merged = buildOwnTeamMerged();
-      updateData = {
-        managers: merged.managers,
-        assignments: merged.assignments,
-        updatedAt: serverTimestamp(),
+        const mergedMgrSet = new Set();
+        for (const d of DEPT_TASKS) {
+          const dData = mergedAssignments[d.key] || {};
+          for (const t of d.tasks) {
+            const td = dData[t.key];
+            if (td && !td.none && Array.isArray(td.members)) {
+              for (const m of td.members) if (!EXTERNAL_LABELS.has(m)) mergedMgrSet.add(m);
+            }
+          }
+        }
+        return { managers: Array.from(mergedMgrSet), assignments: mergedAssignments };
       };
-    } else if (user?.role === 'member' && (existingItem?.managers || []).includes(user.name)) {
-      updateData = { memo: payload.memo, ...memoMetaUpdate, updatedAt: serverTimestamp() };
-    } else {
-      updateData = { managers, assignments, updatedAt: serverTimestamp() };
+
+      let updateData;
+      if (user?.canEdit) {
+        if (restrictToOwnTeam && user.team && assignments[user.team]) {
+          const merged = buildOwnTeamMerged();
+          updateData = { ...payload, managers: merged.managers, assignments: merged.assignments };
+        } else {
+          updateData = payload;
+        }
+      } else if (restrictToOwnTeam && user.team && assignments[user.team]) {
+        const merged = buildOwnTeamMerged();
+        updateData = {
+          managers: merged.managers,
+          assignments: merged.assignments,
+          updatedAt: serverTimestamp(),
+        };
+      } else if (user?.role === 'member' && (existingItem?.managers || []).includes(user.name)) {
+        updateData = { memo: payload.memo, ...memoMetaUpdate, updatedAt: serverTimestamp() };
+      } else {
+        updateData = { managers, assignments, updatedAt: serverTimestamp() };
+      }
+      if (typeof cancelCoalescedQaWrite === 'function') cancelCoalescedQaWrite(id);
+      await updateDoc(doc(db, 'schedules', id), updateData);
+
+      savedNextItem = { ...(existingItem || {}), ...updateData, id };
+      // [v77] 저장 직후 로컬 메모리(state.schedules)를 즉시 동기화해 재오픈·알림함·빠른배정에 지연 없이 반영
+      const localIdx = state.schedules.findIndex((x) => x.id === id);
+      if (localIdx !== -1) {
+        state.schedules[localIdx] = {
+          ...state.schedules[localIdx],
+          ...(updateData.managers !== undefined ? { managers: updateData.managers } : {}),
+          ...(updateData.assignments !== undefined ? { assignments: updateData.assignments } : {}),
+          ...(updateData.memo !== undefined ? { memo: updateData.memo } : {}),
+          ...(updateData.location !== undefined ? { location: updateData.location } : {}),
+          ...(updateData.visibility !== undefined ? { visibility: updateData.visibility } : {}),
+        };
+      }
+      const savedMgrs = Array.isArray(updateData.managers) ? updateData.managers : managers;
+      await writeLog('일정 수정/배정', `${formatScheduleDisplayTitle(payload.artist, payload.title)} (담당자: ${savedMgrs.join(', ') || '미배정'})`);
+      if (typeof notifyScheduleChange === 'function') {
+        notifyScheduleChange({ mode: 'update', prev: existingItem, next: savedNextItem, actor: getRealStaffProfile() || user });
+      }
     }
-    if (typeof cancelCoalescedQaWrite === 'function') cancelCoalescedQaWrite(id);
-    await updateDoc(doc(db, 'schedules', id), updateData);
-    savedNextItem = { ...(existingItem || {}), ...updateData, id };
-    await writeLog('일정 수정/배정', `${formatScheduleDisplayTitle(payload.artist, payload.title)} (담당자: ${managers.join(', ') || '미배정'})`);
-    if (typeof notifyScheduleChange === 'function') {
-      notifyScheduleChange({ mode: 'update', prev: existingItem, next: savedNextItem, actor: getRealStaffProfile() || user });
-    }
+    closeModal('scheduleModal');
+    renderAppShell();
+    renderActiveTab();
+    showToast(id ? '일정이 저장되었습니다.' : '새 일정이 등록되었습니다.');
+  } catch (err) {
+    console.error('일정 저장 실패:', err);
+    showToast(`일정 저장 실패: ${err?.code || err?.message || '권한 또는 네트워크 오류'}`, 'danger', 4500);
+  } finally {
+    if (saveBtnEl) saveBtnEl.disabled = false;
   }
-  closeModal('scheduleModal');
-  showToast(id ? '일정이 저장되었습니다.' : '새 일정이 등록되었습니다.');
 });
 
 $('btnDeleteSchedule').addEventListener('click', async () => {
@@ -2172,6 +2216,27 @@ document.addEventListener('click', async (e) => {
     const user = getEffectiveUser();
     if (!canMarkOtherDeptsNone(user)) return;
     const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
+    const isCurrentlyApplied = modalOtherNoneBtn.dataset.otherNoneApplied === '1';
+
+    if (isCurrentlyApplied) {
+      // 이미 '타 부서 없음' 상태면 클릭 한 번으로 해제 가능
+      for (const dept of otherDepts) {
+        for (const t of dept.tasks) {
+          const cardKey = `${dept.key}_${t.key}`;
+          const noneEl = document.querySelector(`[data-task-none="${cardKey}"]`);
+          if (noneEl) noneEl.checked = false;
+        }
+        const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
+        tabBtn?.querySelector('.dept-none-tag')?.remove();
+      }
+      modalOtherNoneBtn.dataset.otherNoneApplied = '0';
+      modalOtherNoneBtn.dataset.otherNoneTouched = '1';
+      modalOtherNoneBtn.classList.remove('is-applied');
+      modalOtherNoneBtn.textContent = '타 부서 배정 없음';
+      showToast('타 부서 배정 없음 설정을 해제했습니다. 저장을 눌러 반영하세요.');
+      return;
+    }
+
     let assignedCount = 0;
     for (const dept of otherDepts) {
       for (const t of dept.tasks) {
@@ -2211,8 +2276,18 @@ document.addEventListener('click', async (e) => {
         }
       }
       const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
-      tabBtn?.querySelector('.dept-dot')?.remove();
+      if (tabBtn) {
+        tabBtn.querySelector('.dept-dot')?.remove();
+        if (!tabBtn.querySelector('.dept-none-tag')) {
+          const tag = document.createElement('span');
+          tag.className = 'dept-none-tag';
+          tag.textContent = '없음';
+          tabBtn.appendChild(tag);
+        }
+      }
     }
+    modalOtherNoneBtn.dataset.otherNoneApplied = '1';
+    modalOtherNoneBtn.dataset.otherNoneTouched = '1';
     modalOtherNoneBtn.classList.add('is-applied');
     modalOtherNoneBtn.textContent = '타 부서 없음 적용됨 ✓';
     showToast('타 부서(크리에이티브·마케팅·A&R) 배정 없음으로 설정했습니다. 저장을 눌러 반영하세요.');
@@ -2270,6 +2345,7 @@ document.addEventListener('click', async (e) => {
       logKey: '__other_depts_none__',
       logPart: '타 부서(크리에이티브·마케팅·A&R) 일괄 없음',
       toastText: '타 부서 배정 일괄 없음 처리 완료',
+      immediate: true,
     });
     return;
   }
@@ -2301,6 +2377,7 @@ document.addEventListener('click', async (e) => {
       logKey: `${deptKey}.__all__`,
       logPart: `${deptDef.label} 전체 없음`,
       toastText: `${deptDef.label} 전체 없음 처리 완료`,
+      immediate: true,
     });
     return;
   }
