@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=92';
+} from './firebase-state.js?v=93';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=92';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=92';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=92';
-import { renderAnnualTab } from './views-annual.js?v=92';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=92';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=92';
+} from './utils.js?v=93';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=93';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=93';
+import { renderAnnualTab } from './views-annual.js?v=93';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=93';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=93';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1688,7 +1688,7 @@ export function showDeptTooltip(chip) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = chip;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip', 'is-status-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
   try {
     const rows = JSON.parse(chip.dataset.deptTip || '[]');
     floatingTip.innerHTML = rows
@@ -1783,7 +1783,7 @@ export function showCalDayTooltip(cell) {
   }
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = cell;
-  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip');
+  floatingTip.classList.remove('is-busy-tip', 'is-busy-confirm', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
   floatingTip.classList.add('is-cal-preview');
   floatingTip.innerHTML = `
     <div class="cal-tip-head">
@@ -1827,7 +1827,7 @@ export function hideDeptTooltip() {
   appRuntime.activeTipChip = null;
   appRuntime.activeCalTipCell = null;
   floatingTip.classList.add('hidden');
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-changes-tip', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
 }
 
 
@@ -1840,7 +1840,7 @@ export function showStatusTooltip(el) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip', 'is-veh-tip');
   floatingTip.classList.add('is-status-tip');
   try {
     const data = JSON.parse(el.dataset.statusTip || '{}');
@@ -1915,6 +1915,63 @@ export function showConflictTooltip(el) {
   floatingTip.style.left = `${Math.round(left)}px`;
 }
 
+
+export function showVehicleTooltip(el, { mobileConfirmHint = false } = {}) {
+  if (!el) return;
+  clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
+  appRuntime.activeCalTipCell = null;
+  appRuntime.activeTipChip = el;
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip', 'is-busy-tip');
+  floatingTip.classList.add('is-veh-tip');
+  floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
+  if (mobileConfirmHint && el.classList) {
+    el.classList.add('is-busy-preview');
+  }
+  try {
+    const data = JSON.parse(el.dataset.vehTip || '{}');
+    const items = Array.isArray(data.items) ? data.items : [];
+    const isFree = items.length === 0;
+    const statusCls = isFree ? 'is-free' : data.hasAllDay ? 'is-allday' : 'is-busy';
+    const statusText = isFree ? '배차가능' : data.hasAllDay ? '종일 사용중' : `사용중 (${items.length}건)`;
+    const bodyHtml = isFree
+      ? '<div class="tip-veh-empty">당일 배차 내역 없음 · 바로 사용 가능</div>'
+      : items
+          .map((it) => {
+            const label = it.title && it.artist && !it.title.includes(it.artist)
+              ? `${it.artist} · ${it.title}`
+              : (it.title || it.artist || '');
+            return `<div class="tip-change-row"><span class="tip-change-date">${esc(it.time || '종일')}</span><span class="tip-change-title">${esc(label)}</span></div>`;
+          })
+          .join('');
+    const hintHtml = mobileConfirmHint
+      ? '<div class="tip-confirm-hint">한 번 더 누르면 이 차량이 선택됩니다</div>'
+      : '';
+    floatingTip.innerHTML = `
+      <div class="tip-veh-head">
+        <span class="tip-veh-plate">${data.date ? `${esc(data.date)} · ` : ''}${esc(data.plate || '')}</span>
+        <span class="tip-veh-badge ${statusCls}">${statusText}</span>
+      </div>
+      ${bodyHtml}
+      ${hintHtml}
+    `;
+  } catch (_) {
+    floatingTip.textContent = el.textContent || '';
+  }
+  floatingTip.classList.remove('hidden');
+  const rect = el.getBoundingClientRect();
+  const tipRect = floatingTip.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
+  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
+  const left = Math.max(8, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, vw - tipRect.width - 8));
+  floatingTip.style.top = `${Math.round(top)}px`;
+  floatingTip.style.left = `${Math.round(left)}px`;
+}
+
 export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   if (!el) return;
   clearCalTipTimer();
@@ -1923,7 +1980,7 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
   floatingTip.classList.add('is-busy-tip');
   floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
   if (mobileConfirmHint && el.classList) {
@@ -1964,7 +2021,7 @@ export function showMyChangesTooltip(el) {
   clearCalTipTimer();
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
   floatingTip.classList.add('is-changes-tip');
 
   const rows = entries.map(({ schedule: s, info }) => {

@@ -4358,3 +4358,119 @@
 .place-ac-ext-link.is-naver:hover {
   background: #f0fdf4;
 }
+
+/* =========================================================
+   [v93] 배정 팝업 차량 버튼 그리드 · 차량 상태 툴팁 · 배정 팝업 드래그 핸들
+   ========================================================= */
+.vehicle-pill-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.28);
+}
+.vehicle-grid-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  padding-top: 5px;
+  letter-spacing: -0.01em;
+}
+.vehicle-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.vehicle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 27px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease, box-shadow 0.13s ease;
+}
+.vehicle-pill:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+.vehicle-pill:disabled { opacity: 0.58; cursor: not-allowed; }
+.vehicle-pill.is-in-use { border-color: #fde68a; background: #fffbeb; }
+.vehicle-pill.is-allday { border-color: #fecaca; background: #fef2f2; }
+.vehicle-pill.active {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+}
+.vehicle-pill.is-none-veh { color: var(--muted); background: #ffffff; border-style: dashed; }
+.vehicle-pill.is-none-veh.active { background: #f1f5f9; border-style: solid; border-color: #94a3b8; color: #334155; box-shadow: none; }
+.vehicle-pill.is-busy-preview { box-shadow: 0 0 0 2px #f59e0b; border-color: #f59e0b; }
+.veh-pill-dot { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.veh-pill-dot.is-free { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+.veh-pill-dot.is-busy,
+.veh-pill-dot.is-allday {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+.veh-pill-dot.is-busy { background: #f59e0b; color: #ffffff; }
+.veh-pill-dot.is-allday { background: #ef4444; color: #ffffff; }
+
+.floating-tooltip.is-veh-tip {
+  max-width: min(360px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tip-veh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tip-veh-plate { font-size: 11.5px; font-weight: 800; color: #f8fafc; }
+.tip-veh-badge { flex-shrink: 0; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+.tip-veh-badge.is-free { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; }
+.tip-veh-badge.is-busy { background: rgba(245, 158, 11, 0.26); color: #fcd34d; }
+.tip-veh-badge.is-allday { background: rgba(239, 68, 68, 0.28); color: #fca5a5; }
+.tip-veh-empty { font-size: 11.5px; font-weight: 600; color: #a7f3d0; }
+
+@media (max-width: 960px) {
+  .modal.modal-schedule-wide .sheet-handle,
+  .modal.modal-vehicle-board .sheet-handle,
+  .modal.modal-vehicle-loan .sheet-handle,
+  .modal.modal-staff-refined .sheet-handle {
+    position: relative;
+    width: 44px;
+    height: 4px;
+    margin: 10px auto 2px;
+    background: #cbd5e1;
+  }
+  .modal.modal-schedule-wide .sheet-handle::after,
+  .modal.modal-vehicle-board .sheet-handle::after,
+  .modal.modal-vehicle-loan .sheet-handle::after,
+  .modal.modal-staff-refined .sheet-handle::after {
+    content: '';
+    position: absolute;
+    inset: -12px -48px;
+  }
+  .vehicle-pill { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+}

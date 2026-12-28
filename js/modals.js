@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=92';
+} from './firebase-state.js?v=93';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=92';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=92';
-import { hideDeptTooltip } from './views-schedule.js?v=92';
-import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=92';
+} from './utils.js?v=93';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=93';
+import { hideDeptTooltip } from './views-schedule.js?v=93';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=93';
 
 let lockedScrollY = 0;
 
@@ -537,24 +537,31 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
                       const vOpts = curV && !deptVehList.includes(curV) ? [curV, ...deptVehList] : deptVehList;
                       return `
                         <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
-                          <div class="vehicle-dropdown" data-vehicle-dropdown="${dept.key}_${task.key}">
-                            <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
-                            <button type="button" class="vehicle-trigger ${curV ? '' : 'is-empty'}" data-vehicle-trigger="${dept.key}_${task.key}" ${canModifyThisDept ? '' : 'disabled'}>
-                              <span data-vehicle-label>${curV ? esc(curV) : '차량 선택 (없음)'}</span>
-                              <span class="v-caret">▾</span>
-                            </button>
-                            <div class="vehicle-menu hidden">
-                              <button type="button" class="vehicle-option ${!curV ? 'selected' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}">차량 선택 (없음)</button>
+                          <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
+                          <div class="vehicle-pill-bar">
+                            <span class="vehicle-grid-label">차량</span>
+                            <div class="vehicle-pill-grid" data-vehicle-grid="${dept.key}_${task.key}">
                               ${vOpts
                                 .map((v) => {
                                   const used = modalVehUsageMap.get(v) || [];
                                   const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
-                                  const statusTag = used.length > 0
-                                    ? `<span class="v-usage-tag">${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} · ${esc(used[0].artistLabel)}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}</span>`
-                                    : '<span class="v-free-tag">배차가능</span>';
-                                  return `<button type="button" class="vehicle-option ${curV === v ? 'selected' : ''} ${used.length > 0 ? 'is-in-use' : ''}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}"><span>${esc(v)}</span>${statusTag}</button>`;
+                                  const tipPayload = {
+                                    plate: v,
+                                    date: formatShortDateLabel(targetDateForHints),
+                                    hasAllDay: hasAllDayUsed,
+                                    items: used.map((u) => ({
+                                      time: u.time || '',
+                                      artist: u.artistLabel || '',
+                                      title: u.title || '',
+                                    })),
+                                  };
+                                  const dotHtml = used.length > 0
+                                    ? `<span class="veh-pill-dot ${hasAllDayUsed ? 'is-allday' : 'is-busy'}">${used.length}</span>`
+                                    : '<span class="veh-pill-dot is-free" aria-hidden="true"></span>';
+                                  return `<button type="button" class="vehicle-pill ${curV === v ? 'active' : ''} ${used.length > 0 ? (hasAllDayUsed ? 'is-allday' : 'is-in-use') : 'is-free'}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}" data-veh-tip="${esc(JSON.stringify(tipPayload))}" ${canModifyThisDept ? '' : 'disabled'}><span>${esc(v)}</span>${dotHtml}</button>`;
                                 })
                                 .join('')}
+                              <button type="button" class="vehicle-pill is-none-veh ${!curV ? 'active' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}" ${canModifyThisDept ? '' : 'disabled'}>없음</button>
                             </div>
                           </div>
                         </div>`;

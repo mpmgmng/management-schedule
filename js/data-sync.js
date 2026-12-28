@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=92';
+} from './firebase-state.js?v=93';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=92';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=92';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=92';
-import { renderAnnualTab } from './views-annual.js?v=92';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=92';
+} from './utils.js?v=93';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=93';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=93';
+import { renderAnnualTab } from './views-annual.js?v=93';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=93';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=92';
+} from './notifications.js?v=93';
 
 let lastUpdateCheckAt = 0;
 
@@ -212,9 +212,11 @@ export function saveUserChipFilters() {
   try {
     localStorage.setItem(`mpmg_chip_filters_${email.toLowerCase()}`, sig);
   } catch (_) {}
-  if (sig === appRuntime.lastSavedChipFiltersSig) return;
   clearTimeout(saveChipFiltersTimer);
+  saveChipFiltersTimer = null;
+  if (sig === appRuntime.lastSavedChipFiltersSig) return;
   saveChipFiltersTimer = setTimeout(async () => {
+    saveChipFiltersTimer = null;
     if (sig === appRuntime.lastSavedChipFiltersSig) return;
     try {
       await setDoc(
@@ -226,7 +228,7 @@ export function saveUserChipFilters() {
     } catch (e) {
       console.warn('개인 필터 저장 실패:', e.message);
     }
-  }, 1500);
+  }, 900);
 }
 
 let saveSeenPrefsTimer = null;
@@ -590,7 +592,7 @@ export function startRealtimeListeners(user) {
       getUserPrefDocRef(user.email),
       (snap) => {
         const data = snap.exists() ? (snap.data() || {}) : {};
-        if (data.chipFilters && typeof data.chipFilters === 'object') {
+        if (data.chipFilters && typeof data.chipFilters === 'object' && !saveChipFiltersTimer) {
           const norm = {};
           for (const key of CHIP_FILTER_KEYS) {
             const nextVal = Boolean(data.chipFilters[key]);

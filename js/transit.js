@@ -1,6 +1,6 @@
 // MPMG MUSIC Schedule v55 — transit.js
 
-import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=92';
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=93';
 import {
   canUseManagementTools,
   esc,
@@ -10,8 +10,8 @@ import {
   copyTextToClipboard,
   showToast,
   timeToMin,
-} from './utils.js?v=92';
-import { openModal } from './modals.js?v=92';
+} from './utils.js?v=93';
+import { openModal } from './modals.js?v=93';
 
 export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
 
@@ -404,7 +404,6 @@ export function openMngTimePicker() {
 
 const WP_LABEL_PRESETS = ['헤메샵', '경유'];
 const WP_STAY_PRESETS = [30, 60, 90, 120, 150];
-const MNG_FIXED_ARRIVAL_BUFFER_MIN = 30;
 const OFFICE_DEPART_EXTRA_MIN = 10;
 
 export function createDefaultWaypoint(preset = {}) {
@@ -464,7 +463,7 @@ function formatClockMinutes(totalMins) {
 }
 
 function getCurrentArrivalBufferMin() {
-  return MNG_FIXED_ARRIVAL_BUFFER_MIN;
+  return 0;
 }
 
 function getEffectiveLegsMinutes(routeObj, activeWps, originFromOffice) {
@@ -542,29 +541,25 @@ function buildTransitTimelineModel(routeObj) {
   const { rawLegs, effLegs } = legPack;
   const totalDriveEff = effLegs.reduce((a, b) => a + b, 0);
   const totalStay = activeWps.reduce((a, wp) => a + (wp.stayMin || 0), 0);
-  const bufferMin = getCurrentArrivalBufferMin();
   const mode = appRuntime.mngTransitMode === 'depart' ? 'depart' : 'arrive';
 
   const originShort = extractShortPlaceTag(originText) || '사무실';
   const destShort = extractShortPlaceTag(destText) || '도착지';
 
-  // 도착 역산: 현장 도착 시각 = 목표(일정 시작) 시각 - 현장 여유(기본 30분)
-  const startMin = mode === 'depart' ? baseMin : (baseMin - bufferMin - totalDriveEff - totalStay);
+  // 도착 역산: 설정 시각 기준 직접 계산 (사무실 출발 시 +10분만 시계에 반영, 표기는 실제 소요시간)
+  const startMin = mode === 'depart' ? baseMin : (baseMin - totalDriveEff - totalStay);
   const steps = [];
   let cursor = startMin;
 
   const firstLegMeta = originFromOffice
-    ? `이동 ${formatCompactDuration(effLegs[0])} (여유+10분)`
-    : `이동 ${formatCompactDuration(effLegs[0])}`;
+    ? `이동 ${formatCompactDuration(rawLegs[0])} (여유+10분)`
+    : `이동 ${formatCompactDuration(rawLegs[0])}`;
 
   if (activeWps.length === 0) {
     const startText = originFromOffice ? '사무실 콜' : `${originShort} 출발`;
     steps.push({ time: formatClockMinutes(cursor), text: startText, meta: firstLegMeta, tone: 'origin' });
     cursor += effLegs[0];
-    const destMeta = mode === 'arrive' && bufferMin > 0
-      ? `${targetVal} 기준 -${bufferMin}분`
-      : '';
-    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: destMeta, tone: 'dest' });
+    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: '', tone: 'dest' });
   } else {
     const startText = originFromOffice ? '사무실 콜' : `${originShort} 출발`;
     steps.push({ time: formatClockMinutes(cursor), text: startText, meta: firstLegMeta, tone: 'origin' });
@@ -572,7 +567,8 @@ function buildTransitTimelineModel(routeObj) {
 
     activeWps.forEach((wp, idx) => {
       const isLastWp = idx === activeWps.length - 1;
-      const nextLegMin = effLegs[idx + 1] || 0;
+      const nextLegRaw = rawLegs[idx + 1] || 0;
+      const nextLegEff = effLegs[idx + 1] || 0;
       const isShop = wp.label === '헤메샵';
       const nextTargetLbl = isLastWp ? '현장' : activeWps[idx + 1].label;
       const wpShort = extractShortPlaceTag(wp.addr);
@@ -592,7 +588,7 @@ function buildTransitTimelineModel(routeObj) {
         steps.push({
           time: formatClockMinutes(cursor),
           text: departLine,
-          meta: `이동 ${formatCompactDuration(nextLegMin)}`,
+          meta: `이동 ${formatCompactDuration(nextLegRaw)}`,
           tone: 'move',
         });
       } else {
@@ -602,21 +598,18 @@ function buildTransitTimelineModel(routeObj) {
         steps.push({
           time: formatClockMinutes(cursor),
           text: passLine,
-          meta: `이동 ${formatCompactDuration(nextLegMin)}`,
+          meta: `이동 ${formatCompactDuration(nextLegRaw)}`,
           tone: 'move',
         });
       }
-      cursor += nextLegMin;
+      cursor += nextLegEff;
     });
 
-    const destMeta = mode === 'arrive' && bufferMin > 0
-      ? `${targetVal} 기준 -${bufferMin}분`
-      : '';
-    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: destMeta, tone: 'dest' });
+    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: '', tone: 'dest' });
   }
 
   const copyText = steps.map((st) => `${st.time} ${st.text}`).join('\n');
-  return { steps, copyText, totalDriveEff, rawLegs, effLegs, totalStay, bufferMin, mode, originFromOffice, targetVal };
+  return { steps, copyText, totalDriveEff, rawLegs, effLegs, totalStay, mode, originFromOffice, targetVal };
 }
 
 export async function copyMngTimelineText() {
@@ -816,13 +809,13 @@ function renderDriveCard(obj) {
   const originInputVal = $('mngOriginInput')?.value || obj.originName || MNG_OFFICE_ORIGIN;
   const originFromOffice = isOriginOfficeAddr(originInputVal);
   const officeExtraMin = originFromOffice ? OFFICE_DEPART_EXTRA_MIN : 0;
-  const effTotalDriveMin = Math.round(obj.durationMin || 0) + officeExtraMin;
-  const durText = formatCompactDuration(effTotalDriveMin);
+  const rawTotalDriveMin = Math.max(1, Math.round(obj.durationMin || 0));
+  const effTotalDriveMin = rawTotalDriveMin + officeExtraMin;
+  const durText = formatCompactDuration(rawTotalDriveMin);
   const kmNum = Number(obj.distanceKm || 0);
   const kmText = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
   const totalStayMin = activeWps.reduce((acc, wp) => acc + (wp.stayMin || 0), 0);
-  const bufMin = getCurrentArrivalBufferMin();
-  const depPill = computeRecommendedDeparture(obj.durationMin, bufMin, officeExtraMin);
+  const depPill = computeRecommendedDeparture(rawTotalDriveMin, 0, officeExtraMin);
   const subParts = [kmText];
   if (originFromOffice) subParts.push('사무실 여유 +10분');
   if (totalStayMin > 0) subParts.push(`체류 ${formatCompactDuration(totalStayMin)}`);
@@ -831,9 +824,9 @@ function renderDriveCard(obj) {
 
   let legsHtml = '';
   const legPack = getEffectiveLegsMinutes(obj, activeWps, originFromOffice);
-  if (legPack && legPack.effLegs.length > 0) {
+  if (legPack && legPack.rawLegs.length > 0) {
     const stopLabels = ['출발지', ...activeWps.map((wp) => wp.label || '헤메샵'), '도착지'];
-    const legSegments = legPack.effLegs.map((mins, i) => {
+    const legSegments = legPack.rawLegs.map((mins, i) => {
       const fromLbl = stopLabels[i] || `경유${i}`;
       const toLbl = stopLabels[i + 1] || '도착지';
       return `<span class="mng-leg-seg"><span>${esc(fromLbl)}</span> <span class="mng-leg-paren">(${esc(formatCompactDuration(mins))})</span> <span>${esc(toLbl)}</span></span>`;
@@ -841,9 +834,10 @@ function renderDriveCard(obj) {
     legsHtml = `<div class="mng-legs-strip">${legSegments.join('<span class="mng-leg-slash" aria-hidden="true">/</span>')}</div>`;
   }
 
+  const targetValDisp = getMngTargetArrivalTime();
   const departSubTxt = appRuntime.mngTransitMode === 'depart'
     ? `총 ${formatCompactDuration(effTotalDriveMin + totalStayMin)}`
-    : `도착 여유 ${bufMin}분`;
+    : (originFromOffice ? '여유 +10분 포함' : (targetValDisp ? `${targetValDisp} 도착 기준` : ''));
 
   card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
   card.innerHTML = `

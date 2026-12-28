@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=92';
+} from './firebase-state.js?v=93';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=92';
+} from './utils.js?v=93';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=92';
+} from './data-sync.js?v=93';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -115,6 +115,7 @@ import {
   showBusyTooltip,
   showConflictTooltip,
   showStatusTooltip,
+  showVehicleTooltip,
   showMyChangesTooltip,
   showCalDayTooltip,
   showDeptTooltip,
@@ -123,8 +124,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=92';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=92';
+} from './views-schedule.js?v=93';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=93';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +137,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=92';
+} from './views-annual.js?v=93';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +156,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=92';
+} from './transit.js?v=93';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -180,8 +181,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=92';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=92';
+} from './modals.js?v=93';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=93';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -390,27 +391,31 @@ $('btnNextMonth').addEventListener('click', () => {
   else handleMonthChange(1);
 });
 
-function resetAllScheduleFilters() {
-  const f = state.filters;
-  const hadChipChange =
-    f.myOnly || f.unassignedOnly || f.conflictOnly || f.hideCancelled || f.hideAttendance || f.hideInfoOnly;
-  const hadDetailChange = Boolean(f.artist || f.manager || f.search);
+let searchTimer = null;
 
+function resetAllScheduleFilters() {
+  clearTimeout(searchTimer);
+  const f = state.filters;
+  const hadQuickFilter = Boolean(f.myOnly || f.unassignedOnly || f.conflictOnly);
+
+  // 근태(hideAttendance)·참고일정(hideInfoOnly)·취소일정(hideCancelled) 토글은 절대 리셋하지 않음
   f.myOnly = false;
   f.unassignedOnly = false;
   f.conflictOnly = false;
-  f.hideCancelled = false;
-  f.hideAttendance = false;
-  f.hideInfoOnly = false;
   f.artist = '';
   f.manager = '';
   f.search = '';
 
   const searchInp = $('filterSearch');
   if (searchInp) searchInp.value = '';
+  const artistSel = $('filterArtist');
+  if (artistSel) artistSel.value = '';
+  const mgrSel = $('filterManager');
+  if (mgrSel) mgrSel.value = '';
   $('filtersBox')?.classList.add('hidden');
-  if (hadDetailChange) populateFilterOptions();
-  if (hadChipChange) saveUserChipFilters();
+
+  populateFilterOptions();
+  if (hadQuickFilter) saveUserChipFilters();
 }
 
 $('btnThisMonth').addEventListener('click', () => {
@@ -615,10 +620,13 @@ $('btnToggleFilters').addEventListener('click', () => {
   const isClosing = !box.classList.contains('hidden');
   box.classList.toggle('hidden');
   if (isClosing && (state.filters.artist || state.filters.manager || state.filters.search)) {
+    clearTimeout(searchTimer);
     state.filters.artist = '';
     state.filters.manager = '';
     state.filters.search = '';
-    $('filterSearch').value = '';
+    if ($('filterSearch')) $('filterSearch').value = '';
+    if ($('filterArtist')) $('filterArtist').value = '';
+    if ($('filterManager')) $('filterManager').value = '';
     populateFilterOptions();
     renderSchedulesTab();
   }
@@ -646,7 +654,6 @@ $('filterArtist').addEventListener('change', (e) => { state.filters.artist = e.t
 
 $('filterManager').addEventListener('change', (e) => { state.filters.manager = e.target.value; renderSchedulesTab(); });
 
-let searchTimer = null;
 
 $('filterSearch').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
@@ -1551,7 +1558,7 @@ document.addEventListener('pointerdown', (e) => {
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
   // iOS Safari 등에서 툴팁 외부 영역 탭 시 호버/기배정 툴팁 즉시 해제
   if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
-    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-conflict-tip], [data-status-tip], [data-toggle-my-changes]')) {
+    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-veh-tip], [data-conflict-tip], [data-status-tip], [data-toggle-my-changes]')) {
       hideDeptTooltip();
     }
   }
@@ -1869,6 +1876,20 @@ document.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       showBusyTooltip(busyTargetEl, { mobileConfirmHint: true });
+      return;
+    }
+  }
+
+  // [v93] 모바일 배정 팝업 차량 버튼: 1차 탭 시 배차가능/사용중 툴팁 먼저 표시, 2차 탭 시 선택
+  const vehTipBtn = e.target.closest('[data-veh-tip]');
+  if (vehTipBtn && isTouchLike && !vehTipBtn.disabled) {
+    const alreadySelected = vehTipBtn.classList.contains('active');
+    const isTipOpenForThis =
+      appRuntime.activeTipChip === vehTipBtn && !floatingTip.classList.contains('hidden');
+    if (!alreadySelected && !isTipOpenForThis) {
+      e.preventDefault();
+      e.stopPropagation();
+      showVehicleTooltip(vehTipBtn, { mobileConfirmHint: true });
       return;
     }
   }
@@ -2562,8 +2583,10 @@ document.addEventListener('click', async (e) => {
       for (const t of dept.tasks) {
         const cardKey = `${dept.key}_${t.key}`;
         const checkedCnt = document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`).length;
+        const otherOn = Boolean(document.querySelector(`[data-task-other-toggle="${cardKey}"]`)?.checked);
+        const otherVal = String(document.querySelector(`[data-task-other-input="${cardKey}"]`)?.value || '').trim();
         const noneEl = document.querySelector(`[data-task-none="${cardKey}"]`);
-        if (checkedCnt > 0 && !noneEl?.checked) {
+        if ((checkedCnt > 0 || (otherOn && otherVal.length > 0)) && !noneEl?.checked) {
           preservedAssignedCount++;
         } else if (noneEl?.checked) {
           noneTasks.push(cardKey);
@@ -2766,65 +2789,25 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  const closeAllVehicleMenus = () => {
-    document.querySelectorAll('.vehicle-dropdown.open').forEach((el) => {
-      el.classList.remove('open');
-      el.closest('.task-card')?.classList.remove('has-open-dropdown');
-      const m = el.querySelector('.vehicle-menu');
-      if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('open-up');
-      }
-    });
-  };
-
-  const vTrigger = e.target.closest('[data-vehicle-trigger]');
-  if (vTrigger) {
-    e.stopPropagation();
-    const dd = vTrigger.closest('.vehicle-dropdown');
-    const menu = dd?.querySelector('.vehicle-menu');
-    const willOpen = menu?.classList.contains('hidden');
-    closeAllVehicleMenus();
-    if (willOpen && dd && menu) {
-      dd.classList.add('open');
-      dd.closest('.task-card')?.classList.add('has-open-dropdown');
-      menu.classList.remove('hidden');
-      // 하단 공간 부족 시 자동으로 위로 펼쳐 스티키 푸터/화면 밖 클리핑 방지
-      const trgRect = vTrigger.getBoundingClientRect();
-      const footEl = document.querySelector('#scheduleModal .modal-foot');
-      const footTop = footEl ? footEl.getBoundingClientRect().top : window.innerHeight;
-      const spaceBelow = Math.min(window.innerHeight, footTop) - trgRect.bottom - 12;
-      const menuH = Math.min(210, menu.scrollHeight || 190);
-      menu.classList.toggle('open-up', spaceBelow < menuH && trgRect.top > menuH + 20);
-    }
-    return;
-  }
-
   const vOpt = e.target.closest('[data-vehicle-opt]');
-  if (vOpt) {
+  if (vOpt && !vOpt.disabled) {
     e.stopPropagation();
-    const val = vOpt.dataset.vehicleOpt;
-    const dd = vOpt.closest('.vehicle-dropdown');
-    if (dd) {
-      const hiddenInp = dd.querySelector('[data-task-vehicle]');
-      const trigger = dd.querySelector('.vehicle-trigger');
-      const label = dd.querySelector('[data-vehicle-label]');
-      if (hiddenInp) hiddenInp.value = val;
-      if (label) label.textContent = val || '차량 선택 (없음)';
-      if (trigger) trigger.classList.toggle('is-empty', !val);
-      dd.querySelectorAll('.vehicle-option').forEach((b) =>
-        b.classList.toggle('selected', b.dataset.vehicleOpt === val)
-      );
-      dd.classList.remove('open');
-      dd.closest('.task-card')?.classList.remove('has-open-dropdown');
-      const vm = dd.querySelector('.vehicle-menu');
-      if (vm) { vm.classList.add('hidden'); vm.classList.remove('open-up'); }
+    const rawVal = vOpt.dataset.vehicleOpt || '';
+    const vWrap = vOpt.closest('[data-task-vehicle-wrap]');
+    if (vWrap) {
+      const hiddenInp = vWrap.querySelector('[data-task-vehicle]');
+      const curVal = hiddenInp?.value || '';
+      const nextVal = rawVal && curVal === rawVal ? '' : rawVal;
+      if (hiddenInp) hiddenInp.value = nextVal;
+      vWrap.querySelectorAll('[data-vehicle-opt]').forEach((b) => {
+        b.classList.toggle('active', (b.dataset.vehicleOpt || '') === nextVal);
+        b.classList.remove('is-busy-preview');
+      });
+      hideDeptTooltip();
       syncModalDeptTabAndOtherBtn();
     }
     return;
   }
-
-  closeAllVehicleMenus();
 
   const deptTabBtn = e.target.closest('[data-dept-tab]');
   if (deptTabBtn) {
@@ -2854,14 +2837,11 @@ document.addEventListener('change', async (e) => {
   const resetVehicleUI = (vWrap) => {
     if (!vWrap) return;
     const vInp = vWrap.querySelector('[data-task-vehicle]');
-    const lbl = vWrap.querySelector('[data-vehicle-label]');
-    const trg = vWrap.querySelector('.vehicle-trigger');
     if (vInp) vInp.value = '';
-    if (lbl) lbl.textContent = '차량 선택 (없음)';
-    if (trg) trg.classList.add('is-empty');
-    vWrap.querySelectorAll('.vehicle-option').forEach((b) =>
-      b.classList.toggle('selected', b.dataset.vehicleOpt === '')
-    );
+    vWrap.querySelectorAll('[data-vehicle-opt]').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.vehicleOpt || '') === '');
+      b.classList.remove('is-busy-preview');
+    });
   };
 
   const noneChk = e.target.closest('[data-task-none]');
@@ -2986,6 +2966,11 @@ document.addEventListener('pointerover', (e) => {
     showBusyTooltip(busyEl);
     return;
   }
+  const vehEl = e.target.closest('[data-veh-tip]');
+  if (vehEl) {
+    showVehicleTooltip(vehEl);
+    return;
+  }
   const chip = e.target.closest('[data-dept-tip]');
   if (chip) {
     showDeptTooltip(chip);
@@ -3031,6 +3016,12 @@ document.addEventListener('pointerout', (e) => {
   if (busyEl) {
     const relBusy = e.relatedTarget?.closest?.('[data-busy-tip]');
     if (relBusy !== busyEl) hideDeptTooltip();
+    return;
+  }
+  const vehEl = e.target.closest('[data-veh-tip]');
+  if (vehEl) {
+    const relVeh = e.relatedTarget?.closest?.('[data-veh-tip]');
+    if (relVeh !== vehEl) hideDeptTooltip();
     return;
   }
   const chip = e.target.closest('[data-dept-tip]');
@@ -3507,17 +3498,39 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
     }
   };
 
+  const getScrollEl = () => {
+    if (scrollBodySelector === ':self') return sheet;
+    return scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
+  };
+
+  const hasScrolledInnerAncestor = (target) => {
+    let cur = target;
+    while (cur && cur !== sheet && cur !== backdrop) {
+      if (cur.scrollHeight > cur.clientHeight + 2 && cur.scrollTop > 1) {
+        return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  };
+
   backdrop.addEventListener('touchstart', (e) => {
     if (window.innerWidth > 960 || e.touches.length !== 1) {
       canDrag = false;
       dragging = false;
       return;
     }
+    if (e.target.closest('#placeAcMenu')) {
+      canDrag = false;
+      dragging = false;
+      return;
+    }
     startedOnBackdrop = !e.target.closest('.modal');
-    const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
+    const touchedTextarea = Boolean(e.target.closest('textarea'));
+    const scrollEl = getScrollEl();
     const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
-    const atVeryTop = !scrollEl || scrollEl.scrollTop <= 1;
-    canDrag = startedOnBackdrop || touchedHandleOrHead || atVeryTop;
+    const atVeryTop = (!scrollEl || scrollEl.scrollTop <= 1) && !hasScrolledInnerAncestor(e.target);
+    canDrag = startedOnBackdrop || touchedHandleOrHead || (!touchedTextarea && atVeryTop);
     dragging = false;
     currentDy = 0;
     startX = e.touches[0].clientX;
@@ -3540,9 +3553,9 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
         return;
       }
       if (dy > 6 && dy > Math.abs(dx) * 1.1) {
-        const scrollEl = scrollBodySelector ? sheet.querySelector(scrollBodySelector) : null;
+        const scrollEl = getScrollEl();
         const touchedHandleOrHead = Boolean(e.target.closest('.sheet-handle, .modal-head'));
-        if (!startedOnBackdrop && !touchedHandleOrHead && scrollEl && scrollEl.scrollTop > 1) {
+        if (!startedOnBackdrop && !touchedHandleOrHead && ((scrollEl && scrollEl.scrollTop > 1) || hasScrolledInnerAncestor(e.target))) {
           canDrag = false;
           return;
         }
@@ -3607,6 +3620,10 @@ bindBottomSheetPullClose('notifModal', '.notif-list');
 bindBottomSheetPullClose('selectSheetModal', '.select-sheet-list');
 bindBottomSheetPullClose('logModal', '.log-list');
 bindBottomSheetPullClose('releaseNotesModal', '.release-notes-list');
+bindBottomSheetPullClose('scheduleModal', ':self');
+bindBottomSheetPullClose('vehicleBoardModal', ':self');
+bindBottomSheetPullClose('vehicleLoanModal', ':self');
+bindBottomSheetPullClose('staffModal', ':self');
 
 // [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
 (() => {

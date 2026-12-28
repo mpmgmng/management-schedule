@@ -1970,3 +1970,18 @@
 [data-theme="dark"] .place-ac-ext-link.is-naver:hover {
   background: rgba(34, 197, 94, 0.14);
 }
+
+/* [v93] 다크모드 배정 팝업 차량 버튼 그리드 */
+[data-theme="dark"] .vehicle-pill-bar { border-top-color: rgba(148, 163, 184, 0.2); }
+[data-theme="dark"] .vehicle-pill { background: var(--surface-2); border-color: var(--border); color: #e2e8f0; }
+[data-theme="dark"] .vehicle-pill:hover:not(:disabled) { background: var(--surface-3); border-color: #3b4b68; }
+[data-theme="dark"] .vehicle-pill.is-in-use { background: rgba(245, 158, 11, 0.14); border-color: rgba(251, 191, 36, 0.38); }
+[data-theme="dark"] .vehicle-pill.is-allday { background: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.4); }
+[data-theme="dark"] .vehicle-pill.active {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: #60a5fa;
+  color: #bfdbfe;
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+}
+[data-theme="dark"] .vehicle-pill.is-none-veh { background: transparent; color: #94a3b8; }
+[data-theme="dark"] .vehicle-pill.is-none-veh.active { background: var(--surface-3); border-color: #64748b; color: #e2e8f0; box-shadow: none; }
