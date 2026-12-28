@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=75';
+} from './firebase-state.js?v=76';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -72,7 +72,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=75';
+} from './utils.js?v=76';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -91,7 +91,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=75';
+} from './data-sync.js?v=76';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -117,8 +117,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=75';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=75';
+} from './views-schedule.js?v=76';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=76';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -130,7 +130,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=75';
+} from './views-annual.js?v=76';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -144,7 +144,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=75';
+} from './transit.js?v=76';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -169,8 +169,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=75';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=75';
+} from './modals.js?v=76';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=76';
 
 let isLoggingInNow = false;
 
@@ -1459,7 +1459,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 // 전역 이벤트 위임
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const monthShiftBtn = e.target.closest('[data-month-shift]');
   if (monthShiftBtn) {
     const delta = Number(monthShiftBtn.dataset.monthShift);
