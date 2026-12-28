@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=79';
+} from './firebase-state.js?v=80';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -39,6 +39,7 @@ import {
   getMemberBusyMapForDate,
   getRealStaffProfile,
   getStoredThemeMode,
+  getTaskCustomText,
   getTaskExtraOptions,
   getTaskMemberOptions,
   getTodayKstStr,
@@ -56,10 +57,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=79';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=79';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=79';
-import { updateScheduleMapLinks } from './transit.js?v=79';
+} from './utils.js?v=80';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=80';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=80';
+import { updateScheduleMapLinks } from './transit.js?v=80';
 
 let lockedScrollY = 0;
 
@@ -347,12 +348,15 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
         const taskRows = [];
         for (const task of dept.tasks) {
           const td = deptData[task.key];
-          if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+          const roMembers = td && !td.none && Array.isArray(td.members) ? td.members : [];
+          const roOther = getTaskCustomText(td);
+          const roList = roOther ? [...roMembers, `기타(${roOther})`] : roMembers;
+          if (roList.length > 0) {
             const vBadge = td.vehicle ? `<span class="readonly-vehicle-tag">${esc(td.vehicle)}</span>` : '';
             taskRows.push(`
               <div class="readonly-task-row">
                 <span class="readonly-task-label">${esc(task.label)}</span>
-                <span class="readonly-task-val">${esc(td.members.join(', '))}${vBadge}</span>
+                <span class="readonly-task-val">${esc(roList.join(', '))}${vBadge}</span>
               </div>
             `);
           }
@@ -403,7 +407,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
       (dept.key === 'management' && legacyManagers.length > 0) ||
       dept.tasks.some((t) => {
         const td = deptData[t.key];
-        return td && !td.none && ((td.members && td.members.length > 0) || td.vehicle);
+        return td && !td.none && ((td.members && td.members.length > 0) || Boolean(getTaskCustomText(td)) || td.vehicle);
       });
     const isAllNone = !hasAny && dept.tasks.every((t) => Boolean(deptData[t.key]?.none));
     const statusIndicator = hasAny
@@ -441,8 +445,26 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
         const inputType = task.multiple ? 'checkbox' : 'radio';
         const inputName = `assign_${dept.key}_${task.key}`;
 
+        const otherTextVal = task.allowCustomText ? getTaskCustomText(td) : '';
+        const isOtherChecked = Boolean(task.allowCustomText && !isNone && otherTextVal);
         const hasInternalSelected =
-          !isNone && Array.from(selected).some((m) => !EXTERNAL_LABELS.has(m));
+          !isNone && (Array.from(selected).some((m) => !EXTERNAL_LABELS.has(m)) || isOtherChecked);
+        const otherPillHtml = task.allowCustomText
+          ? `
+            <label class="mgr-pill toggle-pill is-external is-other-pill">
+              <input type="checkbox" data-task-other-toggle="${dept.key}_${task.key}" ${isOtherChecked ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
+              <span class="toggle-dot"></span>
+              <span>기타</span>
+            </label>
+          `
+          : '';
+        const otherInputHtml = task.allowCustomText
+          ? `
+            <div class="task-other-input-wrap ${isOtherChecked ? '' : 'hidden'}" data-task-other-wrap="${dept.key}_${task.key}">
+              <input type="text" class="input task-other-input" data-task-other-input="${dept.key}_${task.key}" value="${esc(otherTextVal)}" placeholder="기타 추가지원 내용·이름 입력 (예: 외부 스태프, 인턴 김OO)" maxlength="60" ${canModifyThisDept ? '' : 'disabled'} />
+            </div>
+          `
+          : '';
         const nonePillHtml = `
           <label class="mgr-pill toggle-pill is-none-pill">
             <input type="checkbox" data-task-none="${dept.key}_${task.key}" ${isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
@@ -470,7 +492,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
                 </label>
               `;
             })
-            .join('') + nonePillHtml;
+            .join('') + otherPillHtml + nonePillHtml;
 
         return `
           <div class="task-card" data-task-card="${dept.key}_${task.key}">
@@ -479,6 +501,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
             </div>
             <div class="task-body">
               <div class="mgr-check-grid">${pillsHtml}</div>
+              ${otherInputHtml}
               ${
                 task.vehicle
                   ? (() => {
@@ -525,7 +548,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
   const otherDeptsAllResolved = otherDepts.every((d) =>
     d.tasks.every((t) => {
       const td = saved?.[d.key]?.[t.key];
-      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0));
+      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
     })
   );
   const otherDeptsHasNone = otherDepts.some((d) =>

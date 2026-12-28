@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=79';
+} from './firebase-state.js?v=80';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -36,6 +36,7 @@ import {
   canAssignAllDepartments,
   getDeptAssignmentState,
   getOwnLeadDeptDef,
+  getTaskCustomText,
   isAllDeptsMarkedNone,
   isScheduleUnassigned,
   isScheduleUnassignedForUser,
@@ -58,12 +59,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=79';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=79';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=79';
-import { renderAnnualTab } from './views-annual.js?v=79';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=79';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=79';
+} from './utils.js?v=80';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=80';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=80';
+import { renderAnnualTab } from './views-annual.js?v=80';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=80';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=80';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -423,7 +424,7 @@ export function renderSchedulesTab() {
           const deptData = s.assignments?.[tKey];
           const hasDeptAssign = Boolean(
             deptData &&
-            Object.values(deptData).some((td) => td && !td.none && Array.isArray(td.members) && td.members.length > 0)
+            Object.values(deptData).some((td) => td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))))
           );
           const teamNames = new Set(getTeamSortedMembers(tKey));
           const hasTeamMgr = (s.managers || []).some((m) => teamNames.has(m));
@@ -609,12 +610,17 @@ export function managerCellHtml(s) {
       const tipRows = [];
       for (const task of dept.tasks) {
         const td = deptData[task.key];
-        if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
-          for (const m of td.members) names.add(m);
+        const tMembers = td && !td.none && Array.isArray(td.members) ? td.members : [];
+        const tOther = getTaskCustomText(td);
+        if (tMembers.length > 0 || tOther) {
+          for (const m of tMembers) names.add(m);
+          if (tOther) names.add(tOther);
+          const extList = tMembers.filter((m) => EXTERNAL_LABELS.has(m));
+          if (tOther) extList.push(`기타(${tOther})`);
           tipRows.push({
             task: task.label,
-            internal: td.members.filter((m) => !EXTERNAL_LABELS.has(m)),
-            external: td.members.filter((m) => EXTERNAL_LABELS.has(m)),
+            internal: tMembers.filter((m) => !EXTERNAL_LABELS.has(m)),
+            external: extList,
             vehicle: td.vehicle || '',
           });
         }
@@ -1582,6 +1588,9 @@ export function showDeptTooltip(chip) {
         }
         if (r.external.length > 0) {
           parts.push(`<span class="tip-ext-text">${esc(r.external.join(', '))}</span>`);
+          if (r.internal.length === 0 && r.vehicle) {
+            parts.push(`<span class="tip-vehicle-badge">${esc(r.vehicle)}</span>`);
+          }
         }
         return `<div class="tip-row"><span class="tip-task">${esc(r.task)}</span><span class="tip-members">${parts.join('')}</span></div>`;
       })

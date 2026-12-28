@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=79';
+} from './firebase-state.js?v=80';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -55,6 +55,7 @@ import {
   getEffectiveUser,
   getRealStaffProfile,
   getStoredThemeMode,
+  getTaskCustomText,
   getTodayKstStr,
   getVehicleDayStatus,
   getVehicleOwner,
@@ -73,7 +74,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=79';
+} from './utils.js?v=80';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -92,7 +93,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=79';
+} from './data-sync.js?v=80';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -118,8 +119,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=79';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=79';
+} from './views-schedule.js?v=80';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=80';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -131,7 +132,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=79';
+} from './views-annual.js?v=80';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -145,7 +146,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=79';
+} from './transit.js?v=80';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -170,8 +171,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=79';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=79';
+} from './modals.js?v=80';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=80';
 
 let isLoggingInNow = false;
 
@@ -1131,13 +1132,17 @@ $('scheduleForm').addEventListener('submit', async (e) => {
           : Array.from(
               document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`)
             ).map((el) => el.value);
+        const otherToggleEl = task.allowCustomText ? document.querySelector(`[data-task-other-toggle="${cardKey}"]`) : null;
+        const otherInputEl = task.allowCustomText ? document.querySelector(`[data-task-other-input="${cardKey}"]`) : null;
+        const otherText = !isNone && otherToggleEl?.checked ? String(otherInputEl?.value || '').trim() : '';
         const vehicleEl = document.querySelector(`[data-task-vehicle="${cardKey}"]`);
-        const hasInternal = checkedMembers.some((m) => !EXTERNAL_LABELS.has(m));
+        const hasInternal = checkedMembers.some((m) => !EXTERNAL_LABELS.has(m)) || Boolean(otherText);
         const vehicle = isNone || !hasInternal ? '' : (vehicleEl?.value.trim() || '');
 
         assignments[dept.key][task.key] = {
           none: isNone,
           members: checkedMembers,
+          ...(task.allowCustomText ? { otherText } : {}),
           ...(task.vehicle ? { vehicle } : {}),
         };
 
@@ -1514,7 +1519,9 @@ function syncModalDeptTabAndOtherBtn() {
       const ck = `${dept.key}_${t.key}`;
       const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
       const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-      if (checkedCnt > 0 && !isNone) hasMember = true;
+      const otherOn = Boolean(document.querySelector(`[data-task-other-toggle="${ck}"]`)?.checked);
+      const otherVal = String(document.querySelector(`[data-task-other-input="${ck}"]`)?.value || '').trim();
+      if ((checkedCnt > 0 || (otherOn && otherVal.length > 0)) && !isNone) hasMember = true;
       if (!isNone) allNone = false;
     }
     const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
@@ -1822,10 +1829,12 @@ document.addEventListener('click', async (e) => {
       nextMembers = nextMembers.includes(memberName) ? [] : [memberName];
     }
 
-    const hasInternal = nextMembers.some((m) => !EXTERNAL_LABELS.has(m));
+    const preservedOther = taskDef.allowCustomText && !curTd.none ? String(curTd.otherText || '').trim() : '';
+    const hasInternal = nextMembers.some((m) => !EXTERNAL_LABELS.has(m)) || Boolean(preservedOther);
     nextAssignments[deptKey][taskKey] = {
       none: false,
       members: nextMembers,
+      ...(taskDef.allowCustomText ? { otherText: preservedOther } : {}),
       ...(taskDef.vehicle ? { vehicle: hasInternal ? (curTd.vehicle || '') : '' } : {}),
     };
 
@@ -1838,6 +1847,64 @@ document.addEventListener('click', async (e) => {
       logKey: `${deptKey}.${taskKey}`,
       logPart: `${deptDef.label}·${taskDef.label}: ${nextMembers.join(', ') || '해제'}`,
       toastText: `${taskDef.label}: ${nextMembers.length > 0 ? nextMembers.join(', ') : '배정 해제'}`,
+    });
+    return;
+  }
+
+
+  const qaOtherToggleBtn = e.target.closest('[data-qa-other-toggle]');
+  if (qaOtherToggleBtn) {
+    const schId = qaOtherToggleBtn.dataset.qaOtherToggle;
+    const deptKey = qaOtherToggleBtn.dataset.qaDeptKey || 'management';
+    const taskKey = qaOtherToggleBtn.dataset.qaTaskKey || 'support';
+    const rowKey = `${schId}_${deptKey}_${taskKey}`;
+    const rowEl = document.querySelector(`[data-qa-other-row="${rowKey}"]`);
+    if (rowEl) {
+      const willOpen = rowEl.classList.contains('hidden');
+      rowEl.classList.toggle('hidden', !willOpen);
+      if (willOpen) {
+        const inp = rowEl.querySelector(`[data-qa-other-input="${rowKey}"]`);
+        if (inp) inp.focus();
+      }
+    }
+    return;
+  }
+
+  const qaOtherSaveBtn = e.target.closest('[data-qa-other-save]');
+  if (qaOtherSaveBtn) {
+    const schId = qaOtherSaveBtn.dataset.qaOtherSave;
+    const deptKey = qaOtherSaveBtn.dataset.qaDeptKey || 'management';
+    const taskKey = qaOtherSaveBtn.dataset.qaTaskKey || 'support';
+    const rowKey = `${schId}_${deptKey}_${taskKey}`;
+    const inp = document.querySelector(`[data-qa-other-input="${rowKey}"]`);
+    const nextOtherText = String(inp?.value || '').trim();
+    const targetSch = state.schedules.find((s) => s.id === schId);
+    const deptDef = DEPT_TASKS.find((d) => d.key === deptKey);
+    const taskDef = deptDef?.tasks.find((t) => t.key === taskKey);
+    if (!targetSch || !deptDef || !taskDef) return;
+
+    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const nextAssignments = cloneScheduleAssignments(targetSch);
+    if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+    const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
+    const nextMembers = curTd.none ? [] : Array.isArray(curTd.members) ? [...curTd.members] : [];
+    const hasInternal = nextMembers.some((m) => !EXTERNAL_LABELS.has(m)) || Boolean(nextOtherText);
+    nextAssignments[deptKey][taskKey] = {
+      none: false,
+      members: nextMembers,
+      otherText: nextOtherText,
+      ...(taskDef.vehicle ? { vehicle: hasInternal ? (curTd.vehicle || '') : '' } : {}),
+    };
+    const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+    queueCoalescedQaWrite({
+      prevItem: prevSnapshot,
+      nextManagers,
+      nextAssignments,
+      deptKey,
+      logKey: `${deptKey}.${taskKey}.other`,
+      logPart: `${deptDef.label}·${taskDef.label} 기타: ${nextOtherText || '해제'}`,
+      toastText: nextOtherText ? `${taskDef.label} 기타(${nextOtherText}) 저장 완료` : `${taskDef.label} 기타 배정 해제`,
+      immediate: true,
     });
     return;
   }
@@ -1859,6 +1926,7 @@ document.addEventListener('click', async (e) => {
     nextAssignments[deptKey][taskKey] = {
       none: !wasNone,
       members: [],
+      ...(taskDef.allowCustomText ? { otherText: '' } : {}),
       ...(taskDef.vehicle ? { vehicle: '' } : {}),
     };
 
@@ -2332,7 +2400,7 @@ document.addEventListener('click', async (e) => {
       if (!nextAssignments[dept.key]) nextAssignments[dept.key] = {};
       for (const t of dept.tasks) {
         const curTd = nextAssignments[dept.key][t.key];
-        const hasManualMember = Boolean(curTd && !curTd.none && Array.isArray(curTd.members) && curTd.members.length > 0);
+        const hasManualMember = Boolean(curTd && !curTd.none && ((Array.isArray(curTd.members) && curTd.members.length > 0) || Boolean(getTaskCustomText(curTd))));
         if (hasManualMember) {
           preservedCount++;
           continue;
@@ -2379,7 +2447,7 @@ document.addEventListener('click', async (e) => {
     let preservedCount = 0;
     for (const t of deptDef.tasks) {
       const curTd = nextAssignments[deptKey][t.key];
-      const hasManualMember = Boolean(curTd && !curTd.none && Array.isArray(curTd.members) && curTd.members.length > 0);
+      const hasManualMember = Boolean(curTd && !curTd.none && ((Array.isArray(curTd.members) && curTd.members.length > 0) || Boolean(getTaskCustomText(curTd))));
       if (hasManualMember) {
         preservedCount++;
         continue;
@@ -2567,6 +2635,12 @@ document.addEventListener('change', async (e) => {
       card.querySelectorAll(`input[data-task-member="${cardKey}"]`).forEach((inp) => {
         inp.checked = false;
       });
+      const otherTgl = card.querySelector(`[data-task-other-toggle="${cardKey}"]`);
+      if (otherTgl) otherTgl.checked = false;
+      const otherWrap = card.querySelector(`[data-task-other-wrap="${cardKey}"]`);
+      if (otherWrap) otherWrap.classList.add('hidden');
+      const otherInp = card.querySelector(`[data-task-other-input="${cardKey}"]`);
+      if (otherInp) otherInp.value = '';
       const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
       if (vWrap) {
         vWrap.classList.add('hidden');
@@ -2574,6 +2648,36 @@ document.addEventListener('change', async (e) => {
       }
     }
     syncModalDeptTabAndOtherBtn();
+    return;
+  }
+
+  const otherToggleChk = e.target.closest('[data-task-other-toggle]');
+  if (otherToggleChk) {
+    const cardKey = otherToggleChk.dataset.taskOtherToggle;
+    const card = document.querySelector(`[data-task-card="${cardKey}"]`);
+    if (card) {
+      const noneInput = card.querySelector(`[data-task-none="${cardKey}"]`);
+      const otherWrap = card.querySelector(`[data-task-other-wrap="${cardKey}"]`);
+      const otherInp = card.querySelector(`[data-task-other-input="${cardKey}"]`);
+      const checkedVals = Array.from(
+        card.querySelectorAll(`input[data-task-member="${cardKey}"]:checked`)
+      ).map((el) => el.value);
+      if (otherToggleChk.checked) {
+        if (noneInput) noneInput.checked = false;
+        otherWrap?.classList.remove('hidden');
+        otherInp?.focus();
+      } else {
+        otherWrap?.classList.add('hidden');
+        if (otherInp) otherInp.value = '';
+      }
+      const hasInternal = checkedVals.some((v) => !EXTERNAL_LABELS.has(v)) || otherToggleChk.checked;
+      const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
+      if (vWrap) {
+        vWrap.classList.toggle('hidden', !hasInternal);
+        if (!hasInternal) resetVehicleUI(vWrap);
+      }
+      syncModalDeptTabAndOtherBtn();
+    }
     return;
   }
 
@@ -2587,7 +2691,8 @@ document.addEventListener('change', async (e) => {
         card.querySelectorAll(`input[data-task-member="${cardKey}"]:checked`)
       ).map((el) => el.value);
       const anyChecked = checkedVals.length > 0;
-      const hasInternal = checkedVals.some((v) => !EXTERNAL_LABELS.has(v));
+      const hasOtherOn = Boolean(card.querySelector(`[data-task-other-toggle="${cardKey}"]`)?.checked);
+      const hasInternal = checkedVals.some((v) => !EXTERNAL_LABELS.has(v)) || hasOtherOn;
       if (anyChecked && noneInput) noneInput.checked = false;
 
       const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
@@ -3228,3 +3333,20 @@ bindBottomSheetPullClose('impersonateModal', '.imp-modal-body');
   getMainScrollEl()?.addEventListener('scroll', triggerFabScrollDim, { passive: true });
   $('weekBoardGrid')?.addEventListener('scroll', triggerFabScrollDim, { passive: true });
 })();
+
+document.addEventListener('input', (e) => {
+  const otherInp = e.target?.closest?.('[data-task-other-input]');
+  if (otherInp) {
+    syncModalDeptTabAndOtherBtn();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const qaOtherInp = e.target?.closest?.('[data-qa-other-input]');
+  if (qaOtherInp) {
+    e.preventDefault();
+    const row = qaOtherInp.closest('[data-qa-other-row]');
+    row?.querySelector('[data-qa-other-save]')?.click();
+  }
+});

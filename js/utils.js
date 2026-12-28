@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=79';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=79';
+} from './firebase-state.js?v=80';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=80';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=79';
-import { renderVehicleBoardModal } from './modals.js?v=79';
+} from './views-schedule.js?v=80';
+import { renderVehicleBoardModal } from './modals.js?v=80';
 
 export function getStoredThemeMode() {
   try {
@@ -305,6 +305,11 @@ export function isStylistStaff(s) {
   if (!s) return false;
   if (typeof s.isStylist === 'boolean') return s.isStylist;
   return (s.team || 'none') === 'management' && String(s.name || '').trim() === '장재희';
+}
+
+export function getTaskCustomText(td) {
+  if (!td || td.none) return '';
+  return String(td.otherText || '').trim();
 }
 
 export function getTaskExtraOptions(task) {
@@ -787,9 +792,11 @@ function formatScheduleAssignmentSummary(s) {
 
     const supTd = mng.support;
     const supMembers = (supTd && !supTd.none && Array.isArray(supTd.members)) ? supTd.members : [];
-    if (supMembers.length > 0) {
+    const supOther = getTaskCustomText(supTd);
+    const supAll = supOther ? [...supMembers, supOther] : supMembers;
+    if (supAll.length > 0) {
       const vStr = supTd.vehicle ? ` · ${supTd.vehicle}` : '';
-      parts.push(`추가지원 - ${supMembers.join(', ')}${vStr}`);
+      parts.push(`추가지원 - ${supAll.join(', ')}${vStr}`);
     }
 
     const styTd = mng.styling;
@@ -1399,7 +1406,7 @@ export function hasAnyAssignment(s) {
     if (!deptData) continue;
     for (const task of dept.tasks) {
       const td = deptData[task.key];
-      if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+      if (td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)))) {
         return true;
       }
     }
@@ -1433,7 +1440,7 @@ export function getDeptAssignmentState(s, deptKey) {
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
     if (td?.none) {
       noneCnt++;
-    } else if ((Array.isArray(td?.members) && td.members.length > 0) || hasLegacy) {
+    } else if ((Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
       assignedCnt++;
     }
   }

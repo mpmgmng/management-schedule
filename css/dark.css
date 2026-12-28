@@ -1950,3 +1950,11 @@
 [data-theme="dark"] .dept-status-chip.is-need .dsc-list {
   color: #fde68a;
 }
+
+/* [v80] 다크모드 추가지원 '기타' 입력 UI */
+[data-theme="dark"] .task-other-input,
+[data-theme="dark"] .qa-other-input {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}

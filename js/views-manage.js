@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=79';
+} from './firebase-state.js?v=80';
 import {
   canAssignAllDepartments,
   canMarkOtherDeptsNone,
@@ -25,6 +25,7 @@ import {
   getEffectiveUser,
   getTodayKstStr,
   getMemberBusyMapForDate,
+  getTaskCustomText,
   getTaskExtraOptions,
   getTaskMemberOptions,
   getVehicleUsageMapForDate,
@@ -42,10 +43,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=79';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=79';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=79';
-import { syncMobileSelectTriggers } from './modals.js?v=79';
+} from './utils.js?v=80';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=80';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=80';
+import { syncMobileSelectTriggers } from './modals.js?v=80';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -198,7 +199,7 @@ export function getDeptTaskCompletion(s, dept) {
     const td = s.assignments?.[dept.key]?.[t.key];
     const hasLegacy =
       !s.assignments && dept.key === 'management' && t.key === 'field' && (s.managers || []).length > 0;
-    if (td?.none || (Array.isArray(td?.members) && td.members.length > 0) || hasLegacy) {
+    if (td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)) || hasLegacy) {
       done++;
     }
   }
@@ -310,7 +311,9 @@ export function renderQuickAssignTab() {
         (m) => !extraOpts.includes(m) && !taskMembers.includes(m)
       );
       const options = [...taskMembers, ...extraSaved, ...extraOpts];
-      const hasInternalSelected = !isNone && Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m));
+      const otherTextVal = task.allowCustomText ? getTaskCustomText(td) : '';
+      const hasOtherText = Boolean(otherTextVal);
+      const hasInternalSelected = !isNone && (Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m)) || hasOtherText);
       const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
       const deptVehicles = getVehiclesForDept(activeDept.key);
       const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
@@ -333,6 +336,24 @@ export function renderQuickAssignTab() {
             data-qa-member="${esc(opt)}"${busyTipAttr}>${esc(opt)}${busyDot}</button>
         `;
       }).join('');
+
+      const qaOtherBtnHtml = task.allowCustomText
+        ? `
+          <button type="button" class="qa-pill is-external is-other-qa ${hasOtherText ? 'active' : ''}"
+            data-qa-other-toggle="${esc(s.id)}"
+            data-qa-dept-key="${esc(activeDept.key)}"
+            data-qa-task-key="${esc(task.key)}">${hasOtherText ? `기타: ${esc(otherTextVal)}` : '기타'}</button>
+        `
+        : '';
+
+      const qaOtherInputRowHtml = task.allowCustomText
+        ? `
+          <div class="qa-other-inline-row ${hasOtherText ? '' : 'hidden'}" data-qa-other-row="${esc(s.id)}_${esc(activeDept.key)}_${esc(task.key)}">
+            <input type="text" class="input qa-other-input" data-qa-other-input="${esc(s.id)}_${esc(activeDept.key)}_${esc(task.key)}" value="${esc(otherTextVal)}" placeholder="기타 추가지원 내용·이름 입력 후 Enter" maxlength="60" />
+            <button type="button" class="btn btn-primary btn-sm qa-other-save-btn" data-qa-other-save="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}" data-qa-task-key="${esc(task.key)}">적용</button>
+          </div>
+        `
+        : '';
 
       const noneBtnHtml = `
         <button type="button" class="qa-pill is-none ${isNone ? 'active' : ''}"
@@ -367,8 +388,10 @@ export function renderQuickAssignTab() {
           <div class="qa-task-label">${esc(task.label)}</div>
           <div class="qa-task-pills">
             ${pillsHtml}
+            ${qaOtherBtnHtml}
             ${noneBtnHtml}
             ${vehicleHtml}
+            ${qaOtherInputRowHtml}
           </div>
         </div>
       `;
@@ -390,13 +413,13 @@ export function renderQuickAssignTab() {
                   const allOthersResolved = others.every((d) =>
                     d.tasks.every((t) => {
                       const td = s.assignments?.[d.key]?.[t.key];
-                      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0));
+                      return Boolean(td?.none || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
                     })
                   );
                   const anyOtherAssigned = others.some((d) =>
                     d.tasks.some((t) => {
                       const td = s.assignments?.[d.key]?.[t.key];
-                      return Boolean(td && !td.none && Array.isArray(td.members) && td.members.length > 0);
+                      return Boolean(td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))));
                     })
                   );
                   return allOthersResolved

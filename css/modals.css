@@ -3535,3 +3535,52 @@
   font-size: 10.5px;
   gap: 2px 4px;
 }
+
+/* =========================================================
+   [v80] 매니지먼트 추가지원 '기타' 자유 텍스트 입력 UI (상세 모달 & 빠른 배정)
+   ========================================================= */
+.task-other-input-wrap {
+  margin-top: 8px;
+}
+.task-other-input {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.qa-other-inline-row {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.qa-other-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 4px 9px !important;
+  font-size: 12.5px !important;
+  border-radius: 7px;
+}
+.qa-other-save-btn {
+  flex-shrink: 0;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 11px !important;
+  font-size: 12px !important;
+  border-radius: 7px;
+}
+@media (max-width: 960px) {
+  .task-other-input,
+  .qa-other-input {
+    font-size: 16px !important;
+  }
+  .task-other-input::placeholder,
+  .qa-other-input::placeholder {
+    font-size: 13px;
+  }
+}

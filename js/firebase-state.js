@@ -415,7 +415,7 @@ export const DEPT_TASKS = [
     tasks: [
       { key: 'comm', label: '소통', multiple: false, vehicle: false, external: null },
       { key: 'field', label: '현장', multiple: true, vehicle: true, external: null },
-      { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null },
+      { key: 'support', label: '추가지원', multiple: true, vehicle: true, external: null, allowCustomText: true },
       { key: 'styling', label: '스타일링', multiple: true, vehicle: false, external: '외부팀', extraOptions: ['외부팀', '셀프착장'], stylistOnly: true },
     ],
   },
