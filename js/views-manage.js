@@ -10,7 +10,7 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   canAssignAllDepartments,
   canAssignSchedules,
@@ -25,12 +25,11 @@ import {
   getAssignableStaff,
   getEffectiveUser,
   getTodayKstStr,
+  getMemberAttendanceMapForDate,
   getMemberBusyMapForDate,
   getTaskCustomText,
   getTaskExtraOptions,
   getTaskMemberOptions,
-  getVehicleUsageMapForDate,
-  getVehiclesForDept,
   getVisibleSchedules,
   hasAnyAssignment,
   isAdminRole,
@@ -46,16 +45,16 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=93';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=93';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=93';
-import { syncMobileSelectTriggers } from './modals.js?v=93';
+} from './utils.js?v=94';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=94';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=94';
+import { buildVehicleTriggerHtml } from './modals.js?v=94';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
   const ym = ymKey(state.year, state.month);
   syncAllMonthLabels();
-  const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
+  const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && (s.date || '').startsWith(ym));
 
   const staffEntries = getAssignableStaff().filter((s) => !isDesignerStaff(s) || visible.some((it) => (it.managers || []).includes(s.name)));
   const detailPanel = $('managerDetailPanel');
@@ -130,14 +129,14 @@ export function renderManagersTab() {
         const ra = mgrRoleOrder[a.role] ?? 9;
         const rb = mgrRoleOrder[b.role] ?? 9;
         if (ra !== rb) return ra - rb;
-        return a.name.localeCompare(b.name, 'ko');
+        return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
       });
     if (members.length === 0) return '';
 
     const teamMeta = TEAM_META[grp.key];
     const cards = members.map((st) => {
       const name = st.name;
-      const isMe = Boolean(curUser && st.email.toLowerCase() === curUser.email.toLowerCase());
+      const isMe = Boolean(curUser && String(st.email || '').toLowerCase() === String(curUser.email || '').toLowerCase());
       const mine = visible.filter((s) => (s.managers || []).includes(name));
       const weekendDates = new Set(
         mine
@@ -216,7 +215,7 @@ export function renderQuickAssignTab() {
   const user = getEffectiveUser();
   const ym = ymKey(state.year, state.month);
   const visible = getVisibleSchedules()
-    .filter((s) => !isCancelledSchedule(s) && s.visibility !== 'private' && s.date.startsWith(ym) && !isInfoOnly(s))
+    .filter((s) => !isCancelledSchedule(s) && s.visibility !== 'private' && (s.date || '').startsWith(ym) && !isInfoOnly(s))
     .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
   syncAllMonthLabels();
@@ -298,7 +297,6 @@ export function renderQuickAssignTab() {
   for (const task of activeDept.tasks) {
     taskMembersByKey.set(task.key, getTaskMemberOptions(activeDept.key, task));
   }
-  const deptVehicles = getVehiclesForDept(activeDept.key);
 
   const cardsHtml = listToShow.map((s) => {
     const theme = getArtistTheme(s);
@@ -314,7 +312,7 @@ export function renderQuickAssignTab() {
     });
     const statusText = isDeptAllNone ? '배정 없음' : comp.isComplete ? '완료' : comp.done > 0 ? `${comp.done}/${comp.total}` : '미완료';
     const busyMap = getMemberBusyMapForDate(s.date, s.id);
-    const vehUsageMap = getVehicleUsageMapForDate(s.date, s.id);
+    const attMap = getMemberAttendanceMapForDate(s.date);
 
     const taskRowsHtml = activeDept.tasks.map((task) => {
       const td = s.assignments?.[activeDept.key]?.[task.key] || {};
@@ -332,7 +330,6 @@ export function renderQuickAssignTab() {
       const hasOtherText = Boolean(otherTextVal);
       const hasInternalSelected = !isNone && (Array.from(selectedSet).some((m) => !EXTERNAL_LABELS.has(m)) || hasOtherText);
       const curVehicle = hasInternalSelected ? (td.vehicle || '') : '';
-      const vOpts = curVehicle && !deptVehicles.includes(curVehicle) ? [curVehicle, ...deptVehicles] : deptVehicles;
 
       const pillsHtml = options.map((opt) => {
         const isExt = extraOpts.includes(opt) || EXTERNAL_LABELS.has(opt);
@@ -340,16 +337,21 @@ export function renderQuickAssignTab() {
         const busyItems = (!isExt && isMemberConflictApplicable(activeDept.key, task))
           ? (busyMap.get(opt) || []).filter((b) => !(s.artist && b.artist && s.artist === b.artist))
           : [];
-        const busyTipAttr = busyItems.length > 0
-          ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(s.date), items: busyItems.map((b) => ({ time: b.time, title: b.title })) }))}"`
+        const attItems = !isExt ? (attMap.get(opt) || []) : [];
+        const attPrimary = attItems.length > 0 ? attItems[0] : null;
+        const hasHint = busyItems.length > 0 || attItems.length > 0;
+        const busyTipAttr = hasHint
+          ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(s.date), items: busyItems.map((b) => ({ time: b.time, title: b.title })), attendance: attItems.map((a) => ({ shortLabel: a.shortLabel, label: a.label, tone: a.tone, title: a.title, time: a.time })) }))}"`
           : '';
+        const attTag = attPrimary ? `<span class="att-pill-tag is-${attPrimary.tone}">${esc(attPrimary.shortLabel)}</span>` : '';
         const busyDot = busyItems.length > 0 ? `<span class="qa-busy-dot">${busyItems.length}</span>` : '';
+        const attCls = attPrimary ? (attPrimary.tone === 'full' ? 'is-att is-att-full' : 'is-att') : '';
         return `
-          <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''} ${busyItems.length > 0 ? 'is-busy' : ''}"
+          <button type="button" class="qa-pill ${isExt ? 'is-external' : ''} ${isActive ? 'active' : ''} ${busyItems.length > 0 ? 'is-busy' : ''} ${attCls}"
             data-qa-toggle-member="${esc(s.id)}"
             data-qa-dept-key="${esc(activeDept.key)}"
             data-qa-task-key="${esc(task.key)}"
-            data-qa-member="${esc(opt)}"${busyTipAttr}>${esc(opt)}${busyDot}</button>
+            data-qa-member="${esc(opt)}"${busyTipAttr}>${esc(opt)}${attTag}${busyDot}</button>
         `;
       }).join('');
 
@@ -379,24 +381,15 @@ export function renderQuickAssignTab() {
       `;
 
       const vehicleHtml = task.vehicle && hasInternalSelected
-        ? `
-          <select class="qa-vehicle-select ${curVehicle ? '' : 'is-empty'}"
-            data-sheet-title="차량 선택"
-            data-qa-vehicle="${esc(s.id)}"
-            data-qa-dept-key="${esc(activeDept.key)}"
-            data-qa-task-key="${esc(task.key)}"
-            aria-label="차량 선택">
-            <option value="">차량 없음</option>
-            ${vOpts.map((v) => {
-              const used = vehUsageMap.get(v) || [];
-              const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
-              const usedTag = used.length > 0
-                ? ` · ${hasAllDayUsed ? '종일 사용중' : '시간 사용중'} (${used[0].artistLabel}${used.length > 1 ? ` 외 ${used.length - 1}` : ''})`
-                : '';
-              return `<option value="${esc(v)}" ${curVehicle === v ? 'selected' : ''}>${esc(v + usedTag)}</option>`;
-            }).join('')}
-          </select>
-        `
+        ? buildVehicleTriggerHtml({
+            mode: 'qa',
+            schId: s.id,
+            deptKey: activeDept.key,
+            taskKey: task.key,
+            dateStr: s.date,
+            curVehicle,
+            disabled: false,
+          })
         : '';
 
       return `
@@ -460,12 +453,11 @@ export function renderQuickAssignTab() {
   }).join('');
 
   $('quickAssignList').innerHTML = `<div class="qa-card-list" data-qa-active-dept="${esc(activeDept.key)}">${cardsHtml}</div>`;
-  syncMobileSelectTriggers($('quickAssignList'));
 }
 
 export function renderArtistsTab() {
   const ym = ymKey(state.year, state.month);
-  const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+  const visible = getVisibleSchedules().filter((s) => (s.date || '').startsWith(ym));
   const map = new Map();
 
   syncAllMonthLabels();
@@ -642,7 +634,7 @@ export function renderSettingsTab() {
         const ra = roleOrder[a.role] ?? 9;
         const rb = roleOrder[b.role] ?? 9;
         if (ra !== rb) return ra - rb;
-        return a.name.localeCompare(b.name, 'ko');
+        return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
       });
 
     if (members.length === 0) return '';

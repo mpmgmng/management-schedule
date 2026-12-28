@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=93';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=93';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=93';
-import { renderAnnualTab } from './views-annual.js?v=93';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=93';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=93';
+} from './utils.js?v=94';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=94';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=94';
+import { renderAnnualTab } from './views-annual.js?v=94';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=94';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=94';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -78,7 +78,7 @@ export function updateImpersonateOptions() {
   const roleWeight = { admin: 0, subadmin: 1, lead: 2, manager: 2, member: 3, viewer: 4 };
   const deptOrder = ['management', 'creative', 'marketing', 'anr', 'none'];
   const candidates = state.staffList
-    .filter((s) => s && s.active !== false && s.email && s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+    .filter((s) => s && s.active !== false && s.email && String(s.email || '').toLowerCase() !== String(real.email || '').toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
     .slice()
     .sort((a, b) => {
       const rw = (roleWeight[a.role] ?? 9) - (roleWeight[b.role] ?? 9);
@@ -91,7 +91,7 @@ export function updateImpersonateOptions() {
     const dotHtml = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
     const roleLabel = SHORT_ROLE_LABELS[s.role] || s.role;
     const tip = tMeta ? `${tMeta.label} · ${s.name} (${roleLabel})` : `${s.name} (${roleLabel})`;
-    const isActive = state.impersonateEmail.toLowerCase() === s.email.toLowerCase();
+    const isActive = state.impersonateEmail.toLowerCase() === String(s.email || '').toLowerCase();
     return `<button type="button" class="imp-chip ${isActive ? 'active' : ''}" data-impersonate="${esc(s.email)}" title="${esc(tip)}">${dotHtml}${esc(s.name)} · ${esc(roleLabel)}</button>`;
   };
 
@@ -115,19 +115,19 @@ export function updateImpersonateOptions() {
   // 모든 부서 전체 직원을 부서별 구분선 + 직급순(팀장 → 팀원 → 열람자)으로 전부 표시 (알림 수신 전수 확인 가능)
   for (const deptKey of deptOrder) {
     const deptMembers = candidates.filter(
-      (s) => (s.team || 'none') === deptKey && !pickedEmails.has(s.email.toLowerCase())
+      (s) => (s.team || 'none') === deptKey && !pickedEmails.has(String(s.email || '').toLowerCase())
     );
     if (deptMembers.length > 0) {
       parts.push('<span class="imp-divider" aria-hidden="true"></span>');
       for (const m of deptMembers) {
-        pickedEmails.add(m.email.toLowerCase());
+        pickedEmails.add(String(m.email || '').toLowerCase());
         parts.push(renderImpChip(m));
       }
     }
   }
 
   // 혹시 미분류 팀 소속 인원이 남아 있으면 뒤에 표시
-  const leftovers = candidates.filter((s) => !pickedEmails.has(s.email.toLowerCase()));
+  const leftovers = candidates.filter((s) => !pickedEmails.has(String(s.email || '').toLowerCase()));
   if (leftovers.length > 0) {
     parts.push('<span class="imp-divider" aria-hidden="true"></span>');
     for (const s of leftovers) parts.push(renderImpChip(s));
@@ -154,7 +154,7 @@ export function renderImpersonateModalBody(searchText = '') {
   ];
 
   const candidates = state.staffList
-    .filter((s) => s && s.active !== false && s.email && s.email.toLowerCase() !== real.email.toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
+    .filter((s) => s && s.active !== false && s.email && String(s.email || '').toLowerCase() !== String(real.email || '').toLowerCase() && (real.role === 'admin' || s.role !== 'admin'))
     .filter((s) => !q || `${s.name || ''} ${s.email || ''} ${TEAM_META[s.team || 'none']?.label || ''}`.toLowerCase().includes(q))
     .slice()
     .sort((a, b) => {
@@ -173,10 +173,10 @@ export function renderImpersonateModalBody(searchText = '') {
       if (real.role !== 'admin') continue;
       list = candidates.filter((s) => s.role === 'subadmin');
     } else {
-      list = candidates.filter((s) => !used.has(s.email.toLowerCase()) && (s.team || 'none') === grp.key);
+      list = candidates.filter((s) => !used.has(String(s.email || '').toLowerCase()) && (s.team || 'none') === grp.key);
     }
     if (list.length === 0) continue;
-    list.forEach((s) => used.add(s.email.toLowerCase()));
+    list.forEach((s) => used.add(String(s.email || '').toLowerCase()));
     const tMeta = TEAM_META[grp.key];
     const dot = tMeta ? `<span class="chip-team-dot ${tMeta.cls}"></span>` : '';
     groupsHtml.push(`
@@ -185,7 +185,7 @@ export function renderImpersonateModalBody(searchText = '') {
         <div class="imp-modal-grid">
           ${list.map((s) => {
             const rLbl = SHORT_ROLE_LABELS[s.role] || s.role;
-            const em = s.email.toLowerCase();
+            const em = String(s.email || '').toLowerCase();
             return `<button type="button" class="imp-modal-item ${activeEmail === em ? 'active' : ''}" data-impersonate="${esc(s.email)}"><span>${esc(s.name)}</span><small>${esc(rLbl)}</small></button>`;
           }).join('')}
         </div>
@@ -206,7 +206,7 @@ function syncMobileImpersonateUI(real, candidates) {
     mBtn.classList.toggle('hidden', !canImp);
     if (canImp) {
       const target = state.impersonateEmail
-        ? candidates.find((s) => s.email.toLowerCase() === state.impersonateEmail.toLowerCase())
+        ? candidates.find((s) => String(s.email || '').toLowerCase() === state.impersonateEmail.toLowerCase())
         : null;
       mBtn.classList.toggle('is-active', Boolean(target));
       mBtn.textContent = target ? `시점·${target.name}` : '시점';
@@ -888,7 +888,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
     if (!item) return false;
     const inPeriod = isWeek
       ? (item.date >= weekDates[0] && item.date <= weekDates[6])
-      : (item.date.startsWith(activeYm) && item.date >= state.listBaseDate);
+      : ((item.date || '').startsWith(activeYm) && item.date >= state.listBaseDate);
     if (!inPeriod) continue;
 
     const safeSel = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -1051,7 +1051,7 @@ function renderPastSchedules(pastItems, activeYm) {
   const rows = pastItems.map((s) => {
     const d = new Date(`${s.date}T00:00:00+09:00`);
     const dow = isNaN(d.getTime()) ? '' : `(${dowNames[d.getDay()]})`;
-    const [, mm, dd] = s.date.split('-');
+    const [, mm, dd] = String(s.date || '--').split('-');
     const theme = getArtistTheme(s);
     const mgrText = (s.managers || []).length > 0
       ? s.managers.join(' · ')
@@ -1061,7 +1061,7 @@ function renderPastSchedules(pastItems, activeYm) {
           ? '참고용'
           : '미배정';
     return `
-      <button type="button" class="past-schedule-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};" data-open-schedule="${esc(s.id)}">
+      <button type="button" class="past-schedule-row ${isCancelledSchedule(s) ? 'is-cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};" data-open-schedule="${esc(s.id)}">
         ${dateBadgeHtml(s.date, true)}
         <span class="past-title">${esc(formatDisplayTitle(s))}</span>
         <span class="past-mgr">${esc(mgrText)}</span>
@@ -1396,7 +1396,7 @@ function renderMySchedulesTab() {
     .filter((s) => !isCancelledSchedule(s) && isMySchedule(s, user));
 
   const mine = allMyActive
-    .filter((s) => s.date.startsWith(ym))
+    .filter((s) => (s.date || '').startsWith(ym))
     .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
 
   const todayStr = getTodayKstStr();
@@ -1916,62 +1916,6 @@ export function showConflictTooltip(el) {
 }
 
 
-export function showVehicleTooltip(el, { mobileConfirmHint = false } = {}) {
-  if (!el) return;
-  clearCalTipTimer();
-  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
-    appRuntime.activeTipChip.classList.remove('is-busy-preview');
-  }
-  appRuntime.activeCalTipCell = null;
-  appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-conflict-tip', 'is-status-tip', 'is-busy-tip');
-  floatingTip.classList.add('is-veh-tip');
-  floatingTip.classList.toggle('is-busy-confirm', Boolean(mobileConfirmHint));
-  if (mobileConfirmHint && el.classList) {
-    el.classList.add('is-busy-preview');
-  }
-  try {
-    const data = JSON.parse(el.dataset.vehTip || '{}');
-    const items = Array.isArray(data.items) ? data.items : [];
-    const isFree = items.length === 0;
-    const statusCls = isFree ? 'is-free' : data.hasAllDay ? 'is-allday' : 'is-busy';
-    const statusText = isFree ? '배차가능' : data.hasAllDay ? '종일 사용중' : `사용중 (${items.length}건)`;
-    const bodyHtml = isFree
-      ? '<div class="tip-veh-empty">당일 배차 내역 없음 · 바로 사용 가능</div>'
-      : items
-          .map((it) => {
-            const label = it.title && it.artist && !it.title.includes(it.artist)
-              ? `${it.artist} · ${it.title}`
-              : (it.title || it.artist || '');
-            return `<div class="tip-change-row"><span class="tip-change-date">${esc(it.time || '종일')}</span><span class="tip-change-title">${esc(label)}</span></div>`;
-          })
-          .join('');
-    const hintHtml = mobileConfirmHint
-      ? '<div class="tip-confirm-hint">한 번 더 누르면 이 차량이 선택됩니다</div>'
-      : '';
-    floatingTip.innerHTML = `
-      <div class="tip-veh-head">
-        <span class="tip-veh-plate">${data.date ? `${esc(data.date)} · ` : ''}${esc(data.plate || '')}</span>
-        <span class="tip-veh-badge ${statusCls}">${statusText}</span>
-      </div>
-      ${bodyHtml}
-      ${hintHtml}
-    `;
-  } catch (_) {
-    floatingTip.textContent = el.textContent || '';
-  }
-  floatingTip.classList.remove('hidden');
-  const rect = el.getBoundingClientRect();
-  const tipRect = floatingTip.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const rawTop = rect.top - tipRect.height - 8 > 8 ? rect.top - tipRect.height - 8 : rect.bottom + 8;
-  const top = Math.max(8, Math.min(rawTop, vh - tipRect.height - 8));
-  const left = Math.max(8, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, vw - tipRect.width - 8));
-  floatingTip.style.top = `${Math.round(top)}px`;
-  floatingTip.style.left = `${Math.round(left)}px`;
-}
-
 export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   if (!el) return;
   clearCalTipTimer();
@@ -1988,19 +1932,46 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
   }
   try {
     const data = JSON.parse(el.dataset.busyTip || '{}');
-    const rows = (data.items || []).map(
-      (it) => `<div class="tip-change-row"><span class="tip-change-date">${esc(it.time)}</span><span class="tip-change-title">${esc(it.title)}</span></div>`
-    ).join('');
+    const attList = Array.isArray(data.attendance) ? data.attendance : [];
+    const items = Array.isArray(data.items) ? data.items : [];
+    const sections = [];
+
+    if (attList.length > 0) {
+      const attRows = attList
+        .map(
+          (a) =>
+            `<div class="tip-att-row"><span class="tip-att-badge is-${esc(a.tone || 'half')}">${esc(a.shortLabel || '근태')}</span><span class="tip-att-title">${esc(a.title || a.label || '')}</span></div>`
+        )
+        .join('');
+      sections.push(`
+        <div class="tip-att-section">
+          <div class="tip-att-head">${esc(data.date || '')} ${esc(data.name || '')} 근태</div>
+          ${attRows}
+        </div>
+      `);
+    }
+
+    if (items.length > 0) {
+      const rows = items
+        .map(
+          (it) =>
+            `<div class="tip-change-row"><span class="tip-change-date">${esc(it.time)}</span><span class="tip-change-title">${esc(it.title)}</span></div>`
+        )
+        .join('');
+      sections.push(`
+        <div class="tip-busy-section">
+          <div class="tip-busy-head">${esc(data.date || '')} ${esc(data.name || '')} 당일 기배정</div>
+          ${rows}
+        </div>
+      `);
+    }
+
     const hintHtml = mobileConfirmHint
       ? '<div class="tip-confirm-hint">한 번 더 누르면 이 일정에 배정됩니다</div>'
       : '';
-    floatingTip.innerHTML = `
-      <div style="font-size:11px;font-weight:800;color:#fcd34d;margin-bottom:2px;">${esc(data.date || '')} ${esc(data.name || '')} 당일 기배정</div>
-      ${rows}
-      ${hintHtml}
-    `;
+    floatingTip.innerHTML = `${sections.join('')}${hintHtml}`;
   } catch (_) {
-    floatingTip.textContent = '당일 다른 일정 배정됨';
+    floatingTip.textContent = '당일 근태/일정 참고';
   }
   floatingTip.classList.remove('hidden');
   const rect = el.getBoundingClientRect();

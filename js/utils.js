@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=93';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=93';
+} from './firebase-state.js?v=94';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=94';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=93';
-import { renderVehicleBoardModal } from './modals.js?v=93';
+} from './views-schedule.js?v=94';
+import { renderVehicleBoardModal } from './modals.js?v=94';
 
 export function getStoredThemeMode() {
   try {
@@ -731,6 +731,75 @@ export function getVehicleDayStatus(plate, dateStr, excludeLoanId = '') {
   return { usages, hasAllDay, timedUsages, isFree: usages.length === 0 };
 }
 
+
+function parseAttendanceCategory(rawText) {
+  const txt = String(rawText || '');
+  if (/오전\s*(?:대체\s*휴무|대휴)/.test(txt)) {
+    return { code: 'am_comp', shortLabel: '오전대휴', label: '오전 대체휴무', tone: 'half' };
+  }
+  if (/오후\s*(?:대체\s*휴무|대휴)/.test(txt)) {
+    return { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
+  }
+  if (/대체\s*휴무|대휴|보상\s*휴가/.test(txt)) {
+    return { code: 'comp', shortLabel: '대휴', label: '대체휴무', tone: 'full' };
+  }
+  if (/오전\s*반차/.test(txt)) {
+    return { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' };
+  }
+  if (/오후\s*반차/.test(txt)) {
+    return { code: 'pm_half', shortLabel: '오후반차', label: '오후 반차', tone: 'half' };
+  }
+  if (/반차/.test(txt)) {
+    return { code: 'half', shortLabel: '반차', label: '반차', tone: 'half' };
+  }
+  if (/연차|휴가|병가|공가|휴무|결근|오프|\bOFF\b/i.test(txt)) {
+    return { code: 'leave', shortLabel: '휴무', label: '휴무', tone: 'full' };
+  }
+  return { code: 'att', shortLabel: '근태', label: '근태', tone: 'half' };
+}
+
+export function getMemberAttendanceMapForDate(dateStr) {
+  const map = new Map();
+  if (!dateStr) return map;
+  const dayList = state.schedulesByDate.get(dateStr) || [];
+  const attItems = dayList.filter((s) => s && !isCancelledSchedule(s) && isAttendanceSchedule(s));
+  if (attItems.length === 0) return map;
+
+  const staffNames = Array.from(
+    new Set(
+      (state.staffList || [])
+        .filter((st) => st && st.active !== false && st.name)
+        .map((st) => String(st.name).trim())
+        .filter((n) => n.length >= 2)
+    )
+  ).sort((a, b) => b.length - a.length);
+  if (staffNames.length === 0) return map;
+
+  for (const s of attItems) {
+    const titleStr = String(s.title || '').trim();
+    const hay = `${titleStr} ${String(s.memo || '')}`;
+    const cat = parseAttendanceCategory(hay);
+    const tLabel = isAllDaySchedule(s) ? '종일' : timeLabel(s);
+    for (const name of staffNames) {
+      if (!hay.includes(name)) continue;
+      if (!map.has(name)) map.set(name, []);
+      const list = map.get(name);
+      if (!list.some((x) => x.scheduleId === s.id)) {
+        list.push({
+          scheduleId: s.id,
+          code: cat.code,
+          shortLabel: cat.shortLabel,
+          label: cat.label,
+          tone: cat.tone,
+          title: titleStr || cat.label,
+          time: tLabel,
+        });
+      }
+    }
+  }
+  return map;
+}
+
 export function getMemberBusyMapForDate(dateStr, excludeScheduleId = '') {
   const map = new Map();
   if (!dateStr) return map;
@@ -984,7 +1053,7 @@ export function buildManagerSchedulesBriefingText(staffName, items, year, month)
 
 export function buildManagersSummaryBriefingText(year, month) {
   const ym = ymKey(year, month);
-  const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym));
+  const visible = getVisibleSchedules().filter((s) => !isCancelledSchedule(s) && (s.date || '').startsWith(ym));
   const staffEntries = getAssignableStaff();
   const teamDefs = [
     { key: 'management', label: '매니지먼트' },
@@ -1006,7 +1075,7 @@ export function buildManagersSummaryBriefingText(year, month) {
         const ra = roleOrder[a.role] ?? 9;
         const rb = roleOrder[b.role] ?? 9;
         if (ra !== rb) return ra - rb;
-        return a.name.localeCompare(b.name, 'ko');
+        return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
       });
     if (members.length === 0) continue;
     lines.push('');
@@ -1033,7 +1102,7 @@ export function buildManagersSummaryBriefingText(year, month) {
 
 export function buildArtistsSummaryBriefingText(year, month) {
   const ym = ymKey(year, month);
-  const visible = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+  const visible = getVisibleSchedules().filter((s) => (s.date || '').startsWith(ym));
   const map = new Map();
   for (const code of ARTIST_SUMMARY_ORDER) map.set(code, []);
   for (const s of visible) {

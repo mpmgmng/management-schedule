@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   canUserSeeSchedule,
   canAssignOwnManagement,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=93';
+} from './utils.js?v=94';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=93';
+} from './data-sync.js?v=94';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=93';
-import { getDeptTaskCompletion } from './views-manage.js?v=93';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=93';
+} from './views-schedule.js?v=94';
+import { getDeptTaskCompletion } from './views-manage.js?v=94';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=94';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)
@@ -390,6 +390,19 @@ function applyLandingTab(tabParam) {
   }
 }
 
+function clearDetailFiltersForNotifJump() {
+  state.filters.artist = '';
+  state.filters.manager = '';
+  state.filters.search = '';
+  const searchInp = $('filterSearch');
+  if (searchInp) searchInp.value = '';
+  const artistSel = $('filterArtist');
+  if (artistSel) artistSel.value = '';
+  const mgrSel = $('filterManager');
+  if (mgrSel) mgrSel.value = '';
+  $('filtersBox')?.classList.add('hidden');
+}
+
 function executeNotifSummaryJump(action) {
   const user = getEffectiveUser();
   if (!user) return;
@@ -410,6 +423,7 @@ function executeNotifSummaryJump(action) {
   }
 
   if (action === 'week-mine') {
+    clearDetailFiltersForNotifJump();
     const weekDates = getWeekDates(todayStr);
     state.activeTab = 'schedules';
     state.viewMode = 'week';
@@ -443,6 +457,7 @@ function executeNotifSummaryJump(action) {
       scrollMainToTop('smooth');
       return;
     }
+    clearDetailFiltersForNotifJump();
     state.activeTab = 'schedules';
     state.viewMode = 'list';
     state.listBaseDate = todayStr;
@@ -458,6 +473,7 @@ function executeNotifSummaryJump(action) {
   }
 
   if (action === 'conflict') {
+    clearDetailFiltersForNotifJump();
     state.activeTab = 'schedules';
     state.viewMode = 'list';
     state.year = y;
@@ -1053,14 +1069,14 @@ function getStaffEmailsByNames(names) {
   const set = new Set(names || []);
   return state.staffList
     .filter((s) => set.has(s.name) && s.role !== 'admin' && s.email)
-    .map((s) => s.email.toLowerCase());
+    .map((s) => String(s.email || '').toLowerCase());
 }
 
 function getSubadminEmails(excludeEmail = '') {
   const ex = String(excludeEmail || '').toLowerCase();
   return state.staffList
-    .filter((s) => s.role === 'subadmin' && s.email && s.email.toLowerCase() !== ex)
-    .map((s) => s.email.toLowerCase());
+    .filter((s) => s.role === 'subadmin' && s.email && String(s.email || '').toLowerCase() !== ex)
+    .map((s) => String(s.email || '').toLowerCase());
 }
 
 function getLeaderEmails(teamKeys = null, excludeEmail = '') {
@@ -1072,11 +1088,11 @@ function getLeaderEmails(teamKeys = null, excludeEmail = '') {
     .filter((s) => {
       if (!(s.role === 'lead' || s.role === 'manager') || !s.email) return false;
       if (isDesignerStaff(s) && !s.canAssignAllDepts) return false;
-      if (s.email.toLowerCase() === ex) return false;
+      if (String(s.email || '').toLowerCase() === ex) return false;
       if (!normTeamSet) return true;
       return normTeamSet.has(String(s.team || '').trim().toLowerCase());
     })
-    .map((s) => s.email.toLowerCase());
+    .map((s) => String(s.email || '').toLowerCase());
 }
 
 function getDeptMemberNames(item, deptKey) {
@@ -1372,13 +1388,13 @@ export function notifyScheduleChange({ mode, prev, next, actor }) {
         s.active !== false &&
         s.role !== 'admin' &&
         s.email &&
-        s.email.toLowerCase() !== actorEmail &&
+        String(s.email || '').toLowerCase() !== actorEmail &&
         namesSet.has(s.name)
     );
 
   if (mode === 'delete' || (next && isCancelledSchedule(next) && !isCancelledSchedule(prev))) {
     const cancelBody = `${dateShort} ${titleText} 일정이 취소되었습니다.${byActor('처리')}`;
-    const affectedEmails = getAssignedRecipientStaff(prevMgrs).map((s) => s.email.toLowerCase());
+    const affectedEmails = getAssignedRecipientStaff(prevMgrs).map((s) => String(s.email || '').toLowerCase());
     const affectedSet = new Set(affectedEmails);
     if (affectedEmails.length > 0) {
       pendingJobs.push({

@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -38,6 +38,7 @@ import {
   getDeptAssignmentState,
   getEffectiveUser,
   getLoanTeamTheme,
+  getMemberAttendanceMapForDate,
   getMemberBusyMapForDate,
   getRealStaffProfile,
   getStoredThemeMode,
@@ -61,10 +62,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=93';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=93';
-import { hideDeptTooltip } from './views-schedule.js?v=93';
-import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=93';
+} from './utils.js?v=94';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=94';
+import { hideDeptTooltip } from './views-schedule.js?v=94';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=94';
 
 let lockedScrollY = 0;
 
@@ -100,7 +101,7 @@ function syncBodyScrollLock() {
 }
 
 // [v24] 모바일 공용 선택 바텀시트 (네이티브 OS 선택 팝업 일괄 통일)
-export const MOBILE_SELECT_SELECTOR = '#filterArtist, #filterManager, #vlVehicle, #schArtist, #stfTeam, #stfRole, .qa-vehicle-select';
+export const MOBILE_SELECT_SELECTOR = '#filterArtist, #filterManager, #vlVehicle, #schArtist, #stfTeam, #stfRole';
 
 export function syncMobileSelectTrigger(sel) {
   if (!sel || sel.tagName !== 'SELECT') return;
@@ -315,12 +316,169 @@ export function closeModal(id, fromPopstate = false) {
   }
   if (id === 'scheduleModal') {
     closePlaceAutocomplete();
+    closeVehiclePicker();
   }
   if (id === 'selectSheetModal') {
     appRuntime.activeSelectSheetTarget = null;
   }
   if (id === 'appDialogModal' && appRuntime.activeDialogResolver) {
     resolveAppDialog(appRuntime.activeDialogCancelVal);
+  }
+}
+
+
+const VEH_CAR_ICON_SVG = '<svg class="veh-trg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>';
+
+export function buildVehicleTriggerHtml({
+  mode = 'modal',
+  schId = '',
+  deptKey = 'management',
+  taskKey = 'field',
+  dateStr = '',
+  curVehicle = '',
+  disabled = false,
+} = {}) {
+  const cardKey = `${deptKey}_${taskKey}`;
+  const hasVal = Boolean(curVehicle);
+  const disAttr = disabled ? ' disabled' : '';
+  const clearBtnHtml = hasVal && !disabled
+    ? `<button type="button" class="veh-trigger-clear" data-veh-clear="${esc(mode)}" data-veh-sch-id="${esc(schId)}" data-veh-dept="${esc(deptKey)}" data-veh-task="${esc(taskKey)}" data-veh-key="${esc(cardKey)}" title="차량 배정 해제" aria-label="차량 배정 해제">×</button>`
+    : '';
+  return `
+    <div class="veh-trigger-wrap ${hasVal ? 'is-selected' : 'is-empty'} is-mode-${esc(mode)}" data-veh-trigger-wrap="${esc(cardKey)}">
+      <button type="button" class="veh-trigger-btn ${hasVal ? 'is-selected' : 'is-empty'}"
+        data-veh-picker-open="${esc(mode)}"
+        data-veh-sch-id="${esc(schId)}"
+        data-veh-dept="${esc(deptKey)}"
+        data-veh-task="${esc(taskKey)}"
+        data-veh-date="${esc(dateStr)}"
+        data-veh-cur="${esc(curVehicle)}"
+        data-veh-key="${esc(cardKey)}"${disAttr}>
+        ${VEH_CAR_ICON_SVG}
+        <span class="veh-trigger-text">${hasVal ? esc(curVehicle) : '차량 선택'}</span>
+        <span class="veh-trigger-caret" aria-hidden="true">▾</span>
+      </button>
+      ${clearBtnHtml}
+    </div>
+  `;
+}
+
+let activeVehPickerCtx = null;
+
+function ensureVehPickerEl() {
+  let layer = document.getElementById('vehPickerLayer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'vehPickerLayer';
+    layer.className = 'veh-picker-layer hidden';
+    document.body.appendChild(layer);
+  }
+  return layer;
+}
+
+export function closeVehiclePicker() {
+  const layer = document.getElementById('vehPickerLayer');
+  if (layer) {
+    layer.classList.add('hidden');
+    layer.classList.remove('is-sheet-mode');
+    layer.innerHTML = '';
+  }
+  activeVehPickerCtx = null;
+}
+
+export function getActiveVehiclePickerCtx() {
+  return activeVehPickerCtx;
+}
+
+export function openVehiclePicker(triggerEl) {
+  if (!triggerEl || triggerEl.disabled) return;
+  const mode = triggerEl.dataset.vehPickerOpen || 'modal';
+  const schId = triggerEl.dataset.vehSchId || '';
+  const deptKey = triggerEl.dataset.vehDept || 'management';
+  const taskKey = triggerEl.dataset.vehTask || 'field';
+  const cardKey = triggerEl.dataset.vehKey || `${deptKey}_${taskKey}`;
+
+  const dateStr = mode === 'modal'
+    ? ($('schDate')?.value || triggerEl.dataset.vehDate || getTodayKstStr())
+    : (triggerEl.dataset.vehDate || getTodayKstStr());
+  const curVehicle = mode === 'modal'
+    ? String(document.querySelector(`[data-task-vehicle="${cardKey}"]`)?.value || '')
+    : String(triggerEl.dataset.vehCur || '');
+
+  const layer = ensureVehPickerEl();
+  if (
+    activeVehPickerCtx &&
+    activeVehPickerCtx.triggerEl === triggerEl &&
+    !layer.classList.contains('hidden')
+  ) {
+    closeVehiclePicker();
+    return;
+  }
+
+  activeVehPickerCtx = { mode, schId, deptKey, taskKey, cardKey, dateStr, curVehicle, triggerEl };
+  const deptVehList = getVehiclesForDept(deptKey);
+  const vOpts = curVehicle && !deptVehList.includes(curVehicle) ? [curVehicle, ...deptVehList] : deptVehList;
+  const usageMap = getVehicleUsageMapForDate(dateStr, schId);
+  const dateShort = formatShortDateLabel(dateStr);
+
+  const cardsHtml = vOpts.map((v) => {
+    const used = usageMap.get(v) || [];
+    const hasAllDay = used.some((u) => isUsageAllDay(u));
+    const isSel = curVehicle === v;
+    const toneCls = used.length === 0 ? 'is-free' : hasAllDay ? 'is-allday' : 'is-busy';
+    const statusLabel = used.length === 0 ? '배차가능' : hasAllDay ? '종일 사용중' : `사용중 ${used.length}건`;
+    const usageLine = used.length > 0
+      ? `${used[0].artistLabel || used[0].title}${used[0].time && used[0].time !== '종일' ? ` · ${used[0].time}` : ''}${used.length > 1 ? ` 외 ${used.length - 1}` : ''}`
+      : '당일 배차 없음';
+    return `
+      <button type="button" class="veh-picker-card ${toneCls} ${isSel ? 'is-selected' : ''}" data-veh-pick-plate="${esc(v)}">
+        <div class="vpc-top">
+          <span class="vpc-plate">${esc(v)}</span>
+          <span class="vpc-badge ${toneCls}">${statusLabel}</span>
+        </div>
+        <div class="vpc-sub">${esc(usageLine)}</div>
+      </button>
+    `;
+  }).join('');
+
+  const isMobile = window.innerWidth <= 960;
+  layer.classList.toggle('is-sheet-mode', isMobile);
+  layer.innerHTML = `
+    <div class="veh-picker-backdrop" data-veh-picker-close="1"></div>
+    <div class="veh-picker-pop ${isMobile ? 'is-sheet' : 'is-popover'}" role="dialog" aria-label="차량 선택">
+      ${isMobile ? '<div class="sheet-handle"></div>' : ''}
+      <div class="veh-picker-head">
+        <div class="veh-picker-title-wrap">
+          <span class="veh-picker-title">차량 선택</span>
+          ${dateShort ? `<span class="veh-picker-date">${esc(dateShort)} 기준</span>` : ''}
+        </div>
+        <button type="button" class="veh-picker-close-btn" data-veh-picker-close="1" aria-label="닫기">×</button>
+      </div>
+      <div class="veh-picker-grid">${cardsHtml}</div>
+      <div class="veh-picker-foot">
+        <button type="button" class="veh-picker-none-btn ${!curVehicle ? 'is-selected' : ''}" data-veh-pick-plate="">차량 배정 없음 (해제)</button>
+      </div>
+    </div>
+  `;
+  layer.classList.remove('hidden');
+
+  if (!isMobile) {
+    const pop = layer.querySelector('.veh-picker-pop');
+    if (pop) {
+      const rect = triggerEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const popW = Math.min(372, vw - 20);
+      pop.style.width = `${popW}px`;
+      const popH = Math.min(pop.offsetHeight || 310, vh - 24);
+      const left = Math.max(10, Math.min(rect.left, vw - popW - 10));
+      const spaceBelow = vh - rect.bottom - 12;
+      const top = spaceBelow < popH && rect.top > popH + 12
+        ? Math.max(10, rect.top - popH - 6)
+        : Math.max(10, Math.min(rect.bottom + 6, vh - popH - 10));
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
   }
 }
 
@@ -405,7 +563,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
   const legacyManagers = !item?.assignments && Array.isArray(item?.managers) ? item.managers : [];
   const targetDateForHints = item?.date || $('schDate')?.value || getTodayKstStr();
   const modalBusyMap = getMemberBusyMapForDate(targetDateForHints, item?.id || '');
-  const modalVehUsageMap = getVehicleUsageMapForDate(targetDateForHints, item?.id || '');
+  const modalAttMap = getMemberAttendanceMapForDate(targetDateForHints);
 
   const tabsHtml = DEPT_TASKS.map((dept) => {
     const deptData = saved[dept.key] || {};
@@ -485,15 +643,20 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
               const busyList = (!isExt && isMemberConflictApplicable(dept.key, task))
                 ? (modalBusyMap.get(opt) || []).filter((b) => !(item?.artist && b.artist && item.artist === b.artist))
                 : [];
-              const busyTipAttr = busyList.length > 0
-                ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(targetDateForHints), items: busyList.map((b) => ({ time: b.time, title: b.title })) }))}"`
+              const attList = !isExt ? (modalAttMap.get(opt) || []) : [];
+              const attPrimary = attList.length > 0 ? attList[0] : null;
+              const hasHint = busyList.length > 0 || attList.length > 0;
+              const busyTipAttr = hasHint
+                ? ` data-busy-tip="${esc(JSON.stringify({ name: opt, date: formatShortDateLabel(targetDateForHints), items: busyList.map((b) => ({ time: b.time, title: b.title })), attendance: attList.map((a) => ({ shortLabel: a.shortLabel, label: a.label, tone: a.tone, title: a.title, time: a.time })) }))}"`
                 : '';
+              const attTag = attPrimary ? `<span class="att-pill-tag is-${attPrimary.tone}">${esc(attPrimary.shortLabel)}</span>` : '';
               const busyDot = busyList.length > 0 ? `<span class="qa-busy-dot">${busyList.length}</span>` : '';
+              const attCls = attPrimary ? (attPrimary.tone === 'full' ? 'is-att is-att-full' : 'is-att') : '';
               return `
-                <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''} ${busyList.length > 0 ? 'is-busy' : ''}"${busyTipAttr}>
+                <label class="mgr-pill toggle-pill ${isExt ? 'is-external' : ''} ${busyList.length > 0 ? 'is-busy' : ''} ${attCls}"${busyTipAttr}>
                   <input type="${inputType}" name="${inputName}" data-task-member="${dept.key}_${task.key}" value="${esc(opt)}" ${selected.has(opt) && !isNone ? 'checked' : ''} ${canModifyThisDept ? '' : 'disabled'} />
                   <span class="toggle-dot"></span>
-                  <span>${esc(opt)}</span>${busyDot}
+                  <span>${esc(opt)}</span>${attTag}${busyDot}
                 </label>
               `;
             })
@@ -533,37 +696,18 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
                 task.vehicle
                   ? (() => {
                       const curV = hasInternalSelected ? vehicleVal : '';
-                      const deptVehList = getVehiclesForDept(dept.key);
-                      const vOpts = curV && !deptVehList.includes(curV) ? [curV, ...deptVehList] : deptVehList;
                       return `
                         <div class="task-vehicle-wrap ${hasInternalSelected ? '' : 'hidden'}" data-task-vehicle-wrap="${dept.key}_${task.key}">
                           <input type="hidden" data-task-vehicle="${dept.key}_${task.key}" value="${esc(curV)}" />
-                          <div class="vehicle-pill-bar">
-                            <span class="vehicle-grid-label">차량</span>
-                            <div class="vehicle-pill-grid" data-vehicle-grid="${dept.key}_${task.key}">
-                              ${vOpts
-                                .map((v) => {
-                                  const used = modalVehUsageMap.get(v) || [];
-                                  const hasAllDayUsed = used.some((u) => isUsageAllDay(u));
-                                  const tipPayload = {
-                                    plate: v,
-                                    date: formatShortDateLabel(targetDateForHints),
-                                    hasAllDay: hasAllDayUsed,
-                                    items: used.map((u) => ({
-                                      time: u.time || '',
-                                      artist: u.artistLabel || '',
-                                      title: u.title || '',
-                                    })),
-                                  };
-                                  const dotHtml = used.length > 0
-                                    ? `<span class="veh-pill-dot ${hasAllDayUsed ? 'is-allday' : 'is-busy'}">${used.length}</span>`
-                                    : '<span class="veh-pill-dot is-free" aria-hidden="true"></span>';
-                                  return `<button type="button" class="vehicle-pill ${curV === v ? 'active' : ''} ${used.length > 0 ? (hasAllDayUsed ? 'is-allday' : 'is-in-use') : 'is-free'}" data-vehicle-opt="${esc(v)}" data-vehicle-key="${dept.key}_${task.key}" data-veh-tip="${esc(JSON.stringify(tipPayload))}" ${canModifyThisDept ? '' : 'disabled'}><span>${esc(v)}</span>${dotHtml}</button>`;
-                                })
-                                .join('')}
-                              <button type="button" class="vehicle-pill is-none-veh ${!curV ? 'active' : ''}" data-vehicle-opt="" data-vehicle-key="${dept.key}_${task.key}" ${canModifyThisDept ? '' : 'disabled'}>없음</button>
-                            </div>
-                          </div>
+                          ${buildVehicleTriggerHtml({
+                            mode: 'modal',
+                            schId: item?.id || '',
+                            deptKey: dept.key,
+                            taskKey: task.key,
+                            dateStr: targetDateForHints,
+                            curVehicle: curV,
+                            disabled: !canModifyThisDept,
+                          })}
                         </div>`;
                     })()
                   : ''
@@ -795,7 +939,7 @@ export function updateRoleHintBanner(role) {
 
 export function openStaffModal(email = '') {
   const user = getEffectiveUser();
-  const existing = email ? state.staffList.find((s) => s.email.toLowerCase() === email.toLowerCase()) : null;
+  const existing = email ? state.staffList.find((s) => String(s.email || '').toLowerCase() === email.toLowerCase()) : null;
   if (existing?.role === 'admin' && user?.role !== 'admin') {
     showAppAlert('총괄 관리자의 권한은 수정할 수 없습니다.');
     return;
@@ -1294,7 +1438,7 @@ export function parseBulkStaffText(text) {
   const user = getEffectiveUser();
   const isSuperAdmin = user?.role === 'admin';
   const existingByEmail = new Map(
-    state.staffList.map((s) => [s.email.toLowerCase(), s])
+    state.staffList.map((s) => [String(s.email || '').toLowerCase(), s])
   );
   const seenEmails = new Set();
   const lines = String(text || '').split(/\r?\n/);

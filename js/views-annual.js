@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   state,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   dateBadgeHtml,
   esc,
@@ -24,7 +24,7 @@ import {
   pad2,
   renderGroupedDetailList,
   showToast,
-} from './utils.js?v=93';
+} from './utils.js?v=94';
 import {
   ensureAnnualConfigSubscribed,
   ensureVbYearLoaded,
@@ -32,8 +32,8 @@ import {
   isRangeCoveredBySubscribedRange,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=93';
-import { closeModal, openModal } from './modals.js?v=93';
+} from './data-sync.js?v=94';
+import { closeModal, openModal } from './modals.js?v=94';
 
 // =========================================================
 // [v28] 연간 활동 요약 탭 (팀장 권한 이상 전용 · 매출/지출 시트 & 3개년 통계)
@@ -363,7 +363,7 @@ function parseExpenseSheetRows(rows, defaultYear, sheetName = '') {
     rec.rowCount++;
   }
 
-  const records = Array.from(grouped.values()).sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist, 'ko'));
+  const records = Array.from(grouped.values()).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.artist || '').localeCompare(String(b.artist || ''), 'ko'));
   const months = Array.from(monthsSet).sort((a, b) => a - b);
   return { records, months, rawRows };
 }
@@ -1575,7 +1575,7 @@ export async function saveExpenseRecordsToFirestore(year, newRecords, newMonths,
   const existing = replaceAll ? [] : getAnnualActualRecords(year);
   const monthSetToReplace = new Set(newMonths);
   const kept = replaceAll ? [] : existing.filter((r) => !monthSetToReplace.has(r.month));
-  const merged = [...kept, ...newRecords].sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist, 'ko'));
+  const merged = [...kept, ...newRecords].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.artist || '').localeCompare(String(b.artist || ''), 'ko'));
   const importedMonths = Array.from(new Set(merged.map((r) => r.month).filter(Boolean))).sort((a, b) => a - b);
 
   await setDoc(doc(db, 'app_settings', `annual_records_${year}`), {
@@ -1637,7 +1637,7 @@ export async function runAnnualAutoSync() {
         }
       }
       const allNew = Array.from(mergedMap.values()).sort(
-        (a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist, 'ko')
+        (a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.artist || '').localeCompare(String(b.artist || ''), 'ko')
       );
       if (allNew.length > 0) {
         await saveExpenseRecordsToFirestore(state.annualYear, allNew, Array.from(allMonths).sort((a, b) => a - b), true);

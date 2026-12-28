@@ -550,9 +550,9 @@
       border-color: rgba(248, 113, 113, 0.4);
     }
     [data-theme="dark"] .past-schedule-row {
-      background: var(--surface-2);
-      border-color: var(--border);
-      color: #cbd5e1;
+      background: var(--row-bg, var(--surface-2));
+      border-color: rgba(255, 255, 255, 0.08);
+      color: var(--text);
     }
     [data-theme="dark"] .past-title { color: #e2e8f0; }
     [data-theme="dark"] .past-mgr { color: var(--muted); }
@@ -846,30 +846,7 @@
     [data-theme="dark"] .mgr-pill.toggle-pill .toggle-dot {
       background: #475569;
     }
-    [data-theme="dark"] .vehicle-trigger {
-      background: var(--surface-2);
-      border-color: var(--border);
-      color: var(--text);
-    }
-    [data-theme="dark"] .vehicle-menu {
-      background: var(--surface-2);
-      border-color: var(--border);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
-    }
-    [data-theme="dark"] .vehicle-option.selected {
-      background: rgba(59, 130, 246, 0.2);
-      color: #93c5fd;
-    }
-    [data-theme="dark"] .vehicle-option .v-usage-tag {
-      background: rgba(245, 158, 11, 0.22);
-      color: #fcd34d;
-    }
-    [data-theme="dark"] .vehicle-option .v-free-tag {
-      color: #4ade80;
-    }
-    [data-theme="dark"] .vehicle-option.is-in-use {
-      color: #94a3b8;
-    }
+
     [data-theme="dark"] .memo-editor-name { color: #e2e8f0; }
     [data-theme="dark"] .memo-history-toggle {
       background: var(--surface-2);
@@ -1336,12 +1313,10 @@
       [data-theme="dark"] button.stat-card:hover { filter: brightness(1.1); }
       [data-theme="dark"] .cal-cell:hover { border-color: #475569; background: var(--surface-2); }
       [data-theme="dark"] .staff-row-item:hover { background: var(--surface-2); }
-      [data-theme="dark"] .past-schedule-row:hover { background: var(--surface-3); }
+      [data-theme="dark"] .past-schedule-row:hover { opacity: 1; filter: brightness(1.08); }
       [data-theme="dark"] .modal-close-icon:hover { background: var(--surface-3); color: var(--text); }
       [data-theme="dark"] .qa-pill:hover,
       [data-theme="dark"] .task-card .mgr-pill:hover,
-      [data-theme="dark"] .vehicle-trigger:hover,
-      [data-theme="dark"] .vehicle-option:hover,
       [data-theme="dark"] .perm-switch-card:hover,
       [data-theme="dark"] .select-sheet-opt:not(:disabled):hover,
       [data-theme="dark"] .annual-bar-col:hover,
@@ -1820,27 +1795,25 @@
   border-color: var(--primary);
   color: #ffffff;
 }
-@media (max-width: 960px) {
-  [data-theme="dark"] #tab-myschedules .grouped-date-block,
-  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-  }
-  [data-theme="dark"] #tab-myschedules .grouped-date-head,
-  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
-    background: transparent;
-    border-bottom-color: var(--border-subtle);
-  }
-  [data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
-    border-bottom-color: rgba(96, 165, 250, 0.45);
-  }
-  [data-theme="dark"] #tab-myschedules .grouped-item-row,
-  [data-theme="dark"] #tab-myschedules .grouped-item-row:last-child {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-left: 4px solid var(--accent, var(--primary));
-    background: var(--row-bg, var(--surface-2));
-  }
+[data-theme="dark"] #tab-myschedules .grouped-date-block,
+[data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+[data-theme="dark"] #tab-myschedules .grouped-date-head,
+[data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+  background: transparent;
+  border-bottom-color: var(--border-subtle);
+}
+[data-theme="dark"] #tab-myschedules .grouped-date-block.is-today-block .grouped-date-head {
+  border-bottom-color: rgba(96, 165, 250, 0.45);
+}
+[data-theme="dark"] #tab-myschedules .grouped-item-row,
+[data-theme="dark"] #tab-myschedules .grouped-item-row:last-child {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 4px solid var(--accent, var(--primary));
+  background: var(--row-bg, var(--surface-2));
 }
 
 /* [v75] 다크모드 타 부서 배정 일괄 없음 & '배정 없음' 확정 배지 */
@@ -1923,10 +1896,6 @@
   color: var(--text);
 }
 
-/* [v85] 다크모드 모바일 빠른 배정 헤더 구분선 & 차량 상향 드롭다운 */
-[data-theme="dark"] .vehicle-menu.open-up {
-  box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.52);
-}
 @media (max-width: 960px) {
   [data-theme="dark"] .qa-card-head-right {
     border-top-color: rgba(255, 255, 255, 0.08);
@@ -1971,17 +1940,28 @@
   background: rgba(34, 197, 94, 0.14);
 }
 
-/* [v93] 다크모드 배정 팝업 차량 버튼 그리드 */
-[data-theme="dark"] .vehicle-pill-bar { border-top-color: rgba(148, 163, 184, 0.2); }
-[data-theme="dark"] .vehicle-pill { background: var(--surface-2); border-color: var(--border); color: #e2e8f0; }
-[data-theme="dark"] .vehicle-pill:hover:not(:disabled) { background: var(--surface-3); border-color: #3b4b68; }
-[data-theme="dark"] .vehicle-pill.is-in-use { background: rgba(245, 158, 11, 0.14); border-color: rgba(251, 191, 36, 0.38); }
-[data-theme="dark"] .vehicle-pill.is-allday { background: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.4); }
-[data-theme="dark"] .vehicle-pill.active {
-  background: rgba(59, 130, 246, 0.24);
-  border-color: #60a5fa;
-  color: #bfdbfe;
-  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
-}
-[data-theme="dark"] .vehicle-pill.is-none-veh { background: transparent; color: #94a3b8; }
-[data-theme="dark"] .vehicle-pill.is-none-veh.active { background: var(--surface-3); border-color: #64748b; color: #e2e8f0; box-shadow: none; }
+/* [v94] 다크모드 공용 1줄 차량 트리거 · 2열 차량 피커 · 근태 배지 */
+[data-theme="dark"] .veh-trigger-wrap { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .veh-trigger-wrap.is-empty { background: var(--surface-2); border-color: #3b4b68; }
+[data-theme="dark"] .veh-trigger-wrap.is-selected { background: rgba(59, 130, 246, 0.2); border-color: rgba(96, 165, 250, 0.5); }
+[data-theme="dark"] .veh-trigger-btn.is-selected { color: #93c5fd; }
+[data-theme="dark"] .veh-trigger-clear { color: #93c5fd; border-left-color: rgba(96, 165, 250, 0.3); }
+[data-theme="dark"] .veh-picker-pop { background: var(--surface); border-color: var(--border); box-shadow: 0 20px 54px rgba(0, 0, 0, 0.62); }
+[data-theme="dark"] .veh-picker-head { border-bottom-color: var(--border-subtle); }
+[data-theme="dark"] .veh-picker-close-btn { background: var(--surface-2); color: #cbd5e1; }
+[data-theme="dark"] .veh-picker-card { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .veh-picker-card:hover { background: var(--surface-3); border-color: #60a5fa; }
+[data-theme="dark"] .veh-picker-card.is-busy { background: rgba(245, 158, 11, 0.14); border-color: rgba(251, 191, 36, 0.36); }
+[data-theme="dark"] .veh-picker-card.is-allday { background: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.4); }
+[data-theme="dark"] .veh-picker-card.is-selected { background: rgba(59, 130, 246, 0.22); border-color: #60a5fa; box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.35); }
+[data-theme="dark"] .vpc-badge.is-free { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+[data-theme="dark"] .vpc-badge.is-busy { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+[data-theme="dark"] .vpc-badge.is-allday { background: rgba(239, 68, 68, 0.26); color: #fca5a5; }
+[data-theme="dark"] .veh-picker-none-btn { background: var(--surface-2); border-color: var(--border); color: #cbd5e1; }
+[data-theme="dark"] .veh-picker-none-btn.is-selected { background: var(--surface-3); border-color: #64748b; color: #f8fafc; }
+[data-theme="dark"] .att-pill-tag.is-full { background: rgba(244, 63, 94, 0.24); color: #fda4af; border-color: rgba(251, 113, 133, 0.4); }
+[data-theme="dark"] .att-pill-tag.is-half { background: rgba(168, 85, 247, 0.24); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
+[data-theme="dark"] .mgr-pill.is-att:not(:has(input:checked)),
+[data-theme="dark"] .qa-pill.is-att:not(.active) { background: rgba(168, 85, 247, 0.12); border-color: rgba(192, 132, 252, 0.35); }
+[data-theme="dark"] .mgr-pill.is-att-full:not(:has(input:checked)),
+[data-theme="dark"] .qa-pill.is-att-full:not(.active) { background: rgba(244, 63, 94, 0.14); border-color: rgba(251, 113, 133, 0.38); }

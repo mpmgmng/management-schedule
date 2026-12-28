@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=93';
+} from './firebase-state.js?v=94';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=93';
+} from './utils.js?v=94';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=93';
+} from './data-sync.js?v=94';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -115,7 +115,6 @@ import {
   showBusyTooltip,
   showConflictTooltip,
   showStatusTooltip,
-  showVehicleTooltip,
   showMyChangesTooltip,
   showCalDayTooltip,
   showDeptTooltip,
@@ -124,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=93';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=93';
+} from './views-schedule.js?v=94';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=94';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -137,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=93';
+} from './views-annual.js?v=94';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -156,10 +155,14 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=93';
+} from './transit.js?v=94';
 import {
   MOBILE_SELECT_SELECTOR,
+  buildVehicleTriggerHtml,
   closeModal,
+  closeVehiclePicker,
+  getActiveVehiclePickerCtx,
+  openVehiclePicker,
   getTopOpenModal,
   openBulkStaffModal,
   openModal,
@@ -181,8 +184,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=93';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=93';
+} from './modals.js?v=94';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=94';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -980,7 +983,7 @@ $('bulkStaffForm').addEventListener('submit', async (e) => {
   progressBar.style.width = '0%';
 
   const secAuth = getSecondaryAuth();
-  const memberMap = new Map(state.staffList.map((s) => [s.email.toLowerCase(), { ...s }]));
+  const memberMap = new Map(state.staffList.map((s) => [String(s.email || '').toLowerCase(), { ...s }]));
   let createdAuthCount = 0;
   let updatedCount = 0;
   let failedCount = 0;
@@ -1409,7 +1412,7 @@ $('staffForm').addEventListener('submit', async (e) => {
   }
 
   const actorUser = getEffectiveUser();
-  const existing = state.staffList.find((s) => s.email.toLowerCase() === (origEmail || email));
+  const existing = state.staffList.find((s) => String(s.email || '').toLowerCase() === (origEmail || email));
   if (actorUser?.role !== 'admin' && (role === 'admin' || existing?.role === 'admin')) {
     msgEl.style.color = 'var(--danger)';
     msgEl.textContent = '총괄 관리자 계정은 총괄 관리자만 생성·수정할 수 있습니다.';
@@ -1468,7 +1471,7 @@ $('staffForm').addEventListener('submit', async (e) => {
       canExport: $('permExport').checked,
     };
 
-    const nextList = state.staffList.filter((s) => s.email.toLowerCase() !== (origEmail || email));
+    const nextList = state.staffList.filter((s) => String(s.email || '').toLowerCase() !== (origEmail || email));
     nextList.push(entry);
     await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
     await writeLog(isEdit ? '권한 변경' : '직원 등록', `${entry.name} (${entry.role})`);
@@ -1486,7 +1489,7 @@ $('btnDeleteStaff').addEventListener('click', async () => {
   const email = $('stfOrigEmail').value.toLowerCase();
   if (!email) return;
   const actorUser = getEffectiveUser();
-  const targetStaff = state.staffList.find((s) => s.email.toLowerCase() === email);
+  const targetStaff = state.staffList.find((s) => String(s.email || '').toLowerCase() === email);
   if (targetStaff?.role === 'admin' && actorUser?.role !== 'admin') {
     showToast('총괄 관리자 계정은 삭제할 수 없습니다.', 'warn');
     return;
@@ -1501,7 +1504,7 @@ $('btnDeleteStaff').addEventListener('click', async () => {
     danger: true,
   });
   if (!ok) return;
-  const nextList = state.staffList.filter((s) => s.email.toLowerCase() !== email);
+  const nextList = state.staffList.filter((s) => String(s.email || '').toLowerCase() !== email);
   await setDoc(doc(db, 'app_settings', 'staff'), { members: nextList, updatedAt: serverTimestamp() });
   await writeLog('직원 삭제', email);
   closeModal('staffModal');
@@ -1511,7 +1514,7 @@ $('btnDeleteStaff').addEventListener('click', async () => {
 // CSV / JSON 내보내기
 $('btnExportCsv').addEventListener('click', () => {
   const ym = ymKey(state.year, state.month);
-  const rows = getVisibleSchedules().filter((s) => s.date.startsWith(ym));
+  const rows = getVisibleSchedules().filter((s) => (s.date || '').startsWith(ym));
   const header = ['날짜', '시작', '종료', '구분', '일정명', '장소', '담당자', '출처', '메모'];
   const lines = [header.join(',')].concat(
     rows.map((s) => {
@@ -1558,7 +1561,7 @@ document.addEventListener('pointerdown', (e) => {
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
   // iOS Safari 등에서 툴팁 외부 영역 탭 시 호버/기배정 툴팁 즉시 해제
   if (typeof floatingTip !== 'undefined' && !floatingTip.classList.contains('hidden')) {
-    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-veh-tip], [data-conflict-tip], [data-status-tip], [data-toggle-my-changes]')) {
+    if (!e.target?.closest?.('[data-dept-tip], [data-busy-tip], [data-conflict-tip], [data-status-tip], [data-toggle-my-changes]')) {
       hideDeptTooltip();
     }
   }
@@ -1854,7 +1857,7 @@ document.addEventListener('click', async (e) => {
   const isTouchLike = lastPointerType !== 'mouse' || window.innerWidth <= 960;
   const busyTargetEl = e.target.closest('[data-busy-tip]');
   if (busyTargetEl && isTouchLike) {
-    const tappedDot = Boolean(e.target.closest('.qa-busy-dot'));
+    const tappedDot = Boolean(e.target.closest('.qa-busy-dot, .att-pill-tag'));
     const isQaPill = busyTargetEl.hasAttribute('data-qa-toggle-member');
     const isModalPill = busyTargetEl.classList.contains('mgr-pill');
     const alreadySelected = isQaPill
@@ -1880,19 +1883,6 @@ document.addEventListener('click', async (e) => {
     }
   }
 
-  // [v93] 모바일 배정 팝업 차량 버튼: 1차 탭 시 배차가능/사용중 툴팁 먼저 표시, 2차 탭 시 선택
-  const vehTipBtn = e.target.closest('[data-veh-tip]');
-  if (vehTipBtn && isTouchLike && !vehTipBtn.disabled) {
-    const alreadySelected = vehTipBtn.classList.contains('active');
-    const isTipOpenForThis =
-      appRuntime.activeTipChip === vehTipBtn && !floatingTip.classList.contains('hidden');
-    if (!alreadySelected && !isTipOpenForThis) {
-      e.preventDefault();
-      e.stopPropagation();
-      showVehicleTooltip(vehTipBtn, { mobileConfirmHint: true });
-      return;
-    }
-  }
   hideDeptTooltip();
 
   const openSch = e.target.closest('[data-open-schedule]');
@@ -2233,7 +2223,7 @@ document.addEventListener('click', async (e) => {
     if (!user) return;
     const ym = ymKey(state.year, state.month);
     const mine = getVisibleSchedules()
-      .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && isMySchedule(s, user))
+      .filter((s) => !isCancelledSchedule(s) && (s.date || '').startsWith(ym) && isMySchedule(s, user))
       .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
     copyTextToClipboard(buildManagerSchedulesBriefingText(user.name, mine, state.year, state.month)).then((ok) => {
       showToast(ok ? `${user.name} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
@@ -2247,7 +2237,7 @@ document.addEventListener('click', async (e) => {
     const targetName = copyMgrDetailBtn.dataset.copyManagerBriefing;
     const ym = ymKey(state.year, state.month);
     const mine = getVisibleSchedules()
-      .filter((s) => !isCancelledSchedule(s) && s.date.startsWith(ym) && (s.managers || []).includes(targetName))
+      .filter((s) => !isCancelledSchedule(s) && (s.date || '').startsWith(ym) && (s.managers || []).includes(targetName))
       .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
     copyTextToClipboard(buildManagerSchedulesBriefingText(targetName, mine, state.year, state.month)).then((ok) => {
       showToast(ok ? `${targetName} 님 ${state.month}월 배정 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
@@ -2514,7 +2504,7 @@ document.addEventListener('click', async (e) => {
     const code = copyArtistBtn.dataset.copyArtistBriefing;
     const ym = ymKey(state.year, state.month);
     const artistItems = getVisibleSchedules()
-      .filter((s) => s.date.startsWith(ym) && s.artist === code)
+      .filter((s) => (s.date || '').startsWith(ym) && s.artist === code)
       .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
     copyTextToClipboard(buildArtistSchedulesBriefingText(code, artistItems, state.year, state.month)).then((ok) => {
       showToast(ok ? `${getArtistDisplayName(code)} ${state.month}월 스케줄이 복사되었습니다.` : '복사에 실패했습니다.', ok ? 'default' : 'warn');
@@ -2789,23 +2779,99 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  const vOpt = e.target.closest('[data-vehicle-opt]');
-  if (vOpt && !vOpt.disabled) {
-    e.stopPropagation();
-    const rawVal = vOpt.dataset.vehicleOpt || '';
-    const vWrap = vOpt.closest('[data-task-vehicle-wrap]');
-    if (vWrap) {
-      const hiddenInp = vWrap.querySelector('[data-task-vehicle]');
-      const curVal = hiddenInp?.value || '';
-      const nextVal = rawVal && curVal === rawVal ? '' : rawVal;
-      if (hiddenInp) hiddenInp.value = nextVal;
-      vWrap.querySelectorAll('[data-vehicle-opt]').forEach((b) => {
-        b.classList.toggle('active', (b.dataset.vehicleOpt || '') === nextVal);
-        b.classList.remove('is-busy-preview');
+  const applyModalVehicleSelection = (cardKey, nextVal) => {
+    const vWrap = document.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
+    if (!vWrap) return;
+    const hiddenInp = vWrap.querySelector('[data-task-vehicle]');
+    const oldTrg = vWrap.querySelector('[data-veh-picker-open]');
+    if (hiddenInp) hiddenInp.value = nextVal || '';
+    const wrapInner = vWrap.querySelector('[data-veh-trigger-wrap]');
+    if (wrapInner) {
+      wrapInner.outerHTML = buildVehicleTriggerHtml({
+        mode: 'modal',
+        schId: oldTrg?.dataset.vehSchId || $('schId')?.value || '',
+        deptKey: oldTrg?.dataset.vehDept || cardKey.split('_')[0],
+        taskKey: oldTrg?.dataset.vehTask || cardKey.split('_')[1],
+        dateStr: $('schDate')?.value || oldTrg?.dataset.vehDate || getTodayKstStr(),
+        curVehicle: nextVal || '',
+        disabled: Boolean(oldTrg?.disabled),
       });
-      hideDeptTooltip();
-      syncModalDeptTabAndOtherBtn();
     }
+    syncModalDeptTabAndOtherBtn();
+  };
+
+  const applyQuickAssignVehicleSelection = (schId, deptKey, taskKey, vehicleVal) => {
+    if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
+    const targetSch = state.schedules.find((s) => s.id === schId);
+    if (!targetSch) return;
+
+    const prevSnapshot = cloneObj(targetSch);
+    const nextAssignments = cloneObj(targetSch.assignments || {});
+    if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
+    if (!targetSch.assignments && Array.isArray(targetSch.managers) && targetSch.managers.length > 0) {
+      if (!nextAssignments.management) nextAssignments.management = {};
+      nextAssignments.management.field = { none: false, members: [...targetSch.managers], vehicle: '' };
+    }
+    const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
+    nextAssignments[deptKey][taskKey] = { ...curTd, vehicle: vehicleVal || '' };
+    const nextManagers = Array.isArray(targetSch.managers) ? [...targetSch.managers] : [];
+
+    queueCoalescedQaWrite({
+      prevItem: prevSnapshot,
+      nextManagers,
+      nextAssignments,
+      deptKey,
+      logKey: `${deptKey}.${taskKey}.vehicle`,
+      logPart: `차량: ${vehicleVal || '해제'}`,
+      toastText: vehicleVal ? `차량 ${vehicleVal} 배정됨` : '차량 배정 해제됨',
+    });
+  };
+
+  if (e.target.closest('[data-veh-picker-close]')) {
+    e.stopPropagation();
+    closeVehiclePicker();
+    return;
+  }
+
+  const vehPickBtn = e.target.closest('[data-veh-pick-plate]');
+  if (vehPickBtn) {
+    e.stopPropagation();
+    const plate = vehPickBtn.dataset.vehPickPlate || '';
+    const ctx = getActiveVehiclePickerCtx();
+    closeVehiclePicker();
+    if (ctx) {
+      if (ctx.mode === 'modal') {
+        applyModalVehicleSelection(ctx.cardKey, plate);
+      } else if (ctx.mode === 'qa') {
+        applyQuickAssignVehicleSelection(ctx.schId, ctx.deptKey, ctx.taskKey, plate);
+      }
+    }
+    return;
+  }
+
+  const vehClearBtn = e.target.closest('[data-veh-clear]');
+  if (vehClearBtn) {
+    e.stopPropagation();
+    closeVehiclePicker();
+    const mode = vehClearBtn.dataset.vehClear || 'modal';
+    if (mode === 'modal') {
+      applyModalVehicleSelection(vehClearBtn.dataset.vehKey || '', '');
+    } else if (mode === 'qa') {
+      applyQuickAssignVehicleSelection(
+        vehClearBtn.dataset.vehSchId || '',
+        vehClearBtn.dataset.vehDept || '',
+        vehClearBtn.dataset.vehTask || '',
+        ''
+      );
+    }
+    return;
+  }
+
+  const vehOpenBtn = e.target.closest('[data-veh-picker-open]');
+  if (vehOpenBtn && !vehOpenBtn.disabled) {
+    e.stopPropagation();
+    hideDeptTooltip();
+    openVehiclePicker(vehOpenBtn);
     return;
   }
 
@@ -2837,11 +2903,21 @@ document.addEventListener('change', async (e) => {
   const resetVehicleUI = (vWrap) => {
     if (!vWrap) return;
     const vInp = vWrap.querySelector('[data-task-vehicle]');
+    const oldTrg = vWrap.querySelector('[data-veh-picker-open]');
     if (vInp) vInp.value = '';
-    vWrap.querySelectorAll('[data-vehicle-opt]').forEach((b) => {
-      b.classList.toggle('active', (b.dataset.vehicleOpt || '') === '');
-      b.classList.remove('is-busy-preview');
-    });
+    const cardKey = vWrap.dataset.taskVehicleWrap || oldTrg?.dataset.vehKey || '';
+    const wrapInner = vWrap.querySelector('[data-veh-trigger-wrap]');
+    if (wrapInner) {
+      wrapInner.outerHTML = buildVehicleTriggerHtml({
+        mode: 'modal',
+        schId: oldTrg?.dataset.vehSchId || $('schId')?.value || '',
+        deptKey: oldTrg?.dataset.vehDept || cardKey.split('_')[0],
+        taskKey: oldTrg?.dataset.vehTask || cardKey.split('_')[1],
+        dateStr: $('schDate')?.value || oldTrg?.dataset.vehDate || getTodayKstStr(),
+        curVehicle: '',
+        disabled: Boolean(oldTrg?.disabled),
+      });
+    }
   };
 
   const noneChk = e.target.closest('[data-task-none]');
@@ -2922,36 +2998,6 @@ document.addEventListener('change', async (e) => {
     return;
   }
 
-  const qaVehSel = e.target.closest('[data-qa-vehicle]');
-  if (!qaVehSel) return;
-  const schId = qaVehSel.dataset.qaVehicle;
-  const deptKey = qaVehSel.dataset.qaDeptKey;
-  const taskKey = qaVehSel.dataset.qaTaskKey;
-  const vehicleVal = qaVehSel.value;
-  if (!canAssignDepartment(getEffectiveUser(), deptKey)) return;
-  const targetSch = state.schedules.find((s) => s.id === schId);
-  if (!targetSch) return;
-
-  const prevSnapshot = cloneObj(targetSch);
-  const nextAssignments = cloneObj(targetSch.assignments || {});
-  if (!nextAssignments[deptKey]) nextAssignments[deptKey] = {};
-  if (!targetSch.assignments && Array.isArray(targetSch.managers) && targetSch.managers.length > 0) {
-    if (!nextAssignments.management) nextAssignments.management = {};
-    nextAssignments.management.field = { none: false, members: [...targetSch.managers], vehicle: '' };
-  }
-  const curTd = nextAssignments[deptKey][taskKey] || { none: false, members: [], vehicle: '' };
-  nextAssignments[deptKey][taskKey] = { ...curTd, vehicle: vehicleVal };
-  const nextManagers = Array.isArray(targetSch.managers) ? [...targetSch.managers] : [];
-
-  queueCoalescedQaWrite({
-    prevItem: prevSnapshot,
-    nextManagers,
-    nextAssignments,
-    deptKey,
-    logKey: `${deptKey}.${taskKey}.vehicle`,
-    logPart: `차량: ${vehicleVal || '해제'}`,
-    toastText: vehicleVal ? `차량 ${vehicleVal} 배정됨` : '차량 배정 해제됨',
-  });
 });
 
 document.addEventListener('pointerover', (e) => {
@@ -2964,11 +3010,6 @@ document.addEventListener('pointerover', (e) => {
   const busyEl = e.target.closest('[data-busy-tip]');
   if (busyEl) {
     showBusyTooltip(busyEl);
-    return;
-  }
-  const vehEl = e.target.closest('[data-veh-tip]');
-  if (vehEl) {
-    showVehicleTooltip(vehEl);
     return;
   }
   const chip = e.target.closest('[data-dept-tip]');
@@ -3016,12 +3057,6 @@ document.addEventListener('pointerout', (e) => {
   if (busyEl) {
     const relBusy = e.relatedTarget?.closest?.('[data-busy-tip]');
     if (relBusy !== busyEl) hideDeptTooltip();
-    return;
-  }
-  const vehEl = e.target.closest('[data-veh-tip]');
-  if (vehEl) {
-    const relVeh = e.relatedTarget?.closest?.('[data-veh-tip]');
-    if (relVeh !== vehEl) hideDeptTooltip();
     return;
   }
   const chip = e.target.closest('[data-dept-tip]');
@@ -3205,17 +3240,8 @@ document.addEventListener('keydown', (e) => {
       closePlaceAutocomplete();
       return;
     }
-    const openDropdowns = document.querySelectorAll('.vehicle-dropdown.open');
-    if (openDropdowns.length > 0) {
-      openDropdowns.forEach((el) => {
-        el.classList.remove('open');
-        el.closest('.task-card')?.classList.remove('has-open-dropdown');
-        const m = el.querySelector('.vehicle-menu');
-        if (m) {
-          m.classList.add('hidden');
-          m.classList.remove('open-up');
-        }
-      });
+    if (!$('vehPickerLayer')?.classList.contains('hidden')) {
+      closeVehiclePicker();
       return;
     }
     const topModal = getTopOpenModal();
