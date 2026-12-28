@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -33,6 +33,8 @@ import {
   getVisibleSchedules,
   getWeekDates,
   hasAnyAssignment,
+  isAllDeptsMarkedNone,
+  isScheduleUnassigned,
   isAdminRole,
   isAllDaySchedule,
   isAttendanceSchedule,
@@ -52,12 +54,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=74';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=74';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=74';
-import { renderAnnualTab } from './views-annual.js?v=74';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=74';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=74';
+} from './utils.js?v=75';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=75';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=75';
+import { renderAnnualTab } from './views-annual.js?v=75';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=75';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=75';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -407,7 +409,7 @@ export function renderSchedulesTab() {
         if (!isMine) return false;
       }
       if (state.filters.unassignedOnly) {
-        if (isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private' || hasAnyAssignment(s)) return false;
+        if (!isScheduleUnassigned(s)) return false;
       }
       if (state.filters.conflictOnly && !conflicts.has(s.id)) return false;
       if (state.filters.artist && s.artist !== state.filters.artist) return false;
@@ -467,7 +469,7 @@ export function renderSchedulesTab() {
         : activePeriodItems;
       const pulseConflicts = isList ? computeConflicts(pulseScopeItems) : conflicts;
       const todayCount = visible.filter((s) => s.date === todayStr && passesCategoryToggles(s)).length;
-      const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
+      const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassigned(s)).length;
       const conflictCount = pulseConflicts.size;
       const myFilterFn = (s) => isMySchedule(s, curUser);
       const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
@@ -581,6 +583,9 @@ export function managerCellHtml(s) {
   }
   if (isInfoOnly(s)) {
     return '<span class="badge badge-info">정보 확인용</span>';
+  }
+  if (isAllDeptsMarkedNone(s)) {
+    return '<span class="badge badge-none-confirmed">배정 없음</span>';
   }
   return '<span class="badge badge-unassigned">미배정</span>';
 }
@@ -771,7 +776,7 @@ export function tryPatchSchedulesInDOM(modifiedIds, prevById) {
       return true;
     };
     const todayCount = visible.filter((s) => s.date === todayStr && passesToggle(s)).length;
-    const unassignedCount = pulseScopeItems.filter((s) => !isInfoOnly(s) && s.visibility !== 'private' && !hasAnyAssignment(s)).length;
+    const unassignedCount = pulseScopeItems.filter((s) => isScheduleUnassigned(s)).length;
     const conflictCount = pulseConflicts.size;
     const myFilterFn = (s) => isMySchedule(s, curUser);
     const myUpcomingCount = curUser?.name ? pulseScopeItems.filter(myFilterFn).length : 0;
@@ -930,7 +935,7 @@ function renderWeekView(weekDates, items, conflicts) {
       const dayList = byDate.get(ds) || [];
       const cnt = dayList.length;
       const hasConflict = dayList.some((it) => conflicts.has(it.id));
-      const hasUnassigned = dayList.some((it) => !isInfoOnly(it) && !isCancelledSchedule(it) && !hasAnyAssignment(it));
+      const hasUnassigned = dayList.some((it) => isScheduleUnassigned(it));
       const clsList = [
         ds === todayStr ? 'is-today' : '',
         dowIdx === 0 ? 'is-sun' : dowIdx === 6 ? 'is-sat' : '',
@@ -1072,7 +1077,7 @@ function renderCalendarView(items, conflicts) {
         const displayTitle = formatDisplayTitle(s);
         const infoOnly = isInfoOnly(s);
         const theme = getArtistTheme(s);
-        const isUnassigned = !infoOnly && !isCancelledSchedule(s) && !hasAnyAssignment(s);
+        const isUnassigned = isScheduleUnassigned(s);
         return `
           <div class="cal-item-mini ${infoOnly ? 'is-info' : ''} ${isCancelledSchedule(s) ? 'cancelled' : ''}" style="--accent:${theme.accent};--row-bg:${theme.bg};">
             ${isUnassigned ? '<span class="cal-unassigned-dot"></span>' : ''}

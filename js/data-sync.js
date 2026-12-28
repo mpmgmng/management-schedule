@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=74';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=74';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=74';
-import { renderAnnualTab } from './views-annual.js?v=74';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppPrompt } from './modals.js?v=74';
+} from './utils.js?v=75';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=75';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=75';
+import { renderAnnualTab } from './views-annual.js?v=75';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=75';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=74';
+} from './notifications.js?v=75';
 
 let lastUpdateCheckAt = 0;
 
@@ -759,9 +759,10 @@ export function subscribeAnnualRecordsForYear(year) {
 }
 
 export async function runAssignmentReset(scope) {
+  const real = getRealStaffProfile();
   const user = getEffectiveUser();
-  if (!isAdminRole(user?.role)) {
-    showToast('관리자만 배정 초기화를 실행할 수 있습니다.', 'warn');
+  if (real?.role !== 'admin' || user?.role !== 'admin' || state.impersonateEmail) {
+    showToast('총괄 관리자만 배정 초기화를 실행할 수 있습니다.', 'warn');
     return;
   }
 
@@ -930,3 +931,141 @@ export function queueCoalescedQaWrite({ prevItem, nextManagers, nextAssignments,
   }
 }
 
+
+// =========================================================
+// [v75] 총괄 관리자 전용: 활동 로그 일괄 삭제 · 전 직원 알림 일괄 읽음/삭제
+// =========================================================
+export async function clearAllActivityLogs() {
+  const real = getRealStaffProfile();
+  const user = getEffectiveUser();
+  if (real?.role !== 'admin' || user?.role !== 'admin' || state.impersonateEmail) {
+    showToast('총괄 관리자만 활동 로그를 일괄 삭제할 수 있습니다.', 'warn');
+    return;
+  }
+  const ok = await showAppConfirm(
+    '기록된 최근 활동 로그를 모두 일괄 삭제할까요?\n삭제된 로그는 복구할 수 없습니다.',
+    { okText: '일괄 삭제', cancelText: '취소', danger: true }
+  );
+  if (!ok) return;
+
+  const btnClear = $('btnClearAllLogs');
+  const btnRef = $('btnRefreshLogs');
+  if (btnClear) btnClear.disabled = true;
+  if (btnRef) btnRef.disabled = true;
+  showToast('활동 로그를 일괄 삭제하는 중...');
+
+  try {
+    const snap = await getDocs(collection(db, 'activity_logs'));
+    const docs = snap.docs || [];
+    if (docs.length === 0) {
+      state.logs = [];
+      renderLogs();
+      showToast('삭제할 활동 로그가 없습니다.');
+      return;
+    }
+    const CHUNK = 400;
+    for (let i = 0; i < docs.length; i += CHUNK) {
+      const batch = writeBatch(db);
+      for (const d of docs.slice(i, i + CHUNK)) {
+        batch.delete(d.ref);
+      }
+      await batch.commit();
+    }
+    state.logs = [];
+    renderLogs();
+    showToast(`활동 로그 ${docs.length}건을 일괄 삭제했습니다.`);
+  } catch (err) {
+    console.error('활동 로그 일괄 삭제 실패:', err);
+    showToast(`삭제 실패: ${err?.code === 'permission-denied' ? 'Firestore 보안 규칙(activity_logs delete 권한)을 확인해 주세요.' : (err?.message || '권한 또는 네트워크 오류')}`, 'danger', 5000);
+  } finally {
+    if (btnClear) btnClear.disabled = false;
+    if (btnRef) btnRef.disabled = false;
+  }
+}
+
+export async function runGlobalNotifsCleanup(mode) {
+  const real = getRealStaffProfile();
+  const user = getEffectiveUser();
+  if (real?.role !== 'admin' || user?.role !== 'admin' || state.impersonateEmail) {
+    showToast('총괄 관리자만 전 직원 알림을 일괄 처리할 수 있습니다.', 'warn');
+    return;
+  }
+  const isDelete = mode === 'delete';
+  const expectedWord = isDelete ? '알림삭제' : '모두읽음';
+  const promptMsg = isDelete
+    ? '배포 전 정리: 전 직원의 알림함에 쌓여 있는 모든 알림을 일괄 삭제합니다.\n(복구할 수 없습니다.)\n\n계속하려면 아래에 "알림삭제"를 입력해 주세요.'
+    : '전 직원의 알림함에 있는 모든 미확인 알림을 일괄 읽음 처리합니다.\n\n계속하려면 아래에 "모두읽음"을 입력해 주세요.';
+
+  const confirmInput = await showAppPrompt(promptMsg, {
+    okText: isDelete ? '전 직원 알림 삭제' : '전 직원 알림 읽음',
+    cancelText: '취소',
+    danger: isDelete,
+    placeholder: `${expectedWord} 입력`,
+    expectedText: expectedWord,
+  });
+  if (confirmInput === null) return;
+
+  const btnRead = $('btnMarkAllStaffNotifsRead');
+  const btnDel = $('btnDeleteAllStaffNotifs');
+  if (btnRead) btnRead.disabled = true;
+  if (btnDel) btnDel.disabled = true;
+  showToast(isDelete ? '전 직원 알림을 일괄 삭제하는 중...' : '전 직원 알림을 모두 읽음 처리하는 중...');
+
+  try {
+    const snap = await getDocs(collection(db, 'user_notifications'));
+    const now = Date.now();
+    const updates = [];
+
+    for (const d of (snap.docs || [])) {
+      const data = d.data() || {};
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (isDelete) {
+        if (items.length > 0 || Object.keys(data).length > 0) {
+          updates.push({
+            ref: d.ref,
+            payload: { items: [], updatedAtMs: now, schemaVersion: 2 },
+          });
+        }
+      } else {
+        const hasUnread = items.some((it) => it && !it.read);
+        if (hasUnread) {
+          const nextItems = items.map((it) => (it && !it.read ? { ...it, read: true, readAtMs: it.readAtMs || now } : it));
+          updates.push({
+            ref: d.ref,
+            payload: { items: nextItems, updatedAtMs: now, schemaVersion: 2 },
+          });
+        }
+      }
+    }
+
+    if (updates.length === 0) {
+      showToast(isDelete ? '삭제할 직원 알림이 없습니다.' : '미확인 상태의 직원 알림이 없습니다.');
+      return;
+    }
+
+    const CHUNK = 400;
+    for (let i = 0; i < updates.length; i += CHUNK) {
+      const batch = writeBatch(db);
+      for (const u of updates.slice(i, i + CHUNK)) {
+        batch.set(u.ref, u.payload, { merge: true });
+      }
+      await batch.commit();
+    }
+
+    await writeLog(
+      isDelete ? '전 직원 알림 일괄 삭제' : '전 직원 알림 모두 읽음',
+      `${updates.length}명 알림함 일괄 ${isDelete ? '초기화' : '읽음 처리'}`
+    );
+    showToast(
+      isDelete
+        ? `전 직원 ${updates.length}명의 알림함을 일괄 삭제했습니다.`
+        : `전 직원 ${updates.length}명의 미확인 알림을 모두 읽음 처리했습니다.`
+    );
+  } catch (err) {
+    console.error('전 직원 알림 일괄 처리 실패:', err);
+    showToast(`처리 실패: ${err?.code === 'permission-denied' ? 'Firestore 보안 규칙(user_notifications admin 권한)을 확인해 주세요.' : (err?.message || '권한 또는 네트워크 오류')}`, 'danger', 5000);
+  } finally {
+    if (btnRead) btnRead.disabled = false;
+    if (btnDel) btnDel.disabled = false;
+  }
+}

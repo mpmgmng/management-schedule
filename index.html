@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="74">
+<html lang="ko" data-app-version="75">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -31,11 +31,11 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
-    <link rel="stylesheet" href="./css/base.css?v=74" />
-  <link rel="stylesheet" href="./css/views.css?v=74" />
-  <link rel="stylesheet" href="./css/modals.css?v=74" />
-  <link rel="stylesheet" href="./css/dark.css?v=74" />
-  <link rel="stylesheet" href="./css/common-shell.css?v=74" />
+    <link rel="stylesheet" href="./css/base.css?v=75" />
+  <link rel="stylesheet" href="./css/views.css?v=75" />
+  <link rel="stylesheet" href="./css/modals.css?v=75" />
+  <link rel="stylesheet" href="./css/dark.css?v=75" />
+  <link rel="stylesheet" href="./css/common-shell.css?v=75" />
 
 </head>
 <body>
@@ -407,13 +407,17 @@
             <button id="btnExportJson" class="btn btn-sm">조회 연도 JSON 백업</button>
           </div>
           <div id="resetAssignZone" class="danger-zone-divider hidden">
-            <div class="danger-zone-head">테스트 배정 내역 초기화</div>
+            <div class="danger-zone-head">테스트 배정 내역 및 알림 초기화 (총괄 관리자 전용)</div>
             <p class="danger-zone-desc">
-              일정 자체(제목·날짜·메모·다우오피스 연동)는 유지하고, 배정된 담당자·차량 내역만 안전하게 비웁니다.
+              일정 자체(제목·날짜·메모·다우오피스 연동)는 유지하고 배정된 담당자·차량만 비우거나, 배포 전 전 직원에게 발송된 테스트 알림을 일괄 읽음·삭제 처리합니다.
             </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <button type="button" id="btnResetMonthAssign" class="btn btn-ghost-danger btn-sm">현재 월 배정 초기화</button>
               <button type="button" id="btnResetAllAssign" class="btn btn-danger btn-sm">전체 배정 일괄 초기화</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnMarkAllStaffNotifsRead" class="btn btn-sm">전 직원 알림 모두 읽음</button>
+              <button type="button" id="btnDeleteAllStaffNotifs" class="btn btn-ghost-danger btn-sm">전 직원 알림 일괄 삭제</button>
             </div>
           </div>
         </div>
@@ -935,6 +939,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" id="btnRefreshLogs" class="btn btn-sm">새로고침</button>
+          <button type="button" id="btnClearAllLogs" class="btn btn-ghost-danger btn-sm hidden">일괄 삭제</button>
           <button type="button" class="modal-close-icon" data-close="logModal" aria-label="닫기">×</button>
         </div>
       </div>
@@ -1273,6 +1278,6 @@
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=74"></script>
+  <script type="module" src="./js/app.js?v=75"></script>
 </body>
 </html>

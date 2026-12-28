@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -37,6 +37,7 @@ import {
   isAllDaySchedule,
   isCancelledSchedule,
   isDesignerStaff,
+  isAllDeptsMarkedNone,
   isInfoOnly,
   isMySchedule,
   josaEuro,
@@ -48,20 +49,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=74';
+} from './utils.js?v=75';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=74';
+} from './data-sync.js?v=75';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=74';
-import { getDeptTaskCompletion } from './views-manage.js?v=74';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=74';
+} from './views-schedule.js?v=75';
+import { getDeptTaskCompletion } from './views-manage.js?v=75';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=75';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
@@ -860,7 +861,7 @@ function getWorkBriefingData(user) {
             return !getDeptTaskCompletion(s, deptDef).isComplete;
           }
         }
-        return getAllAssignedMemberNames(s).length === 0;
+        return getAllAssignedMemberNames(s).length === 0 && !isAllDeptsMarkedNone(s);
       }).length;
     }
 

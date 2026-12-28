@@ -10,8 +10,9 @@ import {
   ROLE_LABELS,
   TEAM_META,
   state,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
+  canMarkOtherDeptsNone,
   dateBadgeHtml,
   esc,
   formatDisplayTitle,
@@ -31,6 +32,7 @@ import {
   hasAnyAssignment,
   isAdminRole,
   isCancelledSchedule,
+  isAllDeptsMarkedNone,
   isInfoOnly,
   isDesignerStaff,
   isStylistStaff,
@@ -39,10 +41,10 @@ import {
   renderGroupedDetailList,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=74';
-import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=74';
-import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=74';
-import { syncMobileSelectTriggers } from './modals.js?v=74';
+} from './utils.js?v=75';
+import { ensureVehicleLoansSubscribed, isUsageAllDay } from './data-sync.js?v=75';
+import { getTeamSortedMembers, timeLabel } from './views-schedule.js?v=75';
+import { syncMobileSelectTriggers } from './modals.js?v=75';
 
 export function renderManagersTab() {
   const curUser = getEffectiveUser();
@@ -374,6 +376,17 @@ export function renderQuickAssignTab() {
           </div>
           <div class="qa-card-head-right">
             <span class="qa-status-tag ${statusCls}">${statusText}</span>
+            ${activeDept.key === 'management' && canMarkOtherDeptsNone(user)
+              ? (() => {
+                  const others = DEPT_TASKS.filter((d) => d.key !== 'management');
+                  const allOthersNone = others.every((d) =>
+                    d.tasks.every((t) => Boolean(s.assignments?.[d.key]?.[t.key]?.none))
+                  );
+                  return allOthersNone
+                    ? '<span class="qa-other-none-done">타부서 없음</span>'
+                    : `<button type="button" class="btn btn-sm btn-qa-other-none" data-qa-other-depts-none="${esc(s.id)}" title="크리에이티브 · 마케팅 · A&R 일괄 배정 없음">타 부서 없음</button>`;
+                })()
+              : ''}
             ${!comp.isComplete ? `<button type="button" class="btn btn-sm btn-qa-none" data-qa-all-none="${esc(s.id)}" data-qa-dept-key="${esc(activeDept.key)}">전부 없음</button>` : ''}
             <button type="button" class="btn btn-sm btn-qa-detail" data-open-schedule="${esc(s.id)}">상세</button>
           </div>
@@ -443,7 +456,7 @@ export function renderArtistsTab() {
     const cancelled = list.length - active.length;
     const infoOnly = INFO_ONLY_CATEGORIES.has(artist);
     const assignable = active.filter((s) => !isInfoOnly(s));
-    const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+    const assigned = assignable.filter((s) => hasAnyAssignment(s) || isAllDeptsMarkedNone(s)).length;
     const unassigned = assignable.length - assigned;
     const infoCount = active.length - assignable.length;
     const assignPct = assignable.length > 0 ? Math.round((assigned / assignable.length) * 100) : 0;
@@ -487,8 +500,9 @@ export function renderSettingsTab() {
   $('btnBulkAddStaff').classList.toggle('hidden', !isAdmin);
   $('btnExportCsv').classList.toggle('hidden', !user?.canExport);
   $('btnExportJson').classList.toggle('hidden', !user?.canExport);
+  const isSuperAdminOnly = user?.role === 'admin' && !state.impersonateEmail;
   const resetZone = $('resetAssignZone');
-  if (resetZone) resetZone.classList.toggle('hidden', !isAdmin);
+  if (resetZone) resetZone.classList.toggle('hidden', !isSuperAdminOnly);
 
   const teamOrder = [
     { key: 'all', label: '전체' },
@@ -588,6 +602,9 @@ export function renderSettingsTab() {
 }
 
 export function renderLogs() {
+  const curUser = getEffectiveUser();
+  const canClearLogs = curUser?.role === 'admin' && !state.impersonateEmail && state.logs.length > 0;
+  $('btnClearAllLogs')?.classList.toggle('hidden', !canClearLogs);
   $('logList').innerHTML =
     state.logs.length === 0
       ? '<div class="grouped-empty-state">기록된 활동 로그가 없습니다.</div>'

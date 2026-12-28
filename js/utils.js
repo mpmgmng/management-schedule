@@ -22,8 +22,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=74';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=74';
+} from './firebase-state.js?v=75';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=75';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -31,8 +31,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=74';
-import { renderVehicleBoardModal } from './modals.js?v=74';
+} from './views-schedule.js?v=75';
+import { renderVehicleBoardModal } from './modals.js?v=75';
 
 export function getStoredThemeMode() {
   try {
@@ -288,6 +288,13 @@ export function canDeleteScheduleItem(item, user) {
 export function canManageVehicleLoans(user) {
   if (!user) return false;
   return user.team === 'management' || user.role === 'admin';
+}
+
+export function canMarkOtherDeptsNone(user) {
+  if (!user) return false;
+  if (isAdminRole(user.role)) return true;
+  if (user.canAssignAllDepts) return true;
+  return (user.role === 'lead' || user.role === 'manager') && user.team === 'management' && Boolean(user.canAssign);
 }
 
 export function isStylistStaff(s) {
@@ -989,7 +996,7 @@ export function buildArtistsSummaryBriefingText(year, month) {
       lines.push(`- ${name} : ${list.length}건 (참고)`);
     } else {
       const assignable = list.filter((s) => !isInfoOnly(s));
-      const assigned = assignable.filter((s) => hasAnyAssignment(s)).length;
+      const assigned = assignable.filter((s) => hasAnyAssignment(s) || isAllDeptsMarkedNone(s)).length;
       const unassigned = assignable.length - assigned;
       lines.push(`- ${name} : 총 ${list.length}건 (배정 ${assigned} / 미배정 ${unassigned})`);
     }
@@ -1394,6 +1401,25 @@ export function hasAnyAssignment(s) {
     }
   }
   return false;
+}
+
+export function isAllDeptsMarkedNone(s) {
+  if (!s || !s.assignments) return false;
+  if ((s.managers || []).length > 0) return false;
+  for (const dept of DEPT_TASKS) {
+    const deptData = s.assignments[dept.key];
+    if (!deptData) return false;
+    for (const task of dept.tasks) {
+      const td = deptData[task.key];
+      if (!td || !td.none) return false;
+    }
+  }
+  return true;
+}
+
+export function isScheduleUnassigned(s) {
+  if (!s || isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private') return false;
+  return !hasAnyAssignment(s) && !isAllDeptsMarkedNone(s);
 }
 
 export function getAssignedVehicles(s) {

@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -42,6 +42,7 @@ import {
   buildSingleScheduleBriefingText,
   canBookVehicleForUser,
   canDeleteScheduleItem,
+  canMarkOtherDeptsNone,
   canManageVehicleLoans,
   copyTextToClipboard,
   esc,
@@ -71,7 +72,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=74';
+} from './utils.js?v=75';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -80,15 +81,17 @@ import {
   ensureVbYearLoaded,
   flushAllCoalescedQaWrites,
   isDateCoveredBySubscribedRange,
+  clearAllActivityLogs,
   loadActivityLogs,
   queueCoalescedQaWrite,
   runAssignmentReset,
+  runGlobalNotifsCleanup,
   saveUserChipFilters,
   startRealtimeListeners,
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=74';
+} from './data-sync.js?v=75';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -114,8 +117,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=74';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=74';
+} from './views-schedule.js?v=75';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=75';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -127,7 +130,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=74';
+} from './views-annual.js?v=75';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -141,7 +144,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=74';
+} from './transit.js?v=75';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -166,8 +169,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=74';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=74';
+} from './modals.js?v=75';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=75';
 
 let isLoggingInNow = false;
 
@@ -1023,6 +1026,10 @@ $('btnRefreshLogs')?.addEventListener('click', () => {
   loadActivityLogs();
 });
 
+$('btnClearAllLogs')?.addEventListener('click', () => {
+  clearAllActivityLogs();
+});
+
 let lastIsMobile = window.innerWidth <= 960;
 
 window.addEventListener('resize', () => {
@@ -1037,7 +1044,7 @@ window.addEventListener('resize', () => {
       renderSchedulesTab();
     }
   }
-});
+}, { passive: true });
 
 $('stfTeam')?.addEventListener('change', (e) => {
   const val = e.target.value;
@@ -1439,6 +1446,8 @@ $('btnExportJson').addEventListener('click', () => {
 $('btnResetMonthAssign').addEventListener('click', () => runAssignmentReset('month'));
 
 $('btnResetAllAssign').addEventListener('click', () => runAssignmentReset('all'));
+$('btnMarkAllStaffNotifsRead')?.addEventListener('click', () => runGlobalNotifsCleanup('read'));
+$('btnDeleteAllStaffNotifs')?.addEventListener('click', () => runGlobalNotifsCleanup('delete'));
 
 // 팝업 내부 드래그 후 바깥에서 마우스를 뗄 때 닫히는 오동작 방지
 let backdropPointerDownId = '';
@@ -2155,6 +2164,113 @@ document.addEventListener('click', (e) => {
     } else if (col) {
       col.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    return;
+  }
+
+  const modalOtherNoneBtn = e.target.closest('[data-modal-other-depts-none]');
+  if (modalOtherNoneBtn) {
+    const user = getEffectiveUser();
+    if (!canMarkOtherDeptsNone(user)) return;
+    const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
+    let assignedCount = 0;
+    for (const dept of otherDepts) {
+      for (const t of dept.tasks) {
+        const cardKey = `${dept.key}_${t.key}`;
+        assignedCount += document.querySelectorAll(`input[name="assign_${cardKey}"]:checked`).length;
+      }
+    }
+    if (assignedCount > 0) {
+      const ok = await showAppConfirm(
+        '크리에이티브 · 마케팅 · A&R에 이미 배정된 담당자가 있습니다.\n타 부서 업무를 모두 "배정 없음"으로 일괄 변경할까요?',
+        { okText: '일괄 없음', cancelText: '취소', danger: true }
+      );
+      if (!ok) return;
+    }
+    for (const dept of otherDepts) {
+      for (const t of dept.tasks) {
+        const cardKey = `${dept.key}_${t.key}`;
+        const card = document.querySelector(`[data-task-card="${cardKey}"]`);
+        if (card) {
+          card.querySelectorAll(`input[data-task-member="${cardKey}"]`).forEach((inp) => {
+            inp.checked = false;
+          });
+          const noneEl = card.querySelector(`[data-task-none="${cardKey}"]`);
+          if (noneEl) noneEl.checked = true;
+          const vWrap = card.querySelector(`[data-task-vehicle-wrap="${cardKey}"]`);
+          if (vWrap) {
+            vWrap.classList.add('hidden');
+            const vInp = vWrap.querySelector('[data-task-vehicle]');
+            if (vInp) vInp.value = '';
+            const lbl = vWrap.querySelector('[data-vehicle-label]');
+            if (lbl) lbl.textContent = '차량 선택 (없음)';
+            vWrap.querySelector('[data-vehicle-trigger]')?.classList.add('is-empty');
+            vWrap.querySelectorAll('.vehicle-option').forEach((b) =>
+              b.classList.toggle('selected', b.dataset.vehicleOpt === '')
+            );
+          }
+        }
+      }
+      const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
+      tabBtn?.querySelector('.dept-dot')?.remove();
+    }
+    modalOtherNoneBtn.classList.add('is-applied');
+    modalOtherNoneBtn.textContent = '타 부서 없음 적용됨 ✓';
+    showToast('타 부서(크리에이티브·마케팅·A&R) 배정 없음으로 설정했습니다. 저장을 눌러 반영하세요.');
+    return;
+  }
+
+  const qaOtherNoneBtn = e.target.closest('[data-qa-other-depts-none]');
+  if (qaOtherNoneBtn) {
+    const user = getEffectiveUser();
+    if (!canMarkOtherDeptsNone(user)) return;
+    const schId = qaOtherNoneBtn.dataset.qaOtherDeptsNone;
+    const targetSch = state.schedules.find((s) => s.id === schId);
+    if (!targetSch) return;
+
+    const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
+    let hasOtherAssigned = false;
+    for (const dept of otherDepts) {
+      const dd = targetSch.assignments?.[dept.key];
+      if (!dd) continue;
+      for (const t of dept.tasks) {
+        const td = dd[t.key];
+        if (td && !td.none && Array.isArray(td.members) && td.members.length > 0) {
+          hasOtherAssigned = true;
+          break;
+        }
+      }
+      if (hasOtherAssigned) break;
+    }
+    if (hasOtherAssigned) {
+      const ok = await showAppConfirm(
+        '크리에이티브 · 마케팅 · A&R에 이미 배정된 담당자가 있습니다.\n타 부서 업무를 모두 "배정 없음"으로 일괄 변경할까요?',
+        { okText: '일괄 없음', cancelText: '취소', danger: true }
+      );
+      if (!ok) return;
+    }
+
+    const prevSnapshot = JSON.parse(JSON.stringify(targetSch));
+    const nextAssignments = cloneScheduleAssignments(targetSch);
+    for (const dept of otherDepts) {
+      if (!nextAssignments[dept.key]) nextAssignments[dept.key] = {};
+      for (const t of dept.tasks) {
+        nextAssignments[dept.key][t.key] = {
+          none: true,
+          members: [],
+          ...(t.vehicle ? { vehicle: '' } : {}),
+        };
+      }
+    }
+    const nextManagers = rebuildManagersFromAssignments(nextAssignments);
+    queueCoalescedQaWrite({
+      prevItem: prevSnapshot,
+      nextManagers,
+      nextAssignments,
+      deptKey: 'management',
+      logKey: '__other_depts_none__',
+      logPart: '타 부서(크리에이티브·마케팅·A&R) 일괄 없음',
+      toastText: '타 부서 배정 일괄 없음 처리 완료',
+    });
     return;
   }
 

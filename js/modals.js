@@ -16,11 +16,12 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=74';
+} from './firebase-state.js?v=75';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
   canManageVehicleLoans,
+  canMarkOtherDeptsNone,
   dateBadgeHtml,
   esc,
   findScheduleById,
@@ -53,10 +54,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=74';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=74';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=74';
-import { updateScheduleMapLinks } from './transit.js?v=74';
+} from './utils.js?v=75';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=75';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=75';
+import { updateScheduleMapLinks } from './transit.js?v=75';
 
 let lockedScrollY = 0;
 
@@ -512,7 +513,20 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
     return `<div class="dept-panel ${dept.key === defaultDeptKey ? '' : 'hidden'}" data-dept-panel="${dept.key}">${tasksHtml}</div>`;
   }).join('');
 
-  box.innerHTML = `<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
+  const showOtherDeptsNoneBtn = canModifyManagers && canMarkOtherDeptsNone(user);
+  const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
+  const otherDeptsAlreadyNone = otherDepts.every((d) =>
+    d.tasks.every((t) => Boolean(saved?.[d.key]?.[t.key]?.none))
+  );
+  const otherNoneBarHtml = showOtherDeptsNoneBtn
+    ? `
+      <div class="modal-other-none-bar">
+        <span class="modal-other-none-hint">크리에이티브 · 마케팅 · A&amp;R 배정 불필요 시</span>
+        <button type="button" class="btn btn-sm btn-other-none ${otherDeptsAlreadyNone ? 'is-applied' : ''}" data-modal-other-depts-none="1">${otherDeptsAlreadyNone ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
+      </div>
+    `
+    : '';
+  box.innerHTML = `${otherNoneBarHtml}<div class="dept-tabs">${tabsHtml}</div>${panelsHtml}`;
 }
 
 export function updateVisibilityHint(vis, teamKey, creatorRole = '') {
