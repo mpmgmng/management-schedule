@@ -1968,3 +1968,10 @@
     border-top-color: rgba(255, 255, 255, 0.08);
   }
 }
+
+/* [v87] 다크모드 '타 부서 배정 완료 ✓' 버튼 */
+[data-theme="dark"] .btn-other-none.is-complete {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}

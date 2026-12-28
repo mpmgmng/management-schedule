@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=85';
+} from './firebase-state.js?v=87';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=85';
+} from './utils.js?v=87';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=85';
+} from './data-sync.js?v=87';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -121,8 +121,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=85';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=85';
+} from './views-schedule.js?v=87';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=87';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -134,7 +134,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=85';
+} from './views-annual.js?v=87';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -148,7 +148,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=85';
+} from './transit.js?v=87';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -173,8 +173,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=85';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=85';
+} from './modals.js?v=87';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=87';
 
 let isLoggingInNow = false;
 
@@ -1556,19 +1556,31 @@ function syncModalDeptTabAndOtherBtn() {
     const others = DEPT_TASKS.filter((d) => d.key !== 'management');
     let emptyCnt = 0;
     let noneCnt = 0;
+    let assignedCnt = 0;
     for (const d of others) {
       for (const t of d.tasks) {
         const ck = `${d.key}_${t.key}`;
         const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
         const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-        if (isNone) noneCnt++;
-        else if (checkedCnt === 0) emptyCnt++;
+        const otherOn = Boolean(document.querySelector(`[data-task-other-toggle="${ck}"]`)?.checked);
+        const otherVal = String(document.querySelector(`[data-task-other-input="${ck}"]`)?.value || '').trim();
+        const hasAssigned = !isNone && (checkedCnt > 0 || (otherOn && otherVal.length > 0));
+        if (hasAssigned) assignedCnt++;
+        else if (isNone) noneCnt++;
+        else emptyCnt++;
       }
     }
-    const applied = emptyCnt === 0 && noneCnt > 0;
-    otherBtn.dataset.otherNoneApplied = applied ? '1' : '0';
-    otherBtn.classList.toggle('is-applied', applied);
-    otherBtn.textContent = applied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음';
+    const nextState = emptyCnt > 0 ? 'pending' : assignedCnt > 0 ? 'complete' : 'none';
+    otherBtn.dataset.otherNoneState = nextState;
+    otherBtn.dataset.otherNoneApplied = nextState === 'none' ? '1' : '0';
+    otherBtn.classList.toggle('is-complete', nextState === 'complete');
+    otherBtn.classList.toggle('is-applied', nextState === 'none');
+    otherBtn.textContent =
+      nextState === 'complete'
+        ? '타 부서 배정 완료 ✓'
+        : nextState === 'none'
+          ? '타 부서 없음 적용됨 ✓'
+          : '타 부서 배정 없음';
   }
 }
 
@@ -2391,7 +2403,7 @@ document.addEventListener('click', async (e) => {
       syncModalDeptTabAndOtherBtn();
       showToast('타 부서 배정 없음 설정을 해제했습니다. 저장을 눌러 반영하세요.');
     } else {
-      showToast('타 부서에 이미 담당자가 모두 배정되어 있습니다.');
+      showToast('타 부서 모든 업무에 담당자가 수동 배정 완료되어 있습니다.');
     }
     return;
   }

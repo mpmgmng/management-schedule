@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=85';
+} from './firebase-state.js?v=87';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=85';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=85';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=85';
-import { updateScheduleMapLinks } from './transit.js?v=85';
+} from './utils.js?v=87';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=87';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=87';
+import { updateScheduleMapLinks } from './transit.js?v=87';
 
 let lockedScrollY = 0;
 
@@ -548,21 +548,31 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
 
   const showOtherDeptsNoneBtn = canModifyManagers && canMarkOtherDeptsNone(user);
   const otherDepts = DEPT_TASKS.filter((d) => d.key !== 'management');
-  const otherDeptsAllResolved = otherDepts.every((d) =>
-    d.tasks.every((t) => {
+  let otherEmptyCnt = 0;
+  let otherNoneCnt = 0;
+  let otherAssignedCnt = 0;
+  for (const d of otherDepts) {
+    for (const t of d.tasks) {
       const td = saved?.[d.key]?.[t.key];
-      return Boolean(isTaskEffectivelyNone(saved?.[d.key], d.key, t.key) || (Array.isArray(td?.members) && td.members.length > 0) || Boolean(getTaskCustomText(td)));
-    })
-  );
-  const otherDeptsHasNone = otherDepts.some((d) =>
-    d.tasks.some((t) => isTaskEffectivelyNone(saved?.[d.key], d.key, t.key))
-  );
-  const otherNoneApplied = otherDeptsAllResolved && otherDeptsHasNone;
+      const hasAssigned = Boolean(td && !td.none && ((Array.isArray(td.members) && td.members.length > 0) || Boolean(getTaskCustomText(td))));
+      if (hasAssigned) otherAssignedCnt++;
+      else if (isTaskEffectivelyNone(saved?.[d.key], d.key, t.key)) otherNoneCnt++;
+      else otherEmptyCnt++;
+    }
+  }
+  const otherState = otherEmptyCnt > 0 ? 'pending' : otherAssignedCnt > 0 ? 'complete' : 'none';
+  const otherBtnCls = otherState === 'complete' ? 'is-complete' : otherState === 'none' ? 'is-applied' : '';
+  const otherBtnLabel =
+    otherState === 'complete'
+      ? '타 부서 배정 완료 ✓'
+      : otherState === 'none'
+        ? '타 부서 없음 적용됨 ✓'
+        : '타 부서 배정 없음';
   const otherNoneBarHtml = showOtherDeptsNoneBtn
     ? `
       <div class="modal-other-none-bar">
         <span class="modal-other-none-hint">수동 배정 인원은 유지 · 빈 타 부서 업무만 일괄 없음</span>
-        <button type="button" class="btn btn-sm btn-other-none ${otherNoneApplied ? 'is-applied' : ''}" data-modal-other-depts-none="1" data-other-none-applied="${otherNoneApplied ? '1' : '0'}" data-other-none-touched="0">${otherNoneApplied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음'}</button>
+        <button type="button" class="btn btn-sm btn-other-none ${otherBtnCls}" data-modal-other-depts-none="1" data-other-none-state="${otherState}" data-other-none-applied="${otherState === 'none' ? '1' : '0'}" data-other-none-touched="0">${otherBtnLabel}</button>
       </div>
     `
     : '';
