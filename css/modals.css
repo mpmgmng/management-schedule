@@ -3335,3 +3335,203 @@
     height: 15px;
   }
 }
+
+/* =========================================================
+   [v79] 모달 부서 탭 '없음' 배지 수직 정중앙 정렬 &
+         스케줄 뷰 2단 컬러 도트 상태 칩 (O/X 제거, .dept-chip 규격 통일)
+   ========================================================= */
+/* 1) 배정 영역 및 배지 수직 중앙 정렬 (views.css / modals.css 선행 규칙 최종 덮어쓰기) */
+.dept-assign-wrap,
+.week-card-foot .dept-assign-wrap {
+  align-items: center;
+}
+.schedule-row td:last-child {
+  vertical-align: middle;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 8px;
+  line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.badge-none-confirmed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  line-height: 1;
+  vertical-align: middle;
+}
+.qa-other-none-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+/* 2) 스케줄 등록/수정 팝업 부서 탭 + '없음' 배지 수직 정중앙 정렬 */
+.dept-tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 4px;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.dept-tab-btn .dept-tab-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dept-tab-btn .dept-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin: 0;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.dept-tab-btn .dept-none-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 5px;
+  margin: 0;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transform: translateY(-0.5px);
+}
+.dept-tab-btn.active .dept-none-tag {
+  background: #e2e8f0;
+  color: #475569;
+}
+@media (max-width: 480px) {
+  .dept-tab-btn {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 2px;
+    gap: 2px;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+  .dept-tab-btn .dept-none-tag {
+    height: 14px;
+    padding: 0 3.5px;
+    font-size: 8.5px;
+  }
+}
+
+/* 3) 스케줄 뷰 2단 컬러 도트 상태 칩 (.dept-chip과 동일한 2단 구조·높이·여백) */
+.dept-status-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  line-height: 1.2;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+.dept-status-chip.is-none {
+  border-style: dashed;
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+.dept-status-chip.is-need {
+  border-style: solid;
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+.dept-status-chip.is-need.is-my-dept {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+.dept-status-chip .dsc-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: #64748b;
+}
+.dept-status-chip.is-need .dsc-label {
+  color: #b45309;
+}
+.dept-status-chip .dsc-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #475569;
+}
+.dept-status-chip.is-need .dsc-list {
+  color: #78350f;
+}
+.dept-status-chip .dsc-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.dept-status-chip .dsc-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dept-status-chip .dsc-dot.dept-management { background: var(--team-management-accent); }
+.dept-status-chip .dsc-dot.dept-creative { background: var(--team-creative-accent); }
+.dept-status-chip .dsc-dot.dept-marketing { background: var(--team-marketing-accent); }
+.dept-status-chip .dsc-dot.dept-anr { background: var(--team-anr-accent); }
+.dept-status-chip.is-none .dsc-dot {
+  opacity: 0.72;
+}
+.dept-status-chip .dsc-sep {
+  opacity: 0.38;
+  font-weight: 800;
+  user-select: none;
+}
+.week-card-foot .dept-status-chip {
+  padding: 4px 8px;
+}
+.week-card-foot .dept-status-chip .dsc-list {
+  font-size: 10.5px;
+  gap: 2px 4px;
+}

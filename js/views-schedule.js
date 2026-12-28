@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=78';
+} from './firebase-state.js?v=79';
 import {
   changeBadgeHtml,
   computeConflicts,
@@ -58,12 +58,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=78';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=78';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=78';
-import { renderAnnualTab } from './views-annual.js?v=78';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=78';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=78';
+} from './utils.js?v=79';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=79';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=79';
+import { renderAnnualTab } from './views-annual.js?v=79';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=79';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=79';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -542,38 +542,45 @@ export function cancelledBadgeHtml(s) {
   return parts.join('');
 }
 
-const DEPT_SHORT_LABELS = {
-  management: '매',
-  creative: '크',
-  marketing: '마',
-  anr: 'A',
-};
+function renderDeptStatusChip(kind, depts, isMyDept = false) {
+  if (!depts || depts.length === 0) return '';
+  const isNone = kind === 'none';
+  const label = isNone ? '배정 없음' : '배정 필요';
+  const titleText = `${depts.map((d) => d.label).join(' · ')} ${label}`;
+  const itemsHtml = depts
+    .map((d) => `<span class="dsc-item"><i class="dsc-dot dept-${d.key}" aria-hidden="true"></i>${esc(d.label)}</span>`)
+    .join('<span class="dsc-sep" aria-hidden="true">·</span>');
+  return `<span class="dept-status-chip ${isNone ? 'is-none' : 'is-need'} ${isMyDept ? 'is-my-dept' : ''}" title="${esc(titleText)}"><span class="dsc-label">${label}</span><span class="dsc-list">${itemsHtml}</span></span>`;
+}
 
-function buildDeptMiniStatusHtml(s, curUser, assignedDeptKeys) {
+function buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys) {
   if (!s || isInfoOnly(s) || isCancelledSchedule(s) || s.visibility === 'private') return '';
   const todayStr = getTodayKstStr();
   const isUpcoming = !s.date || s.date >= todayStr;
   const canSeeAllNeeded = canAssignAllDepartments(curUser);
   const ownLeadDept = getOwnLeadDeptDef(curUser);
 
-  const miniBadges = [];
+  const needDepts = [];
+  const noneDepts = [];
+  let hasOwnNeed = false;
+
   for (const dept of DEPT_TASKS) {
     if (assignedDeptKeys.has(dept.key)) continue;
     const st = getDeptAssignmentState(s, dept.key);
-    const shortLbl = DEPT_SHORT_LABELS[dept.key] || dept.label.slice(0, 1);
     const isMyOwnDept = Boolean(ownLeadDept && ownLeadDept.key === dept.key);
 
     if (st === 'none') {
-      miniBadges.push(
-        `<span class="dept-mini-badge dept-${dept.key} is-none ${isMyOwnDept ? 'is-my-dept' : ''}" title="${esc(dept.label)} · 배정 없음"><span class="dm-code">${shortLbl}</span><span class="dm-mark">X</span></span>`
-      );
+      noneDepts.push(dept);
     } else if (isUpcoming && (isMyOwnDept || canSeeAllNeeded)) {
-      miniBadges.push(
-        `<span class="dept-mini-badge dept-${dept.key} is-need ${isMyOwnDept ? 'is-my-dept' : ''}" title="${esc(dept.label)} · 배정 필요"><span class="dm-code">${shortLbl}</span><span class="dm-mark">O</span></span>`
-      );
+      needDepts.push(dept);
+      if (isMyOwnDept) hasOwnNeed = true;
     }
   }
-  return miniBadges.length > 0 ? `<span class="dept-mini-strip">${miniBadges.join('')}</span>` : '';
+
+  const parts = [];
+  if (needDepts.length > 0) parts.push(renderDeptStatusChip('need', needDepts, hasOwnNeed));
+  if (noneDepts.length > 0) parts.push(renderDeptStatusChip('none', noneDepts, false));
+  return parts.join('');
 }
 
 export function managerCellHtml(s) {
@@ -630,8 +637,8 @@ export function managerCellHtml(s) {
   );
 
   if (chips.length > 0 || hasAnyNoneDept) {
-    const miniStrip = buildDeptMiniStatusHtml(s, curUser, assignedDeptKeys);
-    if (miniStrip) chips.push(miniStrip);
+    const statusChips = buildDeptStatusChipsHtml(s, curUser, assignedDeptKeys);
+    if (statusChips) chips.push(statusChips);
     if (chips.length > 0) {
       return `<div class="dept-assign-wrap">${chips.join('')}</div>`;
     }
@@ -639,16 +646,15 @@ export function managerCellHtml(s) {
 
   if ((s.managers || []).length > 0) {
     const legacyAssigned = new Set(['management']);
-    const miniStrip = buildDeptMiniStatusHtml(s, curUser, legacyAssigned);
-    return miniStrip
-      ? `<div class="dept-assign-wrap"><span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>${miniStrip}</div>`
+    const statusChips = buildDeptStatusChipsHtml(s, curUser, legacyAssigned);
+    return statusChips
+      ? `<div class="dept-assign-wrap"><span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>${statusChips}</div>`
       : `<span class="badge badge-assigned">${esc(s.managers.join(' · '))}</span>`;
   }
 
   const ownLeadDept = !isCancelledSchedule(s) ? getOwnLeadDeptDef(curUser) : null;
   if (ownLeadDept && (!s.date || s.date >= getTodayKstStr())) {
-    const shortLbl = DEPT_SHORT_LABELS[ownLeadDept.key] || ownLeadDept.label.slice(0, 1);
-    return `<div class="dept-assign-wrap"><span class="badge badge-unassigned">미배정</span><span class="dept-mini-badge dept-${ownLeadDept.key} is-need is-my-dept" title="${esc(ownLeadDept.label)} · 배정 필요"><span class="dm-code">${shortLbl}</span><span class="dm-mark">O</span></span></div>`;
+    return `<div class="dept-assign-wrap"><span class="badge badge-unassigned">미배정</span>${renderDeptStatusChip('need', [ownLeadDept], true)}</div>`;
   }
   return '<span class="badge badge-unassigned">미배정</span>';
 }

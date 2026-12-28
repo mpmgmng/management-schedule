@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=78';
+} from './firebase-state.js?v=79';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -73,7 +73,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=78';
+} from './utils.js?v=79';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -92,7 +92,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=78';
+} from './data-sync.js?v=79';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -118,8 +118,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=78';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=78';
+} from './views-schedule.js?v=79';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=79';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -131,7 +131,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=78';
+} from './views-annual.js?v=79';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -145,7 +145,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=78';
+} from './transit.js?v=79';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -170,8 +170,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=78';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=78';
+} from './modals.js?v=79';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=79';
 
 let isLoggingInNow = false;
 
@@ -1506,6 +1506,54 @@ document.addEventListener('pointerdown', (e) => {
   backdropPointerDownId = e.target?.classList?.contains('modal-backdrop') ? e.target.id : '';
 });
 
+function syncModalDeptTabAndOtherBtn() {
+  for (const dept of DEPT_TASKS) {
+    let hasMember = false;
+    let allNone = true;
+    for (const t of dept.tasks) {
+      const ck = `${dept.key}_${t.key}`;
+      const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
+      const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
+      if (checkedCnt > 0 && !isNone) hasMember = true;
+      if (!isNone) allNone = false;
+    }
+    const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
+    if (tabBtn) {
+      tabBtn.querySelector('.dept-dot')?.remove();
+      tabBtn.querySelector('.dept-none-tag')?.remove();
+      if (hasMember) {
+        const dot = document.createElement('span');
+        dot.className = 'dept-dot';
+        tabBtn.appendChild(dot);
+      } else if (allNone) {
+        const tag = document.createElement('span');
+        tag.className = 'dept-none-tag';
+        tag.textContent = '없음';
+        tabBtn.appendChild(tag);
+      }
+    }
+  }
+  const otherBtn = document.querySelector('[data-modal-other-depts-none]');
+  if (otherBtn) {
+    const others = DEPT_TASKS.filter((d) => d.key !== 'management');
+    let emptyCnt = 0;
+    let noneCnt = 0;
+    for (const d of others) {
+      for (const t of d.tasks) {
+        const ck = `${d.key}_${t.key}`;
+        const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
+        const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
+        if (isNone) noneCnt++;
+        else if (checkedCnt === 0) emptyCnt++;
+      }
+    }
+    const applied = emptyCnt === 0 && noneCnt > 0;
+    otherBtn.dataset.otherNoneApplied = applied ? '1' : '0';
+    otherBtn.classList.toggle('is-applied', applied);
+    otherBtn.textContent = applied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음';
+  }
+}
+
 // 전역 이벤트 위임
 document.addEventListener('click', async (e) => {
   const monthShiftBtn = e.target.closest('[data-month-shift]');
@@ -2215,54 +2263,6 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  const syncModalDeptTabAndOtherBtn = () => {
-    for (const dept of DEPT_TASKS) {
-      let hasMember = false;
-      let allNone = true;
-      for (const t of dept.tasks) {
-        const ck = `${dept.key}_${t.key}`;
-        const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
-        const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-        if (checkedCnt > 0 && !isNone) hasMember = true;
-        if (!isNone) allNone = false;
-      }
-      const tabBtn = document.querySelector(`[data-dept-tab="${dept.key}"]`);
-      if (tabBtn) {
-        tabBtn.querySelector('.dept-dot')?.remove();
-        tabBtn.querySelector('.dept-none-tag')?.remove();
-        if (hasMember) {
-          const dot = document.createElement('span');
-          dot.className = 'dept-dot';
-          tabBtn.appendChild(dot);
-        } else if (allNone) {
-          const tag = document.createElement('span');
-          tag.className = 'dept-none-tag';
-          tag.textContent = '없음';
-          tabBtn.appendChild(tag);
-        }
-      }
-    }
-    const otherBtn = document.querySelector('[data-modal-other-depts-none]');
-    if (otherBtn) {
-      const others = DEPT_TASKS.filter((d) => d.key !== 'management');
-      let emptyCnt = 0;
-      let noneCnt = 0;
-      for (const d of others) {
-        for (const t of d.tasks) {
-          const ck = `${d.key}_${t.key}`;
-          const checkedCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
-          const isNone = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-          if (isNone) noneCnt++;
-          else if (checkedCnt === 0) emptyCnt++;
-        }
-      }
-      const applied = emptyCnt === 0 && noneCnt > 0;
-      otherBtn.dataset.otherNoneApplied = applied ? '1' : '0';
-      otherBtn.classList.toggle('is-applied', applied);
-      otherBtn.textContent = applied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음';
-    }
-  };
-
   const modalOtherNoneBtn = e.target.closest('[data-modal-other-depts-none]');
   if (modalOtherNoneBtn) {
     const user = getEffectiveUser();
@@ -2573,53 +2573,7 @@ document.addEventListener('change', async (e) => {
         resetVehicleUI(vWrap);
       }
     }
-    const deptKeyChanged = cardKey.split('_')[0];
-    const deptDefChanged = DEPT_TASKS.find((d) => d.key === deptKeyChanged);
-    if (deptDefChanged) {
-      let hasM = false;
-      let allN = true;
-      for (const t of deptDefChanged.tasks) {
-        const ck = `${deptDefChanged.key}_${t.key}`;
-        const cCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
-        const isN = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-        if (cCnt > 0 && !isN) hasM = true;
-        if (!isN) allN = false;
-      }
-      const tabBtn = document.querySelector(`[data-dept-tab="${deptKeyChanged}"]`);
-      if (tabBtn) {
-        tabBtn.querySelector('.dept-dot')?.remove();
-        tabBtn.querySelector('.dept-none-tag')?.remove();
-        if (hasM) {
-          const dot = document.createElement('span');
-          dot.className = 'dept-dot';
-          tabBtn.appendChild(dot);
-        } else if (allN) {
-          const tag = document.createElement('span');
-          tag.className = 'dept-none-tag';
-          tag.textContent = '없음';
-          tabBtn.appendChild(tag);
-        }
-      }
-    }
-    const otherBtn = document.querySelector('[data-modal-other-depts-none]');
-    if (otherBtn) {
-      const others = DEPT_TASKS.filter((d) => d.key !== 'management');
-      let eCnt = 0;
-      let nCnt = 0;
-      for (const d of others) {
-        for (const t of d.tasks) {
-          const ck = `${d.key}_${t.key}`;
-          const cCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
-          const isN = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-          if (isN) nCnt++;
-          else if (cCnt === 0) eCnt++;
-        }
-      }
-      const applied = eCnt === 0 && nCnt > 0;
-      otherBtn.dataset.otherNoneApplied = applied ? '1' : '0';
-      otherBtn.classList.toggle('is-applied', applied);
-      otherBtn.textContent = applied ? '타 부서 없음 적용됨 ✓' : '타 부서 배정 없음';
-    }
+    syncModalDeptTabAndOtherBtn();
     return;
   }
 
@@ -2641,34 +2595,7 @@ document.addEventListener('change', async (e) => {
         vWrap.classList.toggle('hidden', !hasInternal);
         if (!hasInternal) resetVehicleUI(vWrap);
       }
-      const deptKeyChanged = cardKey.split('_')[0];
-      const deptDefChanged = DEPT_TASKS.find((d) => d.key === deptKeyChanged);
-      if (deptDefChanged) {
-        let hasM = false;
-        let allN = true;
-        for (const t of deptDefChanged.tasks) {
-          const ck = `${deptDefChanged.key}_${t.key}`;
-          const cCnt = document.querySelectorAll(`input[name="assign_${ck}"]:checked`).length;
-          const isN = Boolean(document.querySelector(`[data-task-none="${ck}"]`)?.checked);
-          if (cCnt > 0 && !isN) hasM = true;
-          if (!isN) allN = false;
-        }
-        const tabBtn = document.querySelector(`[data-dept-tab="${deptKeyChanged}"]`);
-        if (tabBtn) {
-          tabBtn.querySelector('.dept-dot')?.remove();
-          tabBtn.querySelector('.dept-none-tag')?.remove();
-          if (hasM) {
-            const dot = document.createElement('span');
-            dot.className = 'dept-dot';
-            tabBtn.appendChild(dot);
-          } else if (allN) {
-            const tag = document.createElement('span');
-            tag.className = 'dept-none-tag';
-            tag.textContent = '없음';
-            tabBtn.appendChild(tag);
-          }
-        }
-      }
+      syncModalDeptTabAndOtherBtn();
     }
     return;
   }

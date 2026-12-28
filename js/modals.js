@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=78';
+} from './firebase-state.js?v=79';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -56,10 +56,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=78';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=78';
-import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=78';
-import { updateScheduleMapLinks } from './transit.js?v=78';
+} from './utils.js?v=79';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=79';
+import { getTeamSortedMembers, hideDeptTooltip } from './views-schedule.js?v=79';
+import { updateScheduleMapLinks } from './transit.js?v=79';
 
 let lockedScrollY = 0;
 
@@ -411,7 +411,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
       : isAllNone
         ? '<span class="dept-none-tag">없음</span>'
         : '';
-    return `<button type="button" class="dept-tab-btn dept-${dept.key} ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}">${dept.label}${statusIndicator}</button>`;
+    return `<button type="button" class="dept-tab-btn dept-${dept.key} ${dept.key === defaultDeptKey ? 'active' : ''}" data-dept-tab="${dept.key}"><span class="dept-tab-label">${dept.label}</span>${statusIndicator}</button>`;
   }).join('');
 
   const panelsHtml = DEPT_TASKS.map((dept) => {

@@ -1912,40 +1912,41 @@
   color: #94a3b8;
 }
 
-/* [v77] 다크모드 부서 팀장용 '배정 필요' / '배정 없음' 배지 & 모달 탭 '없음' 태그 */
-[data-theme="dark"] .badge-dept-needed {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fcd34d;
-  border-color: rgba(251, 191, 36, 0.42);
-}
-[data-theme="dark"] .badge-dept-none {
+/* [v79] 다크모드 모달 탭 '없음' 태그 & 2단 컬러 도트 상태 칩 */
+[data-theme="dark"] .badge-none-confirmed {
   background: var(--surface-3);
   color: #94a3b8;
   border-color: var(--border);
 }
-[data-theme="dark"] .dept-none-tag {
+[data-theme="dark"] .dept-tab-btn .dept-none-tag {
   background: #334155;
+  color: #cbd5e1;
+}
+[data-theme="dark"] .dept-tab-btn.active .dept-none-tag {
+  background: #334155;
+  color: #e2e8f0;
+}
+[data-theme="dark"] .dept-status-chip.is-none {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: #334155;
+}
+[data-theme="dark"] .dept-status-chip.is-none .dsc-label {
   color: #94a3b8;
 }
-
-/* [v78] 다크모드 팀 컬러 O/X 간소화 상태 칩 */
-[data-theme="dark"] .dept-mini-badge.is-none.dept-management {
-  background: rgba(14, 165, 233, 0.1);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.32);
+[data-theme="dark"] .dept-status-chip.is-none .dsc-list {
+  color: #cbd5e1;
 }
-[data-theme="dark"] .dept-mini-badge.is-none.dept-creative {
-  background: rgba(236, 72, 153, 0.1);
-  color: #f9a8d4;
-  border-color: rgba(244, 114, 182, 0.32);
+[data-theme="dark"] .dept-status-chip.is-need {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.42);
 }
-[data-theme="dark"] .dept-mini-badge.is-none.dept-marketing {
-  background: rgba(16, 185, 129, 0.1);
-  color: #6ee7b7;
-  border-color: rgba(52, 211, 153, 0.32);
+[data-theme="dark"] .dept-status-chip.is-need.is-my-dept {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3);
 }
-[data-theme="dark"] .dept-mini-badge.is-none.dept-anr {
-  background: rgba(245, 158, 11, 0.1);
+[data-theme="dark"] .dept-status-chip.is-need .dsc-label {
   color: #fcd34d;
-  border-color: rgba(251, 191, 36, 0.32);
+}
+[data-theme="dark"] .dept-status-chip.is-need .dsc-list {
+  color: #fde68a;
 }
