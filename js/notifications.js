@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=81';
+} from './firebase-state.js?v=82';
 import {
   canUserSeeSchedule,
   computeConflicts,
@@ -50,38 +50,30 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=81';
+} from './utils.js?v=82';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=81';
+} from './data-sync.js?v=82';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=81';
-import { getDeptTaskCompletion } from './views-manage.js?v=81';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=81';
+} from './views-schedule.js?v=82';
+import { getDeptTaskCompletion } from './views-manage.js?v=82';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=82';
 
 // =========================================================
-// 개인 알림함 · 업데이트 소식 · 리치 인앱 팝업 · 매일 10:00 오늘 일정 브리핑
+// 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)
 // =========================================================
 const RELEASE_SEEN_KEY = 'mpmg_last_seen_release_v1';
 const RELEASE_CACHE_KEY = 'mpmg_release_notes_cache_v1';
 const RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
 const QA_PUSH_DEBOUNCE_MS = 4000;
-const DAILY_BRIEFING_HOUR_KST = 10;
-const EVENING_BRIEFING_HOUR_KST = 18;
-const EVENING_BRIEFING_MIN_KST = 30;
-const DAILY_BRIEFING_STORAGE_PREFIX = 'mpmg_daily_briefing_10am_v1_';
-const EVENING_BRIEFING_STORAGE_PREFIX = 'mpmg_tomorrow_briefing_1830_v1_';
-const UNASSIGNED_BRIEFING_STORAGE_PREFIX = 'mpmg_unassigned_briefing_10am_v1_';
-const POPUP_SHOWN_IDS_KEY_PREFIX = 'mpmg_popup_shown_ids_v1_';
 const NOTIF_DOCK_COLLAPSED_KEY = 'mpmg_notif_dock_collapsed_v1';
 const DESKTOP_DOCK_MIN_WIDTH = 1120;
-const MAX_VISIBLE_POPUPS = 3;
 
 const qaPushPendingMap = new Map();
 
@@ -91,15 +83,6 @@ let landingParamsConsumed = false;
 let activeNotifDocEmail = '';
 let lastReleaseFetchAt = 0;
 let notifFilterMode = 'all';
-let notifBannerDismissedSig = '';
-let notifInitialSnapshotDone = false;
-let notifServerSynced = false;
-let notifLiveReady = false;
-let dailyBriefingFallbackTimer = 0;
-let knownNotifIds = new Set();
-let urgentIntroShownEmail = '';
-const recentPopupSigMap = new Map();
-let dailyBriefingTimerId = 0;
 let dockResizeTimer = 0;
 let notifBriefingScope = 'today';
 let mobileBriefingOpen = false;
@@ -110,47 +93,16 @@ function formatNotificationScheduleLabel(artistCode, rawTitle) {
   return formatScheduleDisplayTitle(artistCode, rawTitle);
 }
 
-function getKstNowParts() {
-  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const dow = kst.getUTCDay(); // 0=일, 6=토
-  return {
-    ymd: kst.toISOString().slice(0, 10),
-    hour: kst.getUTCHours(),
-    minute: kst.getUTCMinutes(),
-    dow,
-    isWeekday: dow >= 1 && dow <= 5,
-  };
-}
-
 function isCreativeAppNotif(n) {
   const tag = String(n?.tag || '');
   const title = String(n?.title || '');
   return tag.startsWith('cr-') || title.startsWith('[크리에이티브]');
 }
 
-function loadPopupShownIdSet(docId) {
-  if (!docId) return new Set();
-  try {
-    const raw = localStorage.getItem(`${POPUP_SHOWN_IDS_KEY_PREFIX}${docId}`);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed : []);
-  } catch (_) {
-    return new Set();
-  }
-}
-
-function markPopupIdsShown(docId, ids) {
-  if (!docId || !Array.isArray(ids) || ids.length === 0) return;
-  try {
-    const key = `${POPUP_SHOWN_IDS_KEY_PREFIX}${docId}`;
-    const prev = Array.from(loadPopupShownIdSet(docId));
-    const merged = [...prev];
-    for (const id of ids) {
-      const s = String(id || '').trim();
-      if (s && !merged.includes(s)) merged.push(s);
-    }
-    localStorage.setItem(key, JSON.stringify(merged.slice(-80)));
-  } catch (_) {}
+function isUnassignedNotifItem(n) {
+  const tag = String(n?.tag || '');
+  const title = String(n?.title || '');
+  return /^unassigned-/i.test(tag) || /미배정/.test(title);
 }
 
 function msToKstYmd(ms) {
@@ -229,147 +181,6 @@ function formatNotifDisplayTitle(rawTitle, badge) {
 }
 
 // =========================================================
-// 접속 중 리치 인앱 팝업 카드
-// =========================================================
-function ensurePopupStackEl() {
-  let stack = $('inappNotifPopupStack');
-  if (!stack && document.body) {
-    stack = document.createElement('div');
-    stack.id = 'inappNotifPopupStack';
-    stack.className = 'inapp-popup-stack';
-    stack.setAttribute('aria-live', 'polite');
-    document.body.appendChild(stack);
-  }
-  return stack;
-}
-
-function dismissPopupCard(card) {
-  if (!card || card.dataset.closing === '1') return;
-  card.dataset.closing = '1';
-  if (card._closeTimer) {
-    clearTimeout(card._closeTimer);
-    card._closeTimer = 0;
-  }
-  card.classList.add('is-closing');
-  setTimeout(() => {
-    try { card.remove(); } catch (_) {}
-  }, 190);
-}
-
-function showRichNotifPopup(opts = {}) {
-  const stack = ensurePopupStackEl();
-  if (!stack) return;
-
-  const meta = getNotifVisualMeta(opts);
-  const badge = opts.badge || meta.badge;
-  const tone = opts.tone || meta.tone;
-  const durationMs = Number(opts.durationMs ?? meta.durationMs) || 5000;
-  const title = formatNotifDisplayTitle(opts.title || '알림', badge);
-  const body = String(opts.body || '');
-  const rawTag = String(opts.tag || '');
-  const isBriefingLike = /^d0-briefing-/i.test(rawTag) || /오늘\s*일정\s*브리핑/.test(String(opts.title || ''));
-  const dedupSig = isBriefingLike
-    ? `briefing|${getKstNowParts().ymd}`
-    : `${rawTag || title}|${body}`;
-  const nowMs = Date.now();
-  const prevShownAt = recentPopupSigMap.get(dedupSig) || 0;
-  if (nowMs - prevShownAt < 60 * 1000) return;
-  recentPopupSigMap.set(dedupSig, nowMs);
-  if (recentPopupSigMap.size > 40) {
-    const firstKey = recentPopupSigMap.keys().next().value;
-    if (firstKey !== undefined) recentPopupSigMap.delete(firstKey);
-  }
-  const notifId = String(opts.id || '');
-  const scheduleId = String(opts.scheduleId || '');
-  const urlStr = String(opts.url || '');
-  const jumpAction = String(opts.jumpAction || '');
-  const primaryLabel = String(opts.primaryLabel || (scheduleId ? '바로 보기' : (jumpAction ? '일정 보기' : '알림함')));
-  const canMarkRead = Boolean(opts.canMarkRead && notifId && !state.impersonateEmail && state.authUser?.email);
-
-  while (stack.children.length >= MAX_VISIBLE_POPUPS) {
-    dismissPopupCard(stack.firstElementChild);
-  }
-
-  const card = document.createElement('div');
-  card.className = `inapp-popup-card is-${tone}`;
-  card.setAttribute('role', 'status');
-  card.innerHTML = `
-    <div class="inapp-popup-head">
-      <div class="inapp-popup-head-left">
-        <span class="notif-type-badge is-${esc(tone)}">${esc(badge)}</span>
-        <span class="inapp-popup-title">${esc(title)}</span>
-      </div>
-      <button type="button" class="inapp-popup-close" data-popup-close="1" aria-label="팝업 닫기">×</button>
-    </div>
-    ${body ? `<div class="inapp-popup-body">${esc(body)}</div>` : ''}
-    <div class="inapp-popup-actions">
-      ${canMarkRead ? '<button type="button" class="inapp-popup-btn" data-popup-read="1">읽음</button>' : ''}
-      <button type="button" class="inapp-popup-btn is-primary" data-popup-open="1">${esc(primaryLabel)}</button>
-    </div>
-  `;
-
-  const scheduleAutoDismiss = (ms) => {
-    if (card._closeTimer) clearTimeout(card._closeTimer);
-    if (ms > 0) {
-      card._closeTimer = setTimeout(() => dismissPopupCard(card), ms);
-    }
-  };
-
-  card.addEventListener('mouseenter', () => {
-    if (card._closeTimer) {
-      clearTimeout(card._closeTimer);
-      card._closeTimer = 0;
-    }
-  });
-  card.addEventListener('mouseleave', () => {
-    if (card.dataset.closing !== '1') {
-      scheduleAutoDismiss(2600);
-    }
-  });
-
-  card.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-popup-close]')) {
-      dismissPopupCard(card);
-      return;
-    }
-    if (e.target.closest('[data-popup-read]')) {
-      dismissPopupCard(card);
-      if (canMarkRead) {
-        markNotificationsReadServer(state.authUser.email, [notifId]);
-      }
-      return;
-    }
-    if (e.target.closest('[data-popup-open]')) {
-      dismissPopupCard(card);
-      if (canMarkRead) {
-        markNotificationsReadServer(state.authUser.email, [notifId]);
-      }
-      if (scheduleId) {
-        await openScheduleByIdSafe(scheduleId);
-        return;
-      }
-      if (jumpAction) {
-        executeNotifSummaryJump(jumpAction);
-        return;
-      }
-      if (urlStr && urlStr.includes('tab=')) {
-        const m = urlStr.match(/tab=([a-z]+)/i);
-        if (m) {
-          applyLandingTab(m[1]);
-          renderAppShell();
-          renderActiveTab();
-          return;
-        }
-      }
-      openNotifCenter();
-    }
-  });
-
-  stack.appendChild(card);
-  scheduleAutoDismiss(durationMs);
-}
-
-// =========================================================
 // 서버 읽음 / 삭제 동기화 (worker-v47 호환)
 // =========================================================
 async function markNotificationsReadServer(email, notifIds) {
@@ -429,21 +240,7 @@ export function stopV42Listeners() {
     if (pending?.timer) clearTimeout(pending.timer);
   }
   qaPushPendingMap.clear();
-  if (dailyBriefingTimerId) {
-    clearInterval(dailyBriefingTimerId);
-    dailyBriefingTimerId = 0;
-  }
-  if (dailyBriefingFallbackTimer) {
-    clearTimeout(dailyBriefingFallbackTimer);
-    dailyBriefingFallbackTimer = 0;
-  }
-  notifInitialSnapshotDone = false;
-  notifServerSynced = false;
-  notifLiveReady = false;
-  knownNotifIds = new Set();
-  recentPopupSigMap.clear();
   activeNotifDocEmail = '';
-  urgentIntroShownEmail = '';
   state.notifications = [];
   state.releaseNotes = [];
   syncNotifDockLayout();
@@ -496,7 +293,6 @@ export function syncNotificationListenerForEffectiveUser() {
   const targetEmail = eff && eff.role !== 'admin' && eff.email ? eff.email.toLowerCase() : '';
   if (targetEmail === activeNotifDocEmail && (state.notifUnsub || !targetEmail)) {
     updateNotifBadgeUI();
-    if (notifServerSynced) maybeTriggerDaily10AmBriefing();
     return;
   }
   if (state.notifUnsub) {
@@ -505,15 +301,6 @@ export function syncNotificationListenerForEffectiveUser() {
   }
   activeNotifDocEmail = targetEmail;
   state.notifications = [];
-  notifInitialSnapshotDone = false;
-  notifServerSynced = false;
-  notifLiveReady = false;
-  if (dailyBriefingFallbackTimer) {
-    clearTimeout(dailyBriefingFallbackTimer);
-    dailyBriefingFallbackTimer = 0;
-  }
-  knownNotifIds = new Set();
-  notifBannerDismissedSig = '';
   updateNotifBadgeUI();
 
   if (!targetEmail) return;
@@ -523,15 +310,21 @@ export function syncNotificationListenerForEffectiveUser() {
     const cutoffMs = Date.now() - 30 * 86400 * 1000;
     const rawItems = snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : [];
     const sortedItems = rawItems
-      .filter((it) => it && it.id && (!it.createdAtMs || Number(it.createdAtMs) >= cutoffMs))
+      .filter(
+        (it) =>
+          it &&
+          it.id &&
+          !isUnassignedNotifItem(it) &&
+          (!it.createdAtMs || Number(it.createdAtMs) >= cutoffMs)
+      )
       .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
 
-    // 동일 날짜 중복 10:00 브리핑 태그(d0-briefing-YYYY-MM-DD) 1건으로 자동 정리
+    // 동일 날짜 중복 브리핑 태그(d0-briefing-YYYY-MM-DD / d1-briefing-YYYY-MM-DD) 1건으로 정리
     const seenBriefingTags = new Set();
     const nextList = [];
     for (const it of sortedItems) {
       const tag = String(it.tag || '');
-      if (/^d0-briefing-\d{4}-\d{2}-\d{2}$/.test(tag)) {
+      if (/^d[01]-briefing-\d{4}-\d{2}-\d{2}$/.test(tag)) {
         if (seenBriefingTags.has(tag)) continue;
         seenBriefingTags.add(tag);
       }
@@ -539,143 +332,14 @@ export function syncNotificationListenerForEffectiveUser() {
       if (nextList.length >= 30) break;
     }
 
-    const fromCache = Boolean(snap.metadata?.fromCache);
-    const wasLiveReady = notifLiveReady;
-    if (!fromCache) {
-      notifServerSynced = true;
-      if (dailyBriefingFallbackTimer) {
-        clearTimeout(dailyBriefingFallbackTimer);
-        dailyBriefingFallbackTimer = 0;
-      }
-    } else if (!notifServerSynced && !dailyBriefingFallbackTimer) {
-      dailyBriefingFallbackTimer = setTimeout(() => {
-        dailyBriefingFallbackTimer = 0;
-        notifServerSynced = true;
-        notifLiveReady = true;
-        maybeTriggerDaily10AmBriefing();
-      }, 2200);
-    }
-
-    const nowMs = Date.now();
-    const todayKstYmd = getKstNowParts().ymd;
-    const todayBriefingKey = `${DAILY_BRIEFING_STORAGE_PREFIX}${docId}_${todayKstYmd}`;
-    const tomorrowBriefingKey = `${EVENING_BRIEFING_STORAGE_PREFIX}${docId}_${todayKstYmd}`;
-    const unassignedBriefingKey = `${UNASSIGNED_BRIEFING_STORAGE_PREFIX}${docId}_${todayKstYmd}`;
-    const shownPopupIds = loadPopupShownIdSet(docId);
-
-    // [v80] 1) 최초 서버 동기화 시점: 최근 24시간 내 미노출 긴급 알림(충돌·취소·긴급 D-2)만 1회 표시
-    if (!wasLiveReady && notifServerSynced && !state.impersonateEmail) {
-      if (urgentIntroShownEmail !== targetEmail) {
-        urgentIntroShownEmail = targetEmail;
-        const recent24hCutoff = nowMs - 24 * 60 * 60 * 1000;
-        const urgentUnread = nextList.filter(
-          (n) =>
-            !n.read &&
-            !shownPopupIds.has(n.id) &&
-            !isCreativeAppNotif(n) &&
-            getNotifVisualMeta(n).urgent &&
-            (!n.createdAtMs || Number(n.createdAtMs) >= recent24hCutoff)
-        );
-        if (urgentUnread.length > 0) {
-          const top = urgentUnread[0];
-          const topMeta = getNotifVisualMeta(top);
-          const extra = urgentUnread.length > 1 ? ` 외 중요 알림 ${urgentUnread.length - 1}건` : '';
-          showRichNotifPopup({
-            id: urgentUnread.length === 1 ? top.id : '',
-            badge: urgentUnread.length === 1 ? topMeta.badge : '중요',
-            tone: topMeta.tone,
-            title: urgentUnread.length === 1 ? (top.title || '중요 알림') : `미확인 중요 알림 ${urgentUnread.length}건`,
-            body: `${top.title ? `[${top.title}] ` : ''}${top.body || ''}${extra}`,
-            scheduleId: urgentUnread.length === 1 ? (top.scheduleId || '') : '',
-            url: urgentUnread.length === 1 ? (top.url || '') : '',
-            primaryLabel: urgentUnread.length === 1 && top.scheduleId ? '바로 보기' : '알림함 보기',
-            canMarkRead: urgentUnread.length === 1,
-            durationMs: 8500,
-          });
-          markPopupIdsShown(docId, urgentUnread.map((x) => x.id));
-        }
-      }
-    } else if (wasLiveReady && !state.impersonateEmail) {
-      // [v80] 2) 실시간 접속 중 신규 도착 알림만 팝업 (최근 10분 이내 · 미노출 · 매니 앱 알림)
-      const liveFreshCutoff = nowMs - 10 * 60 * 1000;
-      const freshUnread = nextList.filter(
-        (n) =>
-          !n.read &&
-          !knownNotifIds.has(n.id) &&
-          !shownPopupIds.has(n.id) &&
-          !isCreativeAppNotif(n) &&
-          (!n.createdAtMs || Number(n.createdAtMs) >= liveFreshCutoff)
-      );
-      if (freshUnread.length > 0) {
-        const filteredFresh = [];
-        for (const item of freshUnread) {
-          const tag = String(item.tag || '');
-          const ttl = String(item.title || '');
-          const isTodayServerBriefing =
-            msToKstYmd(item.createdAtMs) === todayKstYmd &&
-            (/^d0-briefing-/.test(tag) || /오늘\s*일정\s*브리핑/.test(ttl));
-          const isTomorrowServerBriefing =
-            msToKstYmd(item.createdAtMs) === todayKstYmd &&
-            (/^d1-briefing-/.test(tag) || /내일\s*일정\s*브리핑/.test(ttl));
-          const isUnassignedServerBriefing =
-            msToKstYmd(item.createdAtMs) === todayKstYmd &&
-            (/^unassigned-/.test(tag) || /미배정/.test(ttl));
-
-          if (isTodayServerBriefing) {
-            let shown = false;
-            try { shown = localStorage.getItem(todayBriefingKey) === '1'; } catch (_) {}
-            if (shown) continue;
-            try { localStorage.setItem(todayBriefingKey, '1'); } catch (_) {}
-          } else if (isTomorrowServerBriefing) {
-            let shown = false;
-            try { shown = localStorage.getItem(tomorrowBriefingKey) === '1'; } catch (_) {}
-            if (shown) continue;
-            try { localStorage.setItem(tomorrowBriefingKey, '1'); } catch (_) {}
-          } else if (isUnassignedServerBriefing) {
-            let shown = false;
-            try { shown = localStorage.getItem(unassignedBriefingKey) === '1'; } catch (_) {}
-            if (shown) continue;
-            try { localStorage.setItem(unassignedBriefingKey, '1'); } catch (_) {}
-          }
-          filteredFresh.push(item);
-        }
-        const toShow = filteredFresh.slice(0, 2);
-        toShow.forEach((item, idx) => {
-          const extra = idx === 0 && filteredFresh.length > 2 ? ` (외 ${filteredFresh.length - 2}건)` : '';
-          showRichNotifPopup({
-            ...item,
-            body: `${item.body || ''}${extra}`,
-            canMarkRead: true,
-          });
-        });
-        if (filteredFresh.length > 0) {
-          markPopupIdsShown(docId, filteredFresh.map((x) => x.id));
-        }
-      }
-    }
-
-    knownNotifIds = new Set(nextList.map((n) => n.id));
-    notifInitialSnapshotDone = true;
-    if (notifServerSynced) {
-      notifLiveReady = true;
-    }
+    // [v82] 팝업 없이 알림함·미확인 배지만 실시간 업데이트
     state.notifications = nextList;
     updateNotifBadgeUI();
-    if (notifServerSynced) {
-      maybeTriggerDaily10AmBriefing();
-    }
   }, () => {});
 }
 
 export function startV42Listeners(user) {
   stopV42Listeners();
-  if (!dailyBriefingTimerId) {
-    dailyBriefingTimerId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        maybeTriggerDaily10AmBriefing();
-      }
-    }, 60 * 1000);
-  }
   fetchReleaseNotes(false);
   if (state.staffLoaded) {
     syncNotificationListenerForEffectiveUser();
@@ -873,7 +537,6 @@ export function flushPendingLandingSchedule() {
     openScheduleByIdSafe(targetId);
   }
   if (state.staffLoaded && state.schedules.length > 0) {
-    maybeTriggerDaily10AmBriefing();
     renderNotifSurfaces();
   }
 }
@@ -956,143 +619,6 @@ function getWorkBriefingData(user) {
   return { todayYmd, weekStart, weekEnd, todayMine, weekMine, isLeadOrSub, showUnassignedLink, unassignedCount, conflictCount };
 }
 
-function maybeTriggerDaily10AmBriefing() {
-  const user = getEffectiveUser();
-  if (!user || user.role === 'admin' || state.impersonateEmail) return;
-  if (!state.staffLoaded || state.schedules.length === 0) return;
-  if (!notifInitialSnapshotDone || !notifServerSynced) return;
-
-  const kst = getKstNowParts();
-  const kstMinOfDay = kst.hour * 60 + kst.minute;
-  const eveningStartMin = EVENING_BRIEFING_HOUR_KST * 60 + EVENING_BRIEFING_MIN_KST; // 18:30
-  const docId = safeNotifDocId(user.email);
-
-  // 1) 매일 18:30 이후: 내일 일정 브리핑 (종일 시작시간 제외 · 차량번호 제외)
-  if (kstMinOfDay >= eveningStartMin) {
-    const tomorrowKey = `${EVENING_BRIEFING_STORAGE_PREFIX}${docId}_${kst.ymd}`;
-    let alreadyTomorrow = false;
-    try { alreadyTomorrow = localStorage.getItem(tomorrowKey) === '1'; } catch (_) {}
-    if (!alreadyTomorrow) {
-      const hasServerTomorrow = (state.notifications || []).some((n) => {
-        const ymd = msToKstYmd(n.createdAtMs);
-        const tag = String(n.tag || '');
-        const ttl = String(n.title || '');
-        return ymd === kst.ymd && (/^d1-briefing-/.test(tag) || /내일\s*일정\s*브리핑/.test(ttl));
-      });
-      if (hasServerTomorrow) {
-        try { localStorage.setItem(tomorrowKey, '1'); } catch (_) {}
-      } else {
-        const tomorrowYmd = shiftDateStr(kst.ymd, 1);
-        const tomorrowMine = getVisibleSchedules()
-          .filter((s) => s && !isCancelledSchedule(s) && s.date === tomorrowYmd && isMySchedule(s, user))
-          .sort((a, b) => {
-            const aAll = isAllDaySchedule(a);
-            const bAll = isAllDaySchedule(b);
-            if (aAll !== bAll) return aAll ? -1 : 1;
-            return String(a.startTime || '').localeCompare(String(b.startTime || ''));
-          });
-        if (tomorrowMine.length > 0) {
-          try { localStorage.setItem(tomorrowKey, '1'); } catch (_) {}
-          const dateShort = formatShortDateLabel(tomorrowYmd);
-          const first = tomorrowMine[0];
-          const label = formatNotificationScheduleLabel(first.artist, getDisplayTitle(first));
-          const timePrefix = !isAllDaySchedule(first) && first.startTime ? `${first.startTime} ` : '';
-          const extra = tomorrowMine.length > 1 ? ` 외 ${tomorrowMine.length - 1}건` : '';
-          const bodyText = `내일 (${dateShort}) ${timePrefix}${label}${extra}이 예정되어 있습니다.`;
-          showRichNotifPopup({
-            badge: '18:30 브리핑',
-            tone: 'brand',
-            title: '내일 일정 브리핑',
-            body: bodyText,
-            tag: `d1-briefing-${tomorrowYmd}`,
-            scheduleId: tomorrowMine.length === 1 ? (first.id || '') : '',
-            jumpAction: 'today-mine',
-            primaryLabel: tomorrowMine.length === 1 ? '일정 보기' : '내 일정 보기',
-            canMarkRead: false,
-            durationMs: 7500,
-          });
-        }
-      }
-    }
-    return;
-  }
-
-  // 2) 10:00 ~ 18:29 구간: 평일 팀장·부관리자 미배정 브리핑 + 오늘 본인 일정 브리핑
-  if (kst.hour < DAILY_BRIEFING_HOUR_KST) return;
-
-  const { todayYmd, todayMine, showUnassignedLink, unassignedCount } = getWorkBriefingData(user);
-
-  // 2-A) 평일(월~금) 10:00 이후 팀장·부관리자 미배정 1일 1회 브리핑
-  if (kst.isWeekday && showUnassignedLink && unassignedCount > 0) {
-    const unKey = `${UNASSIGNED_BRIEFING_STORAGE_PREFIX}${docId}_${kst.ymd}`;
-    let alreadyUn = false;
-    try { alreadyUn = localStorage.getItem(unKey) === '1'; } catch (_) {}
-    if (!alreadyUn) {
-      const hasServerUn = (state.notifications || []).some((n) => {
-        const ymd = msToKstYmd(n.createdAtMs);
-        const tag = String(n.tag || '');
-        const ttl = String(n.title || '');
-        return ymd === kst.ymd && (/^unassigned-/.test(tag) || /미배정/.test(ttl));
-      });
-      if (hasServerUn) {
-        try { localStorage.setItem(unKey, '1'); } catch (_) {}
-      } else {
-        try { localStorage.setItem(unKey, '1'); } catch (_) {}
-        showRichNotifPopup({
-          badge: '미배정 브리핑',
-          tone: 'warn',
-          title: '이번 달 미배정 일정 안내',
-          body: `오늘 이후 확인이 필요한 미배정 일정이 ${unassignedCount}건 있습니다.`,
-          tag: `unassigned-${kst.ymd}`,
-          jumpAction: 'unassigned',
-          primaryLabel: '미배정 확인',
-          canMarkRead: false,
-          durationMs: 7500,
-        });
-      }
-    }
-  }
-
-  // 2-B) 10:00 ~ 18:29 오늘 본인 일정 브리핑 (서버 브리핑 없을 시 1일 1회)
-  const storageKey = `${DAILY_BRIEFING_STORAGE_PREFIX}${docId}_${kst.ymd}`;
-  try {
-    if (localStorage.getItem(storageKey) === '1') return;
-  } catch (_) {}
-
-  const hasServerTodayBriefing = (state.notifications || []).some((n) => {
-    const ymd = msToKstYmd(n.createdAtMs);
-    return ymd === kst.ymd && /오늘\s*일정\s*브리핑/.test(String(n.title || ''));
-  });
-  if (hasServerTodayBriefing) {
-    try { localStorage.setItem(storageKey, '1'); } catch (_) {}
-    return;
-  }
-
-  if (todayMine.length === 0) return;
-
-  try { localStorage.setItem(storageKey, '1'); } catch (_) {}
-
-  const dateShort = formatShortDateLabel(todayYmd);
-  const first = todayMine[0];
-  const label = formatNotificationScheduleLabel(first.artist, getDisplayTitle(first));
-  const timePrefix = !isAllDaySchedule(first) && first.startTime ? `${first.startTime} ` : '';
-  const extra = todayMine.length > 1 ? ` 외 ${todayMine.length - 1}건` : '';
-  const bodyText = `오늘 (${dateShort}) ${timePrefix}${label}${extra}이 예정되어 있습니다.`;
-
-  showRichNotifPopup({
-    badge: '오늘 브리핑',
-    tone: 'brand',
-    title: '오늘 일정 브리핑',
-    body: bodyText,
-    tag: `d0-briefing-${todayYmd}`,
-    scheduleId: todayMine.length === 1 ? (first.id || '') : '',
-    jumpAction: 'today-mine',
-    primaryLabel: todayMine.length === 1 ? '일정 보기' : '오늘 일정 보기',
-    canMarkRead: false,
-    durationMs: 7500,
-  });
-}
-
 // =========================================================
 // [v56] 데스크톱 우측 사이드바 레이아웃 동기화 & 배너/배지 연동
 // =========================================================
@@ -1117,40 +643,11 @@ export function syncNotifDockLayout(opts = {}) {
     }
     if (shouldRender) renderNotifSurface('dock');
   }
-  renderInappNotifBanner();
   if (prevActive !== active && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => {
       if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
     });
   }
-}
-
-function renderInappNotifBanner() {
-  const banner = $('inappNotifBanner');
-  const textEl = $('inappNotifBannerText');
-  if (!banner || !textEl) return;
-  const user = getEffectiveUser();
-  // 모바일(<=960px)은 상단 종 아이콘 배지로 충분하므로 고정 배너 제거(화면 공간 확보), PC도 사이드바 열림 시 숨김
-  if (!user || user.role === 'admin' || window.innerWidth <= 960 || isDesktopDockActive()) {
-    banner.classList.add('hidden');
-    return;
-  }
-  const unreadList = (state.notifications || []).filter((n) => !n.read);
-  if (unreadList.length === 0) {
-    banner.classList.add('hidden');
-    return;
-  }
-  const latest = unreadList[0];
-  const sig = `${unreadList.length}:${latest.id || ''}`;
-  if (notifBannerDismissedSig === sig) {
-    banner.classList.add('hidden');
-    return;
-  }
-  const headLabel = `미확인 알림 ${unreadList.length}건`;
-  const detail = `${latest.title || '알림'}${latest.body ? ` — ${latest.body}` : ''}`;
-  textEl.innerHTML = `<strong>${esc(headLabel)}</strong><span>${esc(detail)}</span>`;
-  banner.dataset.sig = sig;
-  banner.classList.remove('hidden');
 }
 
 export function updateNotifBadgeUI() {
@@ -2310,32 +1807,8 @@ export function initNotifications() {
       .catch(() => {});
   }
 
-  // 접속 중 10:00 KST 도래 감지 (1분 주기 경량 체크)
-  if (!dailyBriefingTimerId) {
-    dailyBriefingTimerId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        maybeTriggerDaily10AmBriefing();
-      }
-    }, 60 * 1000);
-  }
-
   // 상단 벨 아이콘: 데스크톱=우측 사이드바 토글, 모바일=하단 한손 바텀시트
   $('btnNotifications')?.addEventListener('click', toggleNotifCenterFromBell);
-  $('btnOpenNotifFromBanner')?.addEventListener('click', openNotifCenter);
-  $('inappNotifBannerMain')?.addEventListener('click', openNotifCenter);
-  $('inappNotifBannerMain')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openNotifCenter();
-    }
-  });
-  $('btnDismissNotifBanner')?.addEventListener('click', () => {
-    const banner = $('inappNotifBanner');
-    if (banner) {
-      notifBannerDismissedSig = banner.dataset.sig || 'dismissed';
-      banner.classList.add('hidden');
-    }
-  });
 
   // 데스크톱 사이드바 접기 버튼
   $('btnCollapseNotifDock')?.addEventListener('click', () => {

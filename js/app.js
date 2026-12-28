@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=81';
+} from './firebase-state.js?v=82';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -74,7 +74,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=81';
+} from './utils.js?v=82';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -93,7 +93,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=81';
+} from './data-sync.js?v=82';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -119,8 +119,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=81';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=81';
+} from './views-schedule.js?v=82';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=82';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -132,7 +132,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=81';
+} from './views-annual.js?v=82';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -146,7 +146,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=81';
+} from './transit.js?v=82';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -171,8 +171,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=81';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=81';
+} from './modals.js?v=82';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=82';
 
 let isLoggingInNow = false;
 
