@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=90';
+} from './firebase-state.js?v=91';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=90';
+} from './utils.js?v=91';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=90';
+} from './data-sync.js?v=91';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -123,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=90';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=90';
+} from './views-schedule.js?v=91';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=91';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=90';
+} from './views-annual.js?v=91';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=90';
+} from './transit.js?v=91';
 import {
   MOBILE_SELECT_SELECTOR,
   closeModal,
@@ -180,8 +180,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=90';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=90';
+} from './modals.js?v=91';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=91';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -1748,6 +1748,8 @@ document.addEventListener('click', async (e) => {
       body.classList.toggle('hidden', !willExpand);
       wrap.classList.toggle('is-expanded', willExpand);
       cardAssignToggle.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+      const pill = cardAssignToggle.querySelector('[data-card-assign-pill]');
+      if (pill) pill.textContent = willExpand ? '접기 ▴' : '펼치기 ▾';
     }
     return;
   }
@@ -1789,7 +1791,7 @@ document.addEventListener('click', async (e) => {
   const wpLabelBtn = e.target.closest('[data-wp-label]');
   if (wpLabelBtn) {
     const idx = Number(wpLabelBtn.dataset.wpIdx);
-    const lbl = wpLabelBtn.dataset.wpLabel || '헤메';
+    const lbl = wpLabelBtn.dataset.wpLabel || '헤메샵';
     if (Number.isInteger(idx) && idx >= 0 && idx < appRuntime.mngWaypoints.length) {
       if (typeof appRuntime.mngWaypoints[idx] === 'string') {
         appRuntime.mngWaypoints[idx] = createDefaultWaypoint({ addr: appRuntime.mngWaypoints[idx], label: lbl });
@@ -2308,7 +2310,7 @@ document.addEventListener('click', async (e) => {
     if (appRuntime.mngWaypoints.length >= 2) return;
     const curO = $('mngOriginInput')?.value || MNG_OFFICE_ORIGIN;
     const curD = $('mngDestInput')?.value || '';
-    appRuntime.mngWaypoints.push(createDefaultWaypoint({ stayMin: 120, label: '헤메' }));
+    appRuntime.mngWaypoints.push(createDefaultWaypoint({ stayMin: 120, label: '헤메샵' }));
     renderMngStepperRows(curO, curD, appRuntime.mngWaypoints.length - 1);
     return;
   }

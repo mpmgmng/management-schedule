@@ -3867,9 +3867,10 @@
 }
 
 /* =========================================================
-   [v90] 배정 상태 툴팁 · 주간 기타 말줄임 · 모바일 배정 접기(팝업+목록) ·
-         이동·교통 헤메 체류시간/타임라인 · 주소 자동완성 드롭다운
+   [v91] 배정 상태 툴팁 · 주간 기타 말줄임 · 모바일 배정 접기(팝업+목록) 전면 최적화 ·
+         이동·교통 헤메샵/소요시간/타임라인 · 키보드 회피 주소 자동완성
    ========================================================= */
+/* 1) 배정 없음/필요 칩 호버·탭 인터랙션 & 공용 툴팁 (.is-status-tip) */
 .dept-status-chip.is-interactive,
 .badge-none-confirmed.is-interactive {
   cursor: pointer;
@@ -3916,6 +3917,7 @@
   word-break: keep-all;
 }
 
+/* 2) 주간 뷰 & 목록 뷰 '기타' 긴 텍스트 버튼 폭 초과 방지 */
 .dept-chip { max-width: 100%; min-width: 0; }
 .dept-chip .dept-names { max-width: 100%; min-width: 0; }
 .dept-chip .dept-name-item.is-other-text {
@@ -3931,6 +3933,7 @@
 .week-card-foot .dept-chip .dept-name-item { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .week-card-foot .dept-chip .dept-name-item.is-other-text { max-width: 96px; }
 
+/* 3) 모바일 전용 '배정 접기' 칩 & 모바일 목록 카드 슬림 무테두리 요약 바 */
 .mobile-only-chip { display: none !important; }
 @media (max-width: 960px) {
   .mobile-only-chip { display: inline-flex !important; }
@@ -3948,38 +3951,65 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 28px;
-  padding: 4px 9px;
-  border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(248, 250, 252, 0.9);
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
+  min-height: 24px;
+  padding: 2px 0 0;
+  background: transparent;
+  border: none;
   cursor: pointer;
 }
 .m-assign-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--text);
 }
-.m-assign-caret {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--muted);
-  transition: transform 0.15s ease;
+.m-assign-sum-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
 }
-.card-status-right.is-collapsible.is-expanded .m-assign-caret { transform: rotate(180deg); }
-.m-assign-expand-body { width: 100%; }
+.m-assign-sum-sep {
+  opacity: 0.35;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.m-assign-sum-text.is-muted { color: var(--muted); font-weight: 700; }
+.m-assign-sum-text.is-warn { color: #b45309; font-weight: 800; }
+.m-assign-toggle-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.m-assign-expand-body {
+  width: 100%;
+  padding-top: 2px;
+}
 
+/* 4) 모바일 배정 팝업(#scheduleModal) 업무별 아코디언 (68px 그리드 충돌 완전 수정) */
 .modal-tasks-mobile-bar { display: none; }
 .task-card > button.task-head {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 0;
+  padding: 5px 0 0;
+  margin: 0;
   font-family: inherit;
   display: flex;
   align-items: center;
@@ -3993,47 +4023,87 @@
   .modal-tasks-mobile-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: -4px 0 8px;
-    padding: 0 2px;
+    justify-content: flex-end;
+    margin: -4px 0 6px;
   }
-  .mtmb-hint { font-size: 11px; font-weight: 600; color: var(--muted); }
   .mtmb-toggle-btn {
-    min-height: 24px !important;
-    height: 24px !important;
-    padding: 0 8px !important;
-    font-size: 11px !important;
-    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
   }
-  .task-card > button.task-head { cursor: pointer; min-height: 24px; }
-  .task-card.is-mobile-collapsed > button.task-head { margin-bottom: 0; }
-  .task-card.is-mobile-collapsed > .task-body { display: none; }
+  .task-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .task-card > button.task-head {
+    cursor: pointer;
+    min-height: 42px;
+    padding: 9px 12px;
+    margin: 0;
+    background: transparent;
+    transition: background-color 0.12s ease;
+  }
+  .task-card > button.task-head:active {
+    background: rgba(15, 23, 42, 0.03);
+  }
+  .task-card > button.task-head .task-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .task-card.is-mobile-open > .task-body {
+    padding: 2px 12px 12px;
+  }
+  .task-card.is-mobile-collapsed > .task-body {
+    display: none;
+  }
   .task-head-right {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: flex-end;
+    gap: 6px;
     min-width: 0;
-    max-width: 72%;
+    flex: 1 1 auto;
   }
   .task-head-summary {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px 7px;
+    height: 22px;
+    padding: 0 8px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1;
   }
   .task-head-summary.is-assigned { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
   .task-head-summary.is-none { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
   .task-head-summary.is-empty { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-  .task-head-caret { flex-shrink: 0; font-size: 12px; color: var(--muted); }
+  .task-head-caret {
+    flex-shrink: 0;
+    width: 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
 }
 
+/* 5) 이동 · 교통 경유지(헤메샵/경유) · 소요시간(PC 잘림 방지 & 모바일 폰트 통일) · 경로/타임라인 */
 .mng-stepper-row.is-wp-block {
   height: auto;
   min-height: 36px;
@@ -4046,7 +4116,7 @@
   display: flex;
   flex-direction: column;
   border-top: 1px solid #edf2f7;
-  padding: 2px 0 6px;
+  padding: 2px 0 7px;
 }
 .mng-stepper-row.is-wp-block .mng-row-body { height: 32px; border-top: none !important; }
 .mng-wp-stay-bar {
@@ -4055,20 +4125,21 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 5px 6px;
-  padding: 4px 0 0 28px;
+  padding: 5px 0 0 28px;
 }
 .mng-wp-chip-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; }
 .mng-wp-stay-right { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .mng-wp-mini-chip {
-  height: 21px;
-  padding: 0 6px;
+  height: 23px;
+  padding: 0 7px;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #64748b;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -4081,30 +4152,67 @@
 .mng-wp-min-box {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 22px;
-  padding: 0 5px;
+  gap: 3px;
+  height: 24px;
+  padding: 0 7px;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #475569;
+  flex-shrink: 0;
 }
 .mng-wp-min-input {
-  width: 34px;
+  width: 40px;
+  min-width: 40px;
   border: none;
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
+  line-height: 1;
   text-align: right;
   outline: none;
   padding: 0;
+  margin: 0;
   font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.mng-wp-min-input::-webkit-inner-spin-button,
+.mng-wp-min-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
+/* 구간별 소요시간 표기: 출발지 (소요시간) 헤메샵 / 헤메샵 (소요시간) 도착지 */
+.mng-legs-strip {
+  gap: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.mng-leg-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.mng-leg-paren {
+  color: var(--brand-mpmg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mng-leg-slash {
+  color: #94a3b8;
+  font-weight: 700;
+  margin: 0 1px;
+  user-select: none;
+}
+
+/* 자동 계산 이동 타임라인 카드 */
 .mng-timeline-box {
   border-radius: 11px;
   border: 1px solid #dbeafe;
@@ -4134,9 +4242,9 @@
   background: transparent;
   color: #475569;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
-  height: 21px;
+  height: 22px;
   padding: 0 7px;
   border-radius: 5px;
   cursor: pointer;
@@ -4147,16 +4255,16 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
 }
 .mng-tl-buf-wrap { display: inline-flex; align-items: center; gap: 3px; }
-.mng-tl-buf-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-right: 1px; }
+.mng-tl-buf-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 1px; }
 .mng-tl-mini-btn {
-  height: 20px;
-  padding: 0 5px;
+  height: 21px;
+  padding: 0 6px;
   border-radius: 5px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #64748b;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -4169,11 +4277,11 @@
   border-radius: 6px;
 }
 .mng-tl-list { display: flex; flex-direction: column; gap: 5px; }
-.mng-tl-row { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.35; }
+.mng-tl-row { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.38; }
 .mng-tl-time {
   flex-shrink: 0;
-  min-width: 44px;
-  font-size: 11.5px;
+  min-width: 42px;
+  font-size: 12px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   color: var(--brand-mpmg);
@@ -4183,17 +4291,17 @@
 .mng-tl-row.is-stay .mng-tl-dot { background: #d97706; }
 .mng-tl-row.is-move .mng-tl-dot { background: #0284c7; }
 .mng-tl-row.is-dest .mng-tl-dot { background: #059669; }
-.mng-tl-row.is-event .mng-tl-dot { background: #dc2626; }
 .mng-tl-desc { flex: 1 1 auto; min-width: 0; font-weight: 700; color: var(--text); word-break: keep-all; }
 .mng-tl-meta { flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 
+/* 6) 주소 · 장소 실시간 검색 드롭다운 (#placeAcMenu — 모바일 드래그·키보드 완전 대응) */
 .place-ac-menu {
   position: fixed;
   z-index: 260;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+  background: rgba(255, 255, 255, 0.99);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   overflow: hidden;
@@ -4201,15 +4309,36 @@
   flex-direction: column;
 }
 .place-ac-head {
-  padding: 6px 10px 4px;
-  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--muted);
   border-bottom: 1px solid var(--border-subtle);
 }
+.place-ac-close-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
 .place-ac-list {
-  max-height: 224px;
+  max-height: 220px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   padding: 4px;
@@ -4220,7 +4349,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  padding: 7px 9px;
+  padding: 8px 10px;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
@@ -4229,7 +4358,8 @@
   gap: 2px;
   transition: background-color 0.12s;
 }
-.place-ac-item:hover { background: #eff6ff; }
+.place-ac-item:hover,
+.place-ac-item:active { background: #eff6ff; }
 .place-ac-main { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .place-ac-name { font-size: 12.5px; font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place-ac-cat { flex-shrink: 0; font-size: 10px; font-weight: 700; color: var(--muted); padding: 1px 5px; border-radius: 999px; background: #f1f5f9; }
@@ -4237,7 +4367,7 @@
 .place-ac-state { padding: 12px 10px; font-size: 11.5px; color: var(--muted); text-align: center; }
 .place-ac-ext-link {
   display: block;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border-subtle);
   background: #f8fafc;
   color: var(--primary);
@@ -4247,6 +4377,35 @@
   text-align: center;
 }
 .place-ac-ext-link:hover { background: #eff6ff; }
+
+/* 모바일 이동·교통 내부 폰트 크기 조화 통일 */
 @media (max-width: 960px) {
-  .mng-wp-min-input { font-size: 16px !important; width: 42px; }
+  .mng-addr-input {
+    font-size: 13px !important;
+  }
+  .mng-wp-stay-bar {
+    padding-left: 24px;
+    gap: 6px;
+  }
+  .mng-wp-mini-chip {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+  .mng-wp-min-box {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+  .mng-wp-min-input {
+    width: 38px;
+    min-width: 38px;
+    font-size: 12px !important;
+  }
+  .mng-tl-row {
+    font-size: 12px;
+  }
+  .mng-tl-meta {
+    font-size: 10.5px;
+  }
 }

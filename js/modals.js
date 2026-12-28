@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=90';
+} from './firebase-state.js?v=91';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -61,10 +61,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=90';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=90';
-import { hideDeptTooltip } from './views-schedule.js?v=90';
-import { updateScheduleMapLinks } from './transit.js?v=90';
+} from './utils.js?v=91';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=91';
+import { hideDeptTooltip } from './views-schedule.js?v=91';
+import { updateScheduleMapLinks } from './transit.js?v=91';
 
 let lockedScrollY = 0;
 
@@ -596,7 +596,7 @@ export function renderModalManagerBox(infoOnly, item, canModifyManagers) {
       </div>
     `
     : '';
-  const mobileAccBarHtml = '<div class="modal-tasks-mobile-bar"><span class="mtmb-hint">업무 제목을 눌러 펼치거나 접을 수 있습니다</span><button type="button" class="btn btn-sm mtmb-toggle-btn" data-modal-toggle-all-tasks="expand">모두 펼치기 ▾</button></div>';
+  const mobileAccBarHtml = '<div class="modal-tasks-mobile-bar"><button type="button" class="mtmb-toggle-btn" data-modal-toggle-all-tasks="expand">모두 펼치기 ▾</button></div>';
   box.innerHTML = `${otherNoneBarHtml}<div class="dept-tabs">${tabsHtml}</div>${mobileAccBarHtml}${panelsHtml}`;
 }
 

@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=90';
+} from './firebase-state.js?v=91';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=90';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=90';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=90';
-import { renderAnnualTab } from './views-annual.js?v=90';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=90';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=90';
+} from './utils.js?v=91';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=91';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=91';
+import { renderAnnualTab } from './views-annual.js?v=91';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=91';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=91';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -723,13 +723,11 @@ function buildDesktopScheduleRowHtml(s, conflicts, curUser = null, todayStr = ''
         `;
 }
 
-function buildMobileAssignSummaryLine(s, curUser, todayStr) {
-  if (s.visibility === 'private') return `${s.createdByName || '개인'} · 비공개`;
-  if (isAttendanceSchedule(s)) return '근태';
-  if (isInfoOnly(s)) return '정보 확인용';
-  if (isAllDeptsMarkedNone(s)) return '전 부서 배정 없음';
-
-  const parts = [];
+function buildMobileAssignSummaryHtml(s, curUser, todayStr) {
+  if (isAllDeptsMarkedNone(s)) {
+    return '<span class="m-assign-sum-text is-muted">배정 없음</span>';
+  }
+  const items = [];
   if (s.assignments) {
     for (const dept of DEPT_TASKS) {
       const dd = s.assignments[dept.key];
@@ -747,20 +745,23 @@ function buildMobileAssignSummaryLine(s, curUser, todayStr) {
       }
       if (names.length > 0) {
         const shortN = names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0];
-        parts.push(`${dept.label} ${shortN}`);
+        items.push(`<span class="m-assign-sum-item"><i class="dsc-dot dept-${dept.key}" aria-hidden="true"></i><span>${esc(shortN)}</span></span>`);
       }
     }
   } else if ((s.managers || []).length > 0) {
     const ms = s.managers;
-    parts.push(ms.length > 1 ? `${ms[0]} 외 ${ms.length - 1}` : ms[0]);
+    const shortN = ms.length > 1 ? `${ms[0]} 외 ${ms.length - 1}` : ms[0];
+    items.push(`<span class="m-assign-sum-item"><i class="dsc-dot dept-management" aria-hidden="true"></i><span>${esc(shortN)}</span></span>`);
   }
 
-  if (parts.length > 0) return parts.join(' · ');
+  if (items.length > 0) {
+    return items.join('<span class="m-assign-sum-sep" aria-hidden="true">·</span>');
+  }
   const ownLead = getOwnLeadDeptDef(curUser);
   if (ownLead && (!s.date || s.date >= todayStr) && getDeptAssignmentState(s, ownLead.key) !== 'none') {
-    return `${ownLead.label} 배정 필요`;
+    return `<span class="m-assign-sum-text is-warn">${esc(ownLead.label)} 배정 필요</span>`;
   }
-  return '미배정';
+  return '<span class="m-assign-sum-text is-warn">미배정</span>';
 }
 
 function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = '') {
@@ -774,8 +775,8 @@ function buildMobileScheduleCardHtml(s, conflicts, curUser = null, todayStr = ''
     ? `
           <div class="card-status-right is-collapsible">
             <div class="m-assign-collapse-bar" data-toggle-card-assign="1" role="button" tabindex="0" aria-expanded="false">
-              <span class="m-assign-summary">${esc(buildMobileAssignSummaryLine(s, curUser, todayStr))}</span>
-              <span class="m-assign-caret" aria-hidden="true">▾</span>
+              <span class="m-assign-summary">${buildMobileAssignSummaryHtml(s, curUser, todayStr)}</span>
+              <span class="m-assign-toggle-pill" data-card-assign-pill>펼치기 ▾</span>
             </div>
             <div class="m-assign-expand-body hidden">${mgrHtml}</div>
           </div>`

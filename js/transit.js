@@ -1,6 +1,6 @@
 // MPMG MUSIC Schedule v55 — transit.js
 
-import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=90';
+import { $, MNG_TRANSIT_PROXY_URL, appRuntime } from './firebase-state.js?v=91';
 import {
   canUseManagementTools,
   esc,
@@ -10,8 +10,8 @@ import {
   copyTextToClipboard,
   showToast,
   timeToMin,
-} from './utils.js?v=90';
-import { openModal } from './modals.js?v=90';
+} from './utils.js?v=91';
+import { openModal } from './modals.js?v=91';
 
 export const MNG_OFFICE_ORIGIN = '서울 마포구 서강로 78';
 
@@ -402,30 +402,33 @@ export function openMngTimePicker() {
   openModal('mngTimeModal');
 }
 
-const WP_LABEL_PRESETS = ['헤메', '픽업', '식사', '리허설', '경유'];
-const WP_STAY_PRESETS = [0, 30, 60, 90, 120, 150, 180];
-const BUFFER_PRESETS = [0, 15, 30, 45, 60];
-const RECENT_PLACES_STORAGE_KEY = 'mpmg_recent_places_v1';
+const WP_LABEL_PRESETS = ['헤메샵', '경유'];
+const WP_STAY_PRESETS = [30, 60, 90, 120, 150];
+const BUFFER_PRESETS = [15, 30, 45, 60];
+const OFFICE_DEPART_EXTRA_MIN = 10;
 
 export function createDefaultWaypoint(preset = {}) {
+  const rawLabel = String(preset.label || '헤메샵').trim();
+  const normLabel = rawLabel === '경유' ? '경유' : '헤메샵';
   return {
     addr: String(preset.addr || ''),
     coord: preset.coord || null,
     stayMin: Number.isFinite(Number(preset.stayMin)) ? Math.max(0, Number(preset.stayMin)) : 120,
-    label: String(preset.label || '헤메'),
+    label: normLabel,
   };
 }
 
 function normalizeWpObj(wp) {
   if (typeof wp === 'string') {
-    return createDefaultWaypoint({ addr: wp, stayMin: 0, label: '경유' });
+    return createDefaultWaypoint({ addr: wp, stayMin: 120, label: '헤메샵' });
   }
   if (!wp || typeof wp !== 'object') return createDefaultWaypoint();
+  const rawLabel = String(wp.label || '헤메샵').trim();
   return {
     addr: String(wp.addr || ''),
     coord: wp.coord && Number.isFinite(wp.coord.lat) && Number.isFinite(wp.coord.lng) ? wp.coord : null,
     stayMin: Math.max(0, Math.min(720, Math.round(Number(wp.stayMin || 0)))),
-    label: String(wp.label || '헤메').trim() || '경유',
+    label: rawLabel === '경유' ? '경유' : '헤메샵',
   };
 }
 
@@ -439,6 +442,11 @@ function getActiveWaypointObjs() {
   return getNormalizedWaypoints()
     .map((wp) => ({ ...wp, addr: normalizeCompanyLocation(wp.addr) }))
     .filter((wp) => Boolean(wp.addr || wp.coord));
+}
+
+function isOriginOfficeAddr(rawOrigin) {
+  const norm = normalizeCompanyLocation(rawOrigin || '');
+  return norm === MNG_OFFICE_ORIGIN || /서강로\s*78/.test(norm);
 }
 
 function formatClockMinutes(totalMins) {
@@ -457,7 +465,22 @@ function formatClockMinutes(totalMins) {
 
 function getCurrentArrivalBufferMin() {
   const b = Number(appRuntime.mngArrivalBufferMin);
-  return Number.isFinite(b) && b >= 0 ? Math.round(b) : MNG_ARRIVAL_BUFFER_MIN;
+  return Number.isFinite(b) && b >= 0 ? Math.round(b) : 30;
+}
+
+function getEffectiveLegsMinutes(routeObj, activeWps, originFromOffice) {
+  let rawLegs = null;
+  if (Array.isArray(routeObj?.legs) && routeObj.legs.length === activeWps.length + 1) {
+    rawLegs = routeObj.legs.map((lg) => Math.max(1, Math.round(lg.durationMin || 0)));
+  } else if (activeWps.length === 0 && Number.isFinite(routeObj?.durationMin)) {
+    rawLegs = [Math.max(1, Math.round(routeObj.durationMin))];
+  }
+  if (!rawLegs) return null;
+  const effLegs = rawLegs.slice();
+  if (originFromOffice && effLegs.length > 0) {
+    effLegs[0] += OFFICE_DEPART_EXTRA_MIN;
+  }
+  return { rawLegs, effLegs };
 }
 
 function computeTimeBeforeTarget(totalMinutes) {
@@ -468,14 +491,14 @@ function computeTimeBeforeTarget(totalMinutes) {
   return formatClockMinutes(targetMin - Math.round(totalMinutes));
 }
 
-function computeRecommendedDeparture(durationMin, extraBuffer = getCurrentArrivalBufferMin()) {
+function computeRecommendedDeparture(durationMin, extraBuffer = getCurrentArrivalBufferMin(), officeExtraMin = 0) {
   const staySum = getActiveWaypointObjs().reduce((acc, wp) => acc + (wp.stayMin || 0), 0);
   const mode = appRuntime.mngTransitMode === 'depart' ? 'depart' : 'arrive';
   const targetVal = getMngTargetArrivalTime();
   if (!targetVal) return '';
   const baseMin = timeToMin(targetVal);
   if (baseMin === null) return '';
-  const totalElapsed = Math.round(durationMin) + staySum;
+  const totalElapsed = Math.round(durationMin) + officeExtraMin + staySum;
   if (mode === 'depart') {
     return `${formatClockMinutes(baseMin + totalElapsed)} 도착`;
   }
@@ -489,7 +512,7 @@ function extractShortPlaceTag(rawAddr) {
   if (clean === MNG_OFFICE_ORIGIN || /서강로\s*78/.test(clean)) return '사무실';
   const beforeParen = clean.replace(/\s*\([^)]*\)\s*$/, '').trim();
   const seg = beforeParen.split(/[,/]/)[0].trim();
-  return seg.length > 18 ? `${seg.slice(0, 18)}…` : seg;
+  return seg.length > 20 ? `${seg.slice(0, 20)}…` : seg;
 }
 
 function inferDestEventLabel(scheduleCtx) {
@@ -511,85 +534,75 @@ function buildTransitTimelineModel(routeObj) {
   if (baseMin === null) return null;
 
   const activeWps = getActiveWaypointObjs();
-  const legs = Array.isArray(routeObj.legs) && routeObj.legs.length === activeWps.length + 1
-    ? routeObj.legs.map((lg) => Math.max(1, Math.round(lg.durationMin || 0)))
-    : activeWps.length === 0
-      ? [Math.max(1, Math.round(routeObj.durationMin || 0))]
-      : null;
-  if (!legs) return null;
+  const originText = $('mngOriginInput')?.value || routeObj.originName || MNG_OFFICE_ORIGIN;
+  const destText = $('mngDestInput')?.value || routeObj.destName || '도착지';
+  const originFromOffice = isOriginOfficeAddr(originText);
+  const legPack = getEffectiveLegsMinutes(routeObj, activeWps, originFromOffice);
+  if (!legPack) return null;
 
-  const totalDrive = legs.reduce((a, b) => a + b, 0);
+  const { rawLegs, effLegs } = legPack;
+  const totalDriveEff = effLegs.reduce((a, b) => a + b, 0);
   const totalStay = activeWps.reduce((a, wp) => a + (wp.stayMin || 0), 0);
   const bufferMin = getCurrentArrivalBufferMin();
   const mode = appRuntime.mngTransitMode === 'depart' ? 'depart' : 'arrive';
 
-  const originText = $('mngOriginInput')?.value || routeObj.originName || MNG_OFFICE_ORIGIN;
-  const destText = $('mngDestInput')?.value || routeObj.destName || '현장';
   const originShort = extractShortPlaceTag(originText) || '사무실';
-  const destShort = extractShortPlaceTag(destText) || '현장';
-  const destEventLabel = appRuntime.mngDestEventLabel || '일정 시작';
+  const destShort = extractShortPlaceTag(destText) || '도착지';
 
-  const startMin = mode === 'depart' ? baseMin : (baseMin - bufferMin - totalDrive - totalStay);
+  // 도착 역산: 현장 도착 시각 = 목표(일정 시작) 시각 - 현장 여유(기본 30분)
+  const startMin = mode === 'depart' ? baseMin : (baseMin - bufferMin - totalDriveEff - totalStay);
   const steps = [];
   let cursor = startMin;
 
+  const firstLegMeta = originFromOffice
+    ? `이동 ${formatCompactDuration(effLegs[0])} (여유+10분)`
+    : `이동 ${formatCompactDuration(effLegs[0])}`;
+
   if (activeWps.length === 0) {
-    const startDesc = originShort === '사무실'
-      ? '사무실 출발 → 현장 이동'
-      : `${originShort} 출발 → 현장 이동`;
-    steps.push({ time: formatClockMinutes(cursor), text: startDesc, meta: `이동 ${formatCompactDuration(legs[0])}`, tone: 'origin' });
-    cursor += legs[0];
-    steps.push({
-      time: formatClockMinutes(cursor),
-      text: `현장 도착 @${destShort}`,
-      meta: bufferMin > 0 ? `여유 ${bufferMin}분` : '',
-      tone: 'dest',
-    });
-    if (bufferMin > 0) {
-      cursor += bufferMin;
-      steps.push({ time: formatClockMinutes(cursor), text: destEventLabel, meta: '', tone: 'event' });
-    }
+    const startText = originFromOffice ? '사무실 콜' : `${originShort} 출발`;
+    steps.push({ time: formatClockMinutes(cursor), text: startText, meta: firstLegMeta, tone: 'origin' });
+    cursor += effLegs[0];
+    const destMeta = mode === 'arrive' && bufferMin > 0
+      ? `${targetVal} 기준 -${bufferMin}분`
+      : '';
+    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: destMeta, tone: 'dest' });
   } else {
-    const firstWp = activeWps[0];
-    const firstWpTarget = firstWp.label === '헤메' ? '헤메샵' : firstWp.label;
-    const startPhrase = originShort === '사무실'
-      ? (firstWp.label === '헤메' ? `사무실에서 환복 후 ${firstWpTarget}으로 이동` : `사무실 출발 → ${firstWpTarget} 이동`)
-      : `${originShort} 출발 → ${firstWpTarget} 이동`;
-    steps.push({
-      time: formatClockMinutes(cursor),
-      text: startPhrase,
-      meta: `이동 ${formatCompactDuration(legs[0])}`,
-      tone: 'origin',
-    });
-    cursor += legs[0];
+    const startText = originFromOffice ? '사무실 콜' : `${originShort} 출발`;
+    steps.push({ time: formatClockMinutes(cursor), text: startText, meta: firstLegMeta, tone: 'origin' });
+    cursor += effLegs[0];
 
     activeWps.forEach((wp, idx) => {
-      const wpTag = extractShortPlaceTag(wp.addr) || `경유${idx + 1}`;
       const isLastWp = idx === activeWps.length - 1;
-      const nextLegMin = legs[idx + 1] || 0;
-      const nextTargetLbl = isLastWp
-        ? '현장'
-        : (activeWps[idx + 1].label === '헤메' ? '헤메샵' : activeWps[idx + 1].label);
+      const nextLegMin = effLegs[idx + 1] || 0;
+      const isShop = wp.label === '헤메샵';
+      const nextTargetLbl = isLastWp ? '현장' : activeWps[idx + 1].label;
+      const wpShort = extractShortPlaceTag(wp.addr);
 
       if (wp.stayMin > 0) {
-        const arriveVerb = wp.label === '헤메' ? '샵 도착 후 헤메 시작' : `${wp.label} 도착 · 시작`;
+        const arriveLine = isShop ? '샵 도착 후 헤메 시작' : `경유지 도착${wpShort ? ` @${wpShort}` : ''}`;
+        const departLine = isShop
+          ? (isLastWp ? '헤메 종료 후 현장 이동' : `헤메 종료 후 ${nextTargetLbl} 이동`)
+          : (isLastWp ? '경유 후 현장 이동' : `경유 후 ${nextTargetLbl} 이동`);
         steps.push({
           time: formatClockMinutes(cursor),
-          text: `${arriveVerb} @${wpTag}`,
-          meta: `${wp.label} ${formatCompactDuration(wp.stayMin)}`,
+          text: arriveLine,
+          meta: `${isShop ? '헤메' : '체류'} ${formatCompactDuration(wp.stayMin)}${isShop && wpShort ? ` · ${wpShort}` : ''}`,
           tone: 'stay',
         });
         cursor += wp.stayMin;
         steps.push({
           time: formatClockMinutes(cursor),
-          text: `${wp.label} 종료 후 ${nextTargetLbl}으로 이동`,
+          text: departLine,
           meta: `이동 ${formatCompactDuration(nextLegMin)}`,
           tone: 'move',
         });
       } else {
+        const passLine = isShop
+          ? (isLastWp ? '샵 경유 후 현장 이동' : `샵 경유 후 ${nextTargetLbl} 이동`)
+          : (isLastWp ? '경유지 경유 후 현장 이동' : `경유지 경유 후 ${nextTargetLbl} 이동`);
         steps.push({
           time: formatClockMinutes(cursor),
-          text: `${wp.label} 경유 @${wpTag} → ${nextTargetLbl} 이동`,
+          text: passLine,
           meta: `이동 ${formatCompactDuration(nextLegMin)}`,
           tone: 'move',
         });
@@ -597,20 +610,14 @@ function buildTransitTimelineModel(routeObj) {
       cursor += nextLegMin;
     });
 
-    steps.push({
-      time: formatClockMinutes(cursor),
-      text: `현장 도착 @${destShort}`,
-      meta: bufferMin > 0 ? `여유 ${bufferMin}분` : '',
-      tone: 'dest',
-    });
-    if (bufferMin > 0) {
-      cursor += bufferMin;
-      steps.push({ time: formatClockMinutes(cursor), text: destEventLabel, meta: '', tone: 'event' });
-    }
+    const destMeta = mode === 'arrive' && bufferMin > 0
+      ? `${targetVal} 기준 -${bufferMin}분`
+      : '';
+    steps.push({ time: formatClockMinutes(cursor), text: `현장 도착 @${destShort}`, meta: destMeta, tone: 'dest' });
   }
 
   const copyText = steps.map((st) => `${st.time} ${st.text}`).join('\n');
-  return { steps, copyText, totalDrive, totalStay, bufferMin, mode };
+  return { steps, copyText, totalDriveEff, rawLegs, effLegs, totalStay, bufferMin, mode, originFromOffice, targetVal };
 }
 
 export async function copyMngTimelineText() {
@@ -665,7 +672,7 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
       (l) => `<button type="button" class="mng-wp-mini-chip ${wp.label === l ? 'active' : ''}" data-wp-label="${esc(l)}" data-wp-idx="${idx}">${esc(l)}</button>`
     ).join('');
     const stayChips = WP_STAY_PRESETS.map((mins) => {
-      const txt = mins === 0 ? '0분' : mins < 60 ? `${mins}분` : mins % 60 === 0 ? `${mins / 60}h` : `${(mins / 60).toFixed(1)}h`;
+      const txt = mins % 60 === 0 ? `${mins / 60}h` : `${(mins / 60).toFixed(1)}h`;
       return `<button type="button" class="mng-wp-mini-chip ${wp.stayMin === mins ? 'active' : ''}" data-wp-stay="${mins}" data-wp-idx="${idx}">${txt}</button>`;
     }).join('');
     return `
@@ -682,7 +689,7 @@ export function renderMngStepperRows(originVal, destVal, focusWpIdx = -1) {
             <div class="mng-wp-stay-right">
               <div class="mng-wp-chip-group" aria-label="체류 소요시간">${stayChips}</div>
               <label class="mng-wp-min-box" title="소요시간 직접 입력(분)">
-                <input type="number" class="mng-wp-min-input" data-wp-stay-input="${idx}" min="0" max="720" step="5" value="${wp.stayMin}" aria-label="소요시간(분)" />
+                <input type="number" inputmode="numeric" class="mng-wp-min-input" data-wp-stay-input="${idx}" min="0" max="720" step="5" value="${wp.stayMin}" aria-label="소요시간(분)" />
                 <span>분</span>
               </label>
             </div>
@@ -812,32 +819,38 @@ function renderDriveCard(obj) {
     return;
   }
 
-  const durText = formatCompactDuration(obj.durationMin);
+  const activeWps = getActiveWaypointObjs();
+  const originInputVal = $('mngOriginInput')?.value || obj.originName || MNG_OFFICE_ORIGIN;
+  const originFromOffice = isOriginOfficeAddr(originInputVal);
+  const officeExtraMin = originFromOffice ? OFFICE_DEPART_EXTRA_MIN : 0;
+  const effTotalDriveMin = Math.round(obj.durationMin || 0) + officeExtraMin;
+  const durText = formatCompactDuration(effTotalDriveMin);
   const kmNum = Number(obj.distanceKm || 0);
   const kmText = kmNum >= 100 ? `${Math.round(kmNum)}km` : `${kmNum.toFixed(1)}km`;
-  const activeWps = getActiveWaypointObjs();
   const totalStayMin = activeWps.reduce((acc, wp) => acc + (wp.stayMin || 0), 0);
   const bufMin = getCurrentArrivalBufferMin();
-  const depPill = computeRecommendedDeparture(obj.durationMin, bufMin);
+  const depPill = computeRecommendedDeparture(obj.durationMin, bufMin, officeExtraMin);
   const subParts = [kmText];
+  if (originFromOffice) subParts.push('사무실 여유 +10분');
   if (totalStayMin > 0) subParts.push(`체류 ${formatCompactDuration(totalStayMin)}`);
   if (obj.toll > 0) subParts.push(`통행료 ${obj.toll.toLocaleString('ko-KR')}원`);
   subParts.push(obj.isLive ? '최단시간' : '예상 경로');
 
   let legsHtml = '';
-  if (Array.isArray(obj.legs) && obj.legs.length > 1) {
-    const stopLabels = ['출발', ...activeWps.map((wp, idx) => wp.label || `경유${idx + 1}`), '도착'];
-    const legChips = obj.legs.map((leg, i) => {
-      const fromLbl = stopLabels[i] || `구간${i + 1}`;
-      const toLbl = stopLabels[i + 1] || '도착';
-      return `<span class="mng-leg-item"><span>${fromLbl}→${toLbl}</span><span class="mng-leg-time">${esc(formatCompactDuration(leg.durationMin))}</span></span>`;
+  const legPack = getEffectiveLegsMinutes(obj, activeWps, originFromOffice);
+  if (legPack && legPack.effLegs.length > 0) {
+    const stopLabels = ['출발지', ...activeWps.map((wp) => wp.label || '헤메샵'), '도착지'];
+    const legSegments = legPack.effLegs.map((mins, i) => {
+      const fromLbl = stopLabels[i] || `경유${i}`;
+      const toLbl = stopLabels[i + 1] || '도착지';
+      return `<span class="mng-leg-seg"><span>${esc(fromLbl)}</span> <span class="mng-leg-paren">(${esc(formatCompactDuration(mins))})</span> <span>${esc(toLbl)}</span></span>`;
     });
-    legsHtml = `<div class="mng-legs-strip">${legChips.join('')}</div>`;
+    legsHtml = `<div class="mng-legs-strip">${legSegments.join('<span class="mng-leg-slash" aria-hidden="true">/</span>')}</div>`;
   }
 
   const departSubTxt = appRuntime.mngTransitMode === 'depart'
-    ? `총 ${formatCompactDuration(obj.durationMin + totalStayMin)}`
-    : `여유 ${bufMin}분`;
+    ? `총 ${formatCompactDuration(effTotalDriveMin + totalStayMin)}`
+    : `도착 여유 ${bufMin}분`;
 
   card.className = `mng-drive-card ${obj.isLive ? 'is-live' : ''}`;
   card.innerHTML = `
@@ -1333,39 +1346,19 @@ export function updateScheduleMapLinks(locText, scheduleCtx = null) {
 
 
 // =========================================================
-// [v90] 주소 · 장소 실시간 자동완성 (Worker /place-search + 최근 장소 + 좌표 직접 바인딩)
+// [v91] 주소 · 장소 실시간 검색 자동완성
+//   - 입력(2글자 이상) 시에만 확실한 주소·장소 검색 결과 표시 (불필요한 최근장소 팝업 제거)
+//   - 드롭다운 내부 드래그·스크롤 시 절대 닫히지 않음
+//   - visualViewport 기반 모바일 키보드 회피 자동 위치·높이 계산
 // =========================================================
 const placeSearchCache = new Map();
 let placeAcInputEl = null;
 let placeAcItems = [];
 let placeAcTimer = 0;
 let placeAcAbort = null;
-
-function loadRecentPlaces() {
-  try {
-    const raw = localStorage.getItem(RECENT_PLACES_STORAGE_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr.filter((x) => x && x.name).slice(0, 6) : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-function saveRecentPlace(item) {
-  if (!item || !item.name) return;
-  try {
-    const prev = loadRecentPlaces().filter((x) => x.name !== item.name);
-    const next = [{
-      name: item.name,
-      roadAddress: item.roadAddress || '',
-      address: item.address || '',
-      category: item.category || '',
-      lat: Number.isFinite(item.lat) ? item.lat : null,
-      lng: Number.isFinite(item.lng) ? item.lng : null,
-    }, ...prev].slice(0, 6);
-    localStorage.setItem(RECENT_PLACES_STORAGE_KEY, JSON.stringify(next));
-  } catch (_) {}
-}
+let placeAcTouchStartX = 0;
+let placeAcTouchStartY = 0;
+let placeAcTouchMoved = false;
 
 function ensurePlaceAcMenuEl() {
   let el = document.getElementById('placeAcMenu');
@@ -1394,38 +1387,57 @@ export function closePlaceAutocomplete() {
   placeAcItems = [];
 }
 
-function positionPlaceAcMenu(inputEl, menu) {
-  if (!inputEl || !menu) return;
+function positionPlaceAcMenu(inputEl = placeAcInputEl, menu = document.getElementById('placeAcMenu')) {
+  if (!inputEl || !menu || menu.classList.contains('hidden')) return;
   const rect = inputEl.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const width = Math.min(Math.max(rect.width, 250), vw - 20);
-  const left = Math.max(10, Math.min(rect.left, vw - width - 10));
+  const vv = window.visualViewport;
+  const vpTop = vv ? vv.offsetTop : 0;
+  const vpLeft = vv ? vv.offsetLeft : 0;
+  const vw = vv ? vv.width : window.innerWidth;
+  const vh = vv ? vv.height : window.innerHeight;
+  const vpBottom = vpTop + vh;
+
+  // 입력창이 가시 영역 밖으로 완전히 스크롤된 경우에만 닫기
+  if (rect.bottom < vpTop - 20 || rect.top > vpBottom + 20) {
+    closePlaceAutocomplete();
+    return;
+  }
+
+  const width = Math.min(Math.max(rect.width, 260), vw - 20);
+  const left = Math.max(vpLeft + 10, Math.min(rect.left, vpLeft + vw - width - 10));
   menu.style.width = `${Math.round(width)}px`;
   menu.style.left = `${Math.round(left)}px`;
 
-  const estH = Math.min(270, menu.scrollHeight || 220);
-  const spaceBelow = vh - rect.bottom - 12;
-  if (spaceBelow < estH && rect.top > estH + 16) {
-    menu.style.top = `${Math.max(10, Math.round(rect.top - estH - 5))}px`;
+  const spaceBelow = Math.max(0, vpBottom - rect.bottom - 10);
+  const spaceAbove = Math.max(0, rect.top - vpTop - 10);
+  const openAbove = spaceBelow < 165 && spaceAbove > spaceBelow;
+  const availH = Math.max(120, Math.min(270, openAbove ? spaceAbove : spaceBelow));
+
+  const listEl = menu.querySelector('.place-ac-list');
+  if (listEl) {
+    listEl.style.maxHeight = `${Math.max(92, availH - 64)}px`;
+  }
+
+  const actualH = Math.min(availH, menu.scrollHeight || availH);
+  if (openAbove) {
+    menu.style.top = `${Math.max(vpTop + 8, Math.round(rect.top - actualH - 5))}px`;
   } else {
     menu.style.top = `${Math.round(rect.bottom + 5)}px`;
   }
 }
 
-function renderPlaceAcMenu(inputEl, items, query, isLoading = false, isRecentMode = false) {
+function renderPlaceAcMenu(inputEl, items, query, isLoading = false) {
   const menu = ensurePlaceAcMenuEl();
   placeAcInputEl = inputEl;
   placeAcItems = items || [];
 
   if (isLoading) {
-    menu.innerHTML = '<div class="place-ac-state">장소 검색 중...</div>';
+    menu.innerHTML = '<div class="place-ac-state">주소 · 장소 검색 중...</div>';
     menu.classList.remove('hidden');
     positionPlaceAcMenu(inputEl, menu);
     return;
   }
 
-  const headLabel = isRecentMode ? '자주 쓰는 · 최근 장소' : `검색 결과 (${placeAcItems.length}건)`;
   const listHtml = placeAcItems.map((it, idx) => {
     const subAddr = it.roadAddress || it.address || '';
     return `
@@ -1449,12 +1461,15 @@ function renderPlaceAcMenu(inputEl, items, query, isLoading = false, isRecentMod
       return;
     }
     menu.innerHTML = `
-      <div class="place-ac-state">일치하는 장소가 없습니다. 시·구 또는 도로명 주소로 검색해 보세요.</div>
+      <div class="place-ac-state">일치하는 주소·장소가 없습니다. 도로명 주소나 건물명으로 검색해 보세요.</div>
       ${kakaoFallbackHtml}
     `;
   } else {
     menu.innerHTML = `
-      <div class="place-ac-head">${headLabel}</div>
+      <div class="place-ac-head">
+        <span>검색 결과 (${placeAcItems.length}건)</span>
+        <button type="button" class="place-ac-close-btn" data-place-ac-close="1" aria-label="닫기">×</button>
+      </div>
       <div class="place-ac-list">${listHtml}</div>
       ${kakaoFallbackHtml}
     `;
@@ -1464,26 +1479,18 @@ function renderPlaceAcMenu(inputEl, items, query, isLoading = false, isRecentMod
   positionPlaceAcMenu(inputEl, menu);
 }
 
-function getDefaultQuickPlaces() {
-  const office = {
-    name: 'MPMG 본사 (서교동 사옥)',
-    roadAddress: MNG_OFFICE_ORIGIN,
-    address: MNG_OFFICE_ORIGIN,
-    category: '회사',
-    lat: 37.5522,
-    lng: 126.9296,
-  };
-  const recents = loadRecentPlaces().filter((r) => r.roadAddress !== MNG_OFFICE_ORIGIN && r.name !== office.name);
-  return [office, ...recents].slice(0, 6);
-}
-
 function searchLocalPlaceFallback(query) {
   const qLow = String(query || '').trim().toLowerCase();
   const hits = [];
-  for (const r of getDefaultQuickPlaces()) {
-    if (`${r.name} ${r.roadAddress} ${r.address}`.toLowerCase().includes(qLow)) {
-      hits.push(r);
-    }
+  if (/본사|사옥|서강로\s*78|엠피엠지|mpmg/i.test(qLow)) {
+    hits.push({
+      name: 'MPMG 본사 (서교동 사옥)',
+      roadAddress: MNG_OFFICE_ORIGIN,
+      address: MNG_OFFICE_ORIGIN,
+      category: '회사',
+      lat: 37.5522,
+      lng: 126.9296,
+    });
   }
   for (const v of KR_VENUE_COORDS) {
     if (v.keys.some((k) => k.toLowerCase().includes(qLow) || qLow.includes(k.toLowerCase()))) {
@@ -1503,17 +1510,17 @@ function searchLocalPlaceFallback(query) {
 async function queryPlaceAutocomplete(inputEl, rawQuery) {
   const q = String(rawQuery || '').trim();
   if (q.length < 2) {
-    renderPlaceAcMenu(inputEl, getDefaultQuickPlaces(), q, false, true);
+    closePlaceAutocomplete();
     return;
   }
 
   const cacheKey = q.toLowerCase();
   if (placeSearchCache.has(cacheKey)) {
-    renderPlaceAcMenu(inputEl, placeSearchCache.get(cacheKey), q, false, false);
+    renderPlaceAcMenu(inputEl, placeSearchCache.get(cacheKey), q, false);
     return;
   }
 
-  renderPlaceAcMenu(inputEl, [], q, true, false);
+  renderPlaceAcMenu(inputEl, [], q, true);
   if (placeAcAbort) {
     try { placeAcAbort.abort(); } catch (_) {}
   }
@@ -1547,7 +1554,7 @@ async function queryPlaceAutocomplete(inputEl, rawQuery) {
     if (firstKey !== undefined) placeSearchCache.delete(firstKey);
   }
   placeSearchCache.set(cacheKey, items);
-  renderPlaceAcMenu(inputEl, items, q, false, false);
+  renderPlaceAcMenu(inputEl, items, q, false);
 }
 
 function applySelectedPlaceItem(idx) {
@@ -1566,7 +1573,6 @@ function applySelectedPlaceItem(idx) {
         : (item.roadAddress || item.address || item.name));
 
   inp.value = displayVal;
-  saveRecentPlace(item);
   closePlaceAutocomplete();
 
   if (acKind === 'origin') {
@@ -1601,37 +1607,82 @@ function applySelectedPlaceItem(idx) {
 }
 
 export function initPlaceAutocomplete() {
-  document.addEventListener('focusin', (e) => {
-    const inp = e.target?.closest?.('[data-place-ac]');
-    if (!inp || inp.disabled) return;
-    const q = String(inp.value || '').trim();
-    if (q.length < 2) {
-      renderPlaceAcMenu(inp, getDefaultQuickPlaces(), q, false, true);
-    }
-  });
-
   document.addEventListener('input', (e) => {
     const inp = e.target?.closest?.('[data-place-ac]');
     if (!inp || inp.disabled) return;
     clearTimeout(placeAcTimer);
     const val = inp.value;
+    if (String(val || '').trim().length < 2) {
+      closePlaceAutocomplete();
+      return;
+    }
     placeAcTimer = setTimeout(() => {
       queryPlaceAutocomplete(inp, val);
-    }, 280);
+    }, 260);
   });
 
-  document.addEventListener('pointerdown', (e) => {
+  // 데스크톱 mousedown 시 포커스 유지만 처리 (터치 드래그·스크롤은 절대 방해하지 않음)
+  document.addEventListener('mousedown', (e) => {
+    if (e.target?.closest?.('#placeAcMenu')) {
+      e.preventDefault();
+    }
+  });
+
+  // 모바일 드래그 중 오탭 방지
+  document.addEventListener('touchstart', (e) => {
+    if (!e.target?.closest?.('#placeAcMenu') || e.touches.length !== 1) return;
+    placeAcTouchStartX = e.touches[0].clientX;
+    placeAcTouchStartY = e.touches[0].clientY;
+    placeAcTouchMoved = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!placeAcInputEl || !e.target?.closest?.('#placeAcMenu') || e.touches.length !== 1) return;
+    const dx = Math.abs(e.touches[0].clientX - placeAcTouchStartX);
+    const dy = Math.abs(e.touches[0].clientY - placeAcTouchStartY);
+    if (dx > 8 || dy > 8) placeAcTouchMoved = true;
+  }, { passive: true });
+
+  document.addEventListener('click', (e) => {
+    if (e.target?.closest?.('[data-place-ac-close]')) {
+      e.stopPropagation();
+      closePlaceAutocomplete();
+      return;
+    }
     const pickBtn = e.target?.closest?.('[data-place-ac-pick]');
     if (pickBtn) {
       e.preventDefault();
+      e.stopPropagation();
+      if (placeAcTouchMoved) {
+        placeAcTouchMoved = false;
+        return;
+      }
       applySelectedPlaceItem(Number(pickBtn.dataset.placeAcPick));
       return;
     }
-    if (e.target?.closest?.('#placeAcMenu, [data-place-ac]')) return;
-    if (placeAcInputEl) closePlaceAutocomplete();
   });
 
-  window.addEventListener('scroll', () => {
-    if (placeAcInputEl) closePlaceAutocomplete();
+  // 외부 영역 탭 시에만 닫기 (#placeAcMenu 및 입력창 내부 터치·드래그는 유지)
+  document.addEventListener('pointerdown', (e) => {
+    if (!placeAcInputEl) return;
+    if (e.target?.closest?.('#placeAcMenu, [data-place-ac]')) return;
+    closePlaceAutocomplete();
+  });
+
+  // 드롭다운 내부 스크롤은 무시, 바깥 모달/페이지 스크롤 시 위치만 부드럽게 추적
+  window.addEventListener('scroll', (e) => {
+    if (!placeAcInputEl) return;
+    const t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('#placeAcMenu')) return;
+    positionPlaceAcMenu();
   }, { passive: true, capture: true });
+
+  // 모바일 키보드 열림/닫힘 시 visualViewport 기준으로 즉시 위/아래 자동 재배치
+  if (window.visualViewport) {
+    const onVvChange = () => {
+      if (placeAcInputEl) positionPlaceAcMenu();
+    };
+    window.visualViewport.addEventListener('resize', onVvChange, { passive: true });
+    window.visualViewport.addEventListener('scroll', onVvChange, { passive: true });
+  }
 }
