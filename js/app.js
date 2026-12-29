@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=96';
+} from './firebase-state.js?v=97';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=96';
+} from './utils.js?v=97';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=96';
+} from './data-sync.js?v=97';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -123,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=96';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=96';
+} from './views-schedule.js?v=97';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=97';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=96';
+} from './views-annual.js?v=97';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=96';
+} from './transit.js?v=97';
 import {
   MOBILE_SELECT_SELECTOR,
   buildVehicleTriggerHtml,
@@ -184,8 +184,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=96';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=96';
+} from './modals.js?v=97';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=97';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -3131,6 +3131,11 @@ document.addEventListener('pointerout', (e) => {
 
 window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
 
+const isOverlayOpen = (id) => {
+  const el = $(id);
+  return Boolean(el && !el.classList.contains('hidden'));
+};
+
 let swipeStartX = 0;
 let swipeStartY = 0;
 let swipeStartTime = 0;
@@ -3157,7 +3162,7 @@ document.addEventListener('touchstart', (e) => {
     swipeStartTime = 0;
     return;
   }
-  if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden') || !$('vehPickerLayer')?.classList.contains('hidden') || !$('placeAcMenu')?.classList.contains('hidden')) {
+  if (document.body.classList.contains('modal-open') || $('appScreen').classList.contains('hidden') || isOverlayOpen('vehPickerLayer') || isOverlayOpen('placeAcMenu')) {
     swipeIgnore = true;
     swipeStartTime = 0;
     return;
@@ -3230,11 +3235,11 @@ window.addEventListener('popstate', (e) => {
     appRuntime.ignoringPopstateCount--;
     return;
   }
-  if (!$('placeAcMenu')?.classList.contains('hidden')) {
+  if (isOverlayOpen('placeAcMenu')) {
     closePlaceAutocomplete();
     return;
   }
-  if (!$('vehPickerLayer')?.classList.contains('hidden')) {
+  if (isOverlayOpen('vehPickerLayer')) {
     closeVehiclePicker();
     return;
   }
@@ -3289,11 +3294,11 @@ $('impersonateChips')?.addEventListener('wheel', (e) => {
 // 키보드 단축키: ESC 모달 닫기 · 캘린더 Enter/Space · PC 단축키(/, T, N, 1/2/3, V, ?)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!$('placeAcMenu')?.classList.contains('hidden')) {
+    if (isOverlayOpen('placeAcMenu')) {
       closePlaceAutocomplete();
       return;
     }
-    if (!$('vehPickerLayer')?.classList.contains('hidden')) {
+    if (isOverlayOpen('vehPickerLayer')) {
       closeVehiclePicker();
       return;
     }
@@ -3599,7 +3604,7 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
       dragging = false;
       return;
     }
-    if (e.target.closest('#placeAcMenu, #vehPickerLayer') || !$('vehPickerLayer')?.classList.contains('hidden')) {
+    if (e.target.closest('#placeAcMenu, #vehPickerLayer') || isOverlayOpen('vehPickerLayer') || isOverlayOpen('placeAcMenu')) {
       canDrag = false;
       dragging = false;
       return;
