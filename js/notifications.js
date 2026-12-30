@@ -15,7 +15,7 @@ import {
   onSnapshot,
   setDoc,
   state,
-} from './firebase-state.js?v=97';
+} from './firebase-state.js?v=98';
 import {
   canUserSeeSchedule,
   canAssignOwnManagement,
@@ -53,20 +53,20 @@ import {
   showToast,
   timeToMin,
   withTimeout,
-} from './utils.js?v=97';
+} from './utils.js?v=98';
 import {
   ensureSchedulesCoverDate,
   ensureSchedulesCoverRange,
   saveUserChipFilters,
-} from './data-sync.js?v=97';
+} from './data-sync.js?v=98';
 import {
   renderActiveTab,
   renderAppShell,
   timeLabel,
   updateStickyOffsets,
-} from './views-schedule.js?v=97';
-import { getDeptTaskCompletion } from './views-manage.js?v=97';
-import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=97';
+} from './views-schedule.js?v=98';
+import { getDeptTaskCompletion } from './views-manage.js?v=98';
+import { closeModal, openModal, openScheduleModal, showAppConfirm } from './modals.js?v=98';
 
 // =========================================================
 // 개인 알림함 · 업데이트 소식 (팝업 없음 — 알림함 전용 업데이트)

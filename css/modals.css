@@ -4495,3 +4495,11 @@
   .veh-picker-foot { padding: 0 14px 14px; }
   .veh-picker-none-btn { height: 38px; font-size: 13px; }
 }
+
+/* [v98] 모바일 바텀시트 핸들 터치 드래그 브라우저 경합 차단 */
+@media (max-width: 960px) {
+  .modal .sheet-handle,
+  .veh-picker-pop.is-sheet .sheet-handle {
+    touch-action: none;
+  }
+}

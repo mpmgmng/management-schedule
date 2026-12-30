@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=97';
+} from './firebase-state.js?v=98';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=97';
+} from './utils.js?v=98';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=97';
+} from './data-sync.js?v=98';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -123,8 +123,8 @@ import {
   updateImpersonateOptions,
   updateStickyBarStuck,
   updateStickyOffsets,
-} from './views-schedule.js?v=97';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=97';
+} from './views-schedule.js?v=98';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=98';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +136,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=97';
+} from './views-annual.js?v=98';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +155,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=97';
+} from './transit.js?v=98';
 import {
   MOBILE_SELECT_SELECTOR,
   buildVehicleTriggerHtml,
@@ -184,8 +184,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=97';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=97';
+} from './modals.js?v=98';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=98';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -1758,8 +1758,9 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const isDesktopMouseClick = lastPointerType === 'mouse' && window.innerWidth > 960;
   const deptChip = e.target.closest('[data-dept-tip]');
-  if (deptChip) {
+  if (deptChip && (!isDesktopMouseClick || !deptChip.closest('[data-open-schedule]'))) {
     e.stopPropagation();
     if (appRuntime.activeTipChip === deptChip && !floatingTip.classList.contains('hidden')) {
       hideDeptTooltip();
@@ -1770,7 +1771,7 @@ document.addEventListener('click', async (e) => {
   }
 
   const conflictBadge = e.target.closest('[data-conflict-tip]');
-  if (conflictBadge) {
+  if (conflictBadge && (!isDesktopMouseClick || !conflictBadge.closest('[data-open-schedule]'))) {
     e.stopPropagation();
     if (appRuntime.activeTipChip === conflictBadge && !floatingTip.classList.contains('hidden')) {
       hideDeptTooltip();
@@ -1781,7 +1782,7 @@ document.addEventListener('click', async (e) => {
   }
 
   const statusChip = e.target.closest('[data-status-tip]');
-  if (statusChip) {
+  if (statusChip && (!isDesktopMouseClick || !statusChip.closest('[data-open-schedule]'))) {
     e.stopPropagation();
     if (appRuntime.activeTipChip === statusChip && !floatingTip.classList.contains('hidden')) {
       hideDeptTooltip();
@@ -3085,6 +3086,7 @@ document.addEventListener('pointerover', (e) => {
     appRuntime.calTipTimer = setTimeout(() => {
       appRuntime.calTipTimer = null;
       appRuntime.pendingCalTipCell = null;
+      if (isOverlayOpen('vehPickerLayer') || isOverlayOpen('placeAcMenu')) return;
       showCalDayTooltip(calCell);
     }, 160);
   }
@@ -3130,6 +3132,8 @@ document.addEventListener('pointerout', (e) => {
 });
 
 window.addEventListener('scroll', hideDeptTooltip, { passive: true, capture: true });
+window.addEventListener('blur', hideDeptTooltip, { passive: true });
+document.addEventListener('mouseleave', hideDeptTooltip, { passive: true });
 
 const isOverlayOpen = (id) => {
   const el = $(id);
@@ -3701,13 +3705,18 @@ function bindBottomSheetPullClose(backdropId, scrollBodySelector) {
 bindBottomSheetPullClose('calDayModal', '.cal-day-sheet-body');
 bindBottomSheetPullClose('impersonateModal', '.imp-modal-body');
 bindBottomSheetPullClose('notifModal', '.notif-list');
-bindBottomSheetPullClose('selectSheetModal', '.select-sheet-list');
+bindBottomSheetPullClose('selectSheetModal', '.select-sheet-body');
 bindBottomSheetPullClose('logModal', '.log-list');
-bindBottomSheetPullClose('releaseNotesModal', '.release-notes-list');
+bindBottomSheetPullClose('releaseNotesModal', '.rn-list');
 bindBottomSheetPullClose('scheduleModal', ':self');
 bindBottomSheetPullClose('vehicleBoardModal', ':self');
 bindBottomSheetPullClose('vehicleLoanModal', ':self');
 bindBottomSheetPullClose('staffModal', ':self');
+bindBottomSheetPullClose('myAccountModal', ':self');
+bindBottomSheetPullClose('shortcutModal', ':self');
+bindBottomSheetPullClose('bulkStaffModal', ':self');
+bindBottomSheetPullClose('annualImportModal', ':self');
+bindBottomSheetPullClose('mngTimeModal', ':self');
 
 // [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
 (() => {
@@ -3722,6 +3731,7 @@ bindBottomSheetPullClose('staffModal', ':self');
     sy = e.touches[0].clientY;
     st = Date.now();
   }, { passive: true });
+  stripEl.addEventListener('touchcancel', () => { st = 0; }, { passive: true });
   stripEl.addEventListener('touchend', (e) => {
     if (!st || e.changedTouches.length !== 1) return;
     const dt = Date.now() - st;

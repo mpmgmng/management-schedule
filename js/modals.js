@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=97';
+} from './firebase-state.js?v=98';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -62,10 +62,10 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=97';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=97';
-import { hideDeptTooltip } from './views-schedule.js?v=97';
-import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=97';
+} from './utils.js?v=98';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=98';
+import { hideDeptTooltip } from './views-schedule.js?v=98';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=98';
 
 let lockedScrollY = 0;
 
@@ -385,44 +385,64 @@ function ensureVehPickerEl() {
       closeVehiclePicker();
     }, { passive: true, capture: true });
 
+    let lastVpResizeW = window.innerWidth;
     window.addEventListener('resize', () => {
-      if (activeVehPickerCtx) closeVehiclePicker();
+      const w = window.innerWidth;
+      if (w !== lastVpResizeW) {
+        lastVpResizeW = w;
+        if (activeVehPickerCtx) closeVehiclePicker();
+      }
     }, { passive: true });
 
-    // 모바일 차량 피커 시트 상단 핸들/헤더 아래로 드래그 시 닫기
+    // 모바일 차량 피커 시트 상단 핸들/헤더/최상단 아래로 드래그 시 닫기 (가로 스와이프·백드롭 충돌 방지)
+    let vpStartX = 0;
     let vpStartY = 0;
+    let vpCanDrag = false;
     let vpDragging = false;
     let vpDy = 0;
     layer.addEventListener('touchstart', (e) => {
-      if (window.innerWidth > 960 || e.touches.length !== 1) { vpDragging = false; return; }
+      if (window.innerWidth > 960 || e.touches.length !== 1) { vpCanDrag = false; vpDragging = false; return; }
       const pop = layer.querySelector('.veh-picker-pop.is-sheet');
-      if (!pop) { vpDragging = false; return; }
+      if (!pop || !e.target.closest('.veh-picker-pop')) { vpCanDrag = false; vpDragging = false; return; }
       const grid = pop.querySelector('.veh-picker-grid');
       const onHead = Boolean(e.target.closest('.sheet-handle, .veh-picker-head'));
       if (onHead || !grid || grid.scrollTop <= 1) {
+        vpStartX = e.touches[0].clientX;
         vpStartY = e.touches[0].clientY;
-        vpDragging = true;
+        vpCanDrag = true;
+        vpDragging = false;
         vpDy = 0;
       } else {
+        vpCanDrag = false;
         vpDragging = false;
       }
     }, { passive: true });
 
     layer.addEventListener('touchmove', (e) => {
-      if (!vpDragging || e.touches.length !== 1) return;
+      if (!vpCanDrag || e.touches.length !== 1) return;
       const pop = layer.querySelector('.veh-picker-pop.is-sheet');
       if (!pop) return;
+      const dx = e.touches[0].clientX - vpStartX;
       const dy = e.touches[0].clientY - vpStartY;
-      if (dy < 0) { vpDragging = false; pop.style.transform = ''; return; }
-      if (dy > 6) {
-        if (e.cancelable) e.preventDefault();
-        vpDy = dy;
-        pop.style.transition = 'none';
-        pop.style.transform = `translate3d(0, ${dy}px, 0)`;
+      if (!vpDragging) {
+        if (dy < -6 || (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) {
+          vpCanDrag = false;
+          return;
+        }
+        if (dy > 6 && dy > Math.abs(dx) * 1.1) {
+          vpDragging = true;
+          pop.style.transition = 'none';
+        } else {
+          return;
+        }
       }
+      if (e.cancelable) e.preventDefault();
+      vpDy = Math.max(0, dy);
+      pop.style.transform = `translate3d(0, ${vpDy}px, 0)`;
     }, { passive: false });
 
     const endVpDrag = () => {
+      vpCanDrag = false;
       if (!vpDragging) return;
       vpDragging = false;
       const pop = layer.querySelector('.veh-picker-pop.is-sheet');

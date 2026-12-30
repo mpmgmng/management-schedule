@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=97';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=97';
+} from './firebase-state.js?v=98';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=98';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=97';
-import { renderVehicleBoardModal } from './modals.js?v=97';
+} from './views-schedule.js?v=98';
+import { renderVehicleBoardModal } from './modals.js?v=98';
 
 export function getStoredThemeMode() {
   try {
@@ -740,8 +740,11 @@ function parseAttendanceCategory(rawText) {
   if (/오후\s*(?:대체\s*휴무|대휴)/.test(txt)) {
     return { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
   }
+  if (/종일\s*(?:대체\s*휴무|대휴)/.test(txt)) {
+    return { code: 'full_comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
+  }
   if (/대체\s*휴무|대휴|보상\s*휴가/.test(txt)) {
-    return { code: 'comp', shortLabel: '대휴', label: '대체휴무', tone: 'full' };
+    return { code: 'comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
   }
   if (/오전\s*반차/.test(txt)) {
     return { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' };
@@ -756,6 +759,69 @@ function parseAttendanceCategory(rawText) {
     return { code: 'leave', shortLabel: '휴무', label: '휴무', tone: 'full' };
   }
   return { code: 'att', shortLabel: '근태', label: '근태', tone: 'half' };
+}
+
+function escapeRegExpForAtt(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchMemberAttendanceInText(hay, name) {
+  const escName = escapeRegExpForAtt(name);
+  // 이름 매칭: 뒤에는 한글이 바로 붙지 않아야 하며, 앞에는 비한글이거나 단일 접두어(전/후/종)만 허용
+  const nameRe = new RegExp(`(?:^|[^가-힣])(?:([전후종])\\s*[).\\-:/\\]]?\\s*)?${escName}(?![가-힣])`, 'g');
+  let m = nameRe.exec(hay);
+  if (!m) return null;
+
+  // 여러 번 등장하면 전/후/종 접두어가 붙은 매칭 우선 채택
+  let bestMatch = m;
+  while (m) {
+    if (m[1]) {
+      bestMatch = m;
+      break;
+    }
+    m = nameRe.exec(hay);
+  }
+
+  const matchStart = bestMatch.index;
+  const matchEnd = matchStart + bestMatch[0].length;
+  const beforeChunk = hay.slice(Math.max(0, matchStart - 16), matchStart + bestMatch[0].length);
+  const afterChunk = hay.slice(matchEnd, Math.min(hay.length, matchEnd + 14));
+  const localChunk = `${beforeChunk} ${afterChunk}`;
+
+  // 1) 이름 바로 앞 `전` / `후` / `종` 접두어 판정 (예: 전 최규재, 전최규재, (전)최규재, 후)박무열, 종 이상원)
+  let shortPrefix = bestMatch[1] || '';
+  if (!shortPrefix) {
+    const parenPre = beforeChunk.match(/(?:^|[^가-힣])[[(]?\s*([전후종])\s*[\])\-.:/]?\s*$/);
+    if (parenPre) shortPrefix = parenPre[1];
+  }
+  // 이름 바로 앞 괄호 접두어 `(전) 최규재` 등 대응
+  if (!shortPrefix) {
+    const preOnly = hay.slice(Math.max(0, matchStart - 8), matchStart + 1);
+    const pm = preOnly.match(/(?:^|[^가-힣])[[(]\s*([전후종])\s*[\])]\s*$/);
+    if (pm) shortPrefix = pm[1];
+  }
+
+  const isHalfLeaveCtx = /반차/.test(localChunk) && !/대체\s*휴무|대휴/.test(hay);
+  if (shortPrefix === '전') {
+    return isHalfLeaveCtx
+      ? { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' }
+      : { code: 'am_comp', shortLabel: '오전대휴', label: '오전 대체휴무', tone: 'half' };
+  }
+  if (shortPrefix === '후') {
+    return isHalfLeaveCtx
+      ? { code: 'pm_half', shortLabel: '오후반차', label: '오후 반차', tone: 'half' }
+      : { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
+  }
+  if (shortPrefix === '종') {
+    return { code: 'full_comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
+  }
+
+  // 2) 이름 앞·뒤 로컬 문맥에 명시 키워드가 있으면 우선 사용 (한 일정에 여러 유형 혼재 시)
+  const localCat = parseAttendanceCategory(localChunk);
+  if (localCat.code !== 'att') return localCat;
+
+  // 3) 그 외에는 이벤트 전체 문맥으로 폴백
+  return parseAttendanceCategory(hay);
 }
 
 export function getMemberAttendanceMapForDate(dateStr) {
@@ -777,11 +843,12 @@ export function getMemberAttendanceMapForDate(dateStr) {
 
   for (const s of attItems) {
     const titleStr = String(s.title || '').trim();
-    const hay = `${titleStr} ${String(s.memo || '')}`;
-    const cat = parseAttendanceCategory(hay);
+    const hay = `${titleStr} ${String(s.memo || '')}`.trim();
     const tLabel = isAllDaySchedule(s) ? '종일' : timeLabel(s);
     for (const name of staffNames) {
       if (!hay.includes(name)) continue;
+      const cat = matchMemberAttendanceInText(hay, name);
+      if (!cat) continue;
       if (!map.has(name)) map.set(name, []);
       const list = map.get(name);
       if (!list.some((x) => x.scheduleId === s.id)) {
@@ -791,7 +858,7 @@ export function getMemberAttendanceMapForDate(dateStr) {
           shortLabel: cat.shortLabel,
           label: cat.label,
           tone: cat.tone,
-          title: titleStr || cat.label,
+          title: name,
           time: tLabel,
         });
       }

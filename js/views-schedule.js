@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=97';
+} from './firebase-state.js?v=98';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,12 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=97';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=97';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=97';
-import { renderAnnualTab } from './views-annual.js?v=97';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=97';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=97';
+} from './utils.js?v=98';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=98';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=98';
+import { renderAnnualTab } from './views-annual.js?v=98';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=98';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=98';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -1686,6 +1686,9 @@ function formatCalTipAssignSummary(s) {
 export function showDeptTooltip(chip) {
   if (!chip) return;
   clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== chip && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = chip;
   floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');
@@ -1880,7 +1883,7 @@ export function showConflictTooltip(el) {
   }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
-  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-status-tip');
+  floatingTip.classList.remove('is-cal-preview', 'is-changes-tip', 'is-busy-tip', 'is-busy-confirm', 'is-status-tip', 'is-veh-tip');
   floatingTip.classList.add('is-conflict-tip');
   try {
     const data = JSON.parse(el.dataset.conflictTip || '{}');
@@ -1937,15 +1940,16 @@ export function showBusyTooltip(el, { mobileConfirmHint = false } = {}) {
     const sections = [];
 
     if (attList.length > 0) {
+      const targetName = String(data.name || '').trim();
       const attRows = attList
         .map(
           (a) =>
-            `<div class="tip-att-row"><span class="tip-att-badge is-${esc(a.tone || 'half')}">${esc(a.shortLabel || '근태')}</span><span class="tip-att-title">${esc(a.title || a.label || '')}</span></div>`
+            `<div class="tip-att-row"><span class="tip-att-badge is-${esc(a.tone || 'half')}">${esc(a.shortLabel || '근태')}</span><span class="tip-att-title">${esc(targetName || a.label || '')}</span></div>`
         )
         .join('');
       sections.push(`
         <div class="tip-att-section">
-          <div class="tip-att-head">${esc(data.date || '')} ${esc(data.name || '')} 근태</div>
+          <div class="tip-att-head">${esc(data.date || '')} 근태</div>
           ${attRows}
         </div>
       `);
@@ -1990,6 +1994,9 @@ export function showMyChangesTooltip(el) {
   const entries = getMyChangedScheduleEntries();
   if (entries.length === 0) return;
   clearCalTipTimer();
+  if (appRuntime.activeTipChip && appRuntime.activeTipChip !== el && appRuntime.activeTipChip.classList) {
+    appRuntime.activeTipChip.classList.remove('is-busy-preview');
+  }
   appRuntime.activeCalTipCell = null;
   appRuntime.activeTipChip = el;
   floatingTip.classList.remove('is-cal-preview', 'is-busy-confirm', 'is-busy-tip', 'is-conflict-tip', 'is-status-tip', 'is-veh-tip');

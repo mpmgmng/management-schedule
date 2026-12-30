@@ -2889,3 +2889,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* [v98] 모바일 주간 스트립 좌우 스와이프 안정화 */
+@media (max-width: 960px) {
+  #weekMobileStrip {
+    touch-action: pan-y;
+  }
+}
