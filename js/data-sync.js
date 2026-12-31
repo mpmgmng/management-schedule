@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=99';
+} from './firebase-state.js?v=101';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=99';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=99';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=99';
-import { renderAnnualTab } from './views-annual.js?v=99';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=99';
+} from './utils.js?v=101';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=101';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=101';
+import { renderAnnualTab } from './views-annual.js?v=101';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=101';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=99';
+} from './notifications.js?v=101';
 
 let lastUpdateCheckAt = 0;
 
@@ -705,6 +705,17 @@ export function stopRealtimeListeners() {
     state.annualRecordsUnsub = null;
   }
   state.annualSubscribedYear = null;
+  if (state.checklistIndexUnsub) {
+    try { state.checklistIndexUnsub(); } catch (_) {}
+    state.checklistIndexUnsub = null;
+  }
+  if (state.activeChecklistUnsub) {
+    try { state.activeChecklistUnsub(); } catch (_) {}
+    state.activeChecklistUnsub = null;
+  }
+  state.checklistIndex = {};
+  state.activeChecklistScheduleId = '';
+  state.activeChecklistDoc = null;
 
   // [v68] 로그아웃→재로그인 시 새로고침(F5/당겨서 새로고침)과 100% 동일한 초기 상태 보장
   const todayStr = getTodayKstStr();

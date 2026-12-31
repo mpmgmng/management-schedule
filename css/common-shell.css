@@ -1385,3 +1385,27 @@
 .main > section.tab-enter-fade {
   animation: tabFadeIn 0.18s ease-out;
 }
+
+/* =========================================================
+   [v100] 모바일 전용 상단 날짜/컨트롤 고정 바 스마트 자동 숨김 · 즉시 복귀
+   ========================================================= */
+@media (max-width: 960px) {
+  #appScreen .sched-sticky-bar,
+  #appScreen .tab-sticky-head {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.16s ease, border-radius 0.16s ease;
+    will-change: transform;
+  }
+  #appScreen.mobile-sticky-hidden .sched-sticky-bar,
+  #appScreen.mobile-sticky-hidden .tab-sticky-head {
+    transform: translate3d(0, calc(-100% - 14px), 0);
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: none;
+  }
+  #appScreen .date-group-header {
+    transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #appScreen.mobile-sticky-hidden .date-group-header {
+    top: 0;
+  }
+}

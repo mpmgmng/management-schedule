@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=99';
+} from './firebase-state.js?v=101';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=99';
+} from './utils.js?v=101';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=99';
+} from './data-sync.js?v=101';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -122,9 +122,12 @@ import {
   renderImpersonateModalBody,
   updateImpersonateOptions,
   updateStickyBarStuck,
+  resetMobileStickyHeader,
+  suppressMobileStickyAutoToggle,
   updateStickyOffsets,
-} from './views-schedule.js?v=99';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=99';
+} from './views-schedule.js?v=101';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=101';
+import { bindChecklistEvents } from './checklist.js?v=101';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -136,7 +139,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=99';
+} from './views-annual.js?v=101';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -155,7 +158,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=99';
+} from './transit.js?v=101';
 import {
   MOBILE_SELECT_SELECTOR,
   buildVehicleTriggerHtml,
@@ -184,8 +187,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=99';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=99';
+} from './modals.js?v=101';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=101';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -423,6 +426,7 @@ function resetAllScheduleFilters() {
 
 $('btnThisMonth').addEventListener('click', () => {
   resetAllScheduleFilters();
+  resetMobileStickyHeader({ suppressMs: 420 });
   const todayStr = getTodayKstStr();
   const [y, m] = todayStr.split('-').map(Number);
   state.year = y;
@@ -445,6 +449,7 @@ $('btnResetFilters').addEventListener('click', () => {
 
 $('btnViewList').addEventListener('click', () => {
   resetAllScheduleFilters();
+  resetMobileStickyHeader({ suppressMs: 320 });
   state.viewMode = 'list';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -456,6 +461,7 @@ $('btnViewList').addEventListener('click', () => {
 
 $('btnViewWeek').addEventListener('click', () => {
   resetAllScheduleFilters();
+  resetMobileStickyHeader({ suppressMs: 320 });
   state.viewMode = 'week';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -467,6 +473,7 @@ $('btnViewWeek').addEventListener('click', () => {
 
 $('btnViewCal').addEventListener('click', () => {
   resetAllScheduleFilters();
+  resetMobileStickyHeader({ suppressMs: 320 });
   state.viewMode = 'calendar';
   const activeYm = ymKey(state.year, state.month);
   const todayStr = getTodayKstStr();
@@ -622,6 +629,7 @@ $('btnToggleFilters').addEventListener('click', () => {
   const box = $('filtersBox');
   const isClosing = !box.classList.contains('hidden');
   box.classList.toggle('hidden');
+  if (!isClosing) resetMobileStickyHeader({ suppressMs: 300 });
   if (isClosing && (state.filters.artist || state.filters.manager || state.filters.search)) {
     clearTimeout(searchTimer);
     state.filters.artist = '';
@@ -2592,11 +2600,13 @@ document.addEventListener('click', async (e) => {
     });
     if (col && mainEl && window.innerWidth <= 960) {
       const stickyBar = $('schedStickyBar');
-      const stickyH = stickyBar ? Math.round(stickyBar.getBoundingClientRect().height) : 0;
+      const isStickyHidden = Boolean($('appScreen')?.classList.contains('mobile-sticky-hidden'));
+      const stickyH = stickyBar && !isStickyHidden ? Math.round(stickyBar.getBoundingClientRect().height) : 0;
       const stripH = stripEl ? Math.round(stripEl.getBoundingClientRect().height) : 0;
       const mainTop = mainEl.getBoundingClientRect().top;
       const cTop = col.getBoundingClientRect().top;
       const top = Math.max(0, mainEl.scrollTop + (cTop - mainTop) - stickyH - stripH - 4);
+      suppressMobileStickyAutoToggle(520);
       try { mainEl.scrollTo({ top, behavior: 'smooth' }); } catch (_) { mainEl.scrollTop = top; }
     } else if (col) {
       col.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3519,6 +3529,7 @@ try {
 // [v55] 인앱 알림함 이벤트 & 기존 SW 해제 실행
 initNotifications();
 initPlaceAutocomplete();
+bindChecklistEvents();
 
 
 // [v59] 모바일 시점 전환 팝업 열기 & 실시간 검색
@@ -3717,6 +3728,8 @@ bindBottomSheetPullClose('shortcutModal', ':self');
 bindBottomSheetPullClose('bulkStaffModal', ':self');
 bindBottomSheetPullClose('annualImportModal', ':self');
 bindBottomSheetPullClose('mngTimeModal', ':self');
+bindBottomSheetPullClose('checklistModal', ':self');
+bindBottomSheetPullClose('checklistImgPreviewModal', ':self');
 
 // [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
 (() => {

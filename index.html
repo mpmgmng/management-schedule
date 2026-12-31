@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-app-version="99">
+<html lang="ko" data-app-version="101">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -31,11 +31,11 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <title>MPMG MUSIC 스케줄</title>
-    <link rel="stylesheet" href="./css/base.css?v=99" />
-  <link rel="stylesheet" href="./css/views.css?v=99" />
-  <link rel="stylesheet" href="./css/modals.css?v=99" />
-  <link rel="stylesheet" href="./css/dark.css?v=99" />
-  <link rel="stylesheet" href="./css/common-shell.css?v=99" />
+    <link rel="stylesheet" href="./css/base.css?v=101" />
+  <link rel="stylesheet" href="./css/views.css?v=101" />
+  <link rel="stylesheet" href="./css/modals.css?v=101" />
+  <link rel="stylesheet" href="./css/dark.css?v=101" />
+  <link rel="stylesheet" href="./css/common-shell.css?v=101" />
 
 </head>
 <body>
@@ -131,6 +131,7 @@
         <button class="tab-btn" data-tab="managers">담당자 배정 현황</button>
         <button class="tab-btn" data-tab="quickassign">빠른 배정</button>
         <button class="tab-btn" data-tab="artists">아티스트 요약</button>
+        <button class="tab-btn" data-tab="checklist">체크리스트</button>
         <button class="tab-btn" data-tab="annual">연간 활동 요약</button>
         <button class="tab-btn" data-tab="settings">인원·권한 관리</button>
       </nav>
@@ -332,6 +333,27 @@
         </div>
       </section>
 
+      <!-- 탭 4.5: 현장 체크리스트 (총괄 관리자 테스트 전용) -->
+      <section id="tab-checklist" class="hidden">
+        <div class="panel">
+          <div class="tab-sticky-head">
+            <div class="panel-head-inline">
+              <strong>현장 체크리스트</strong>
+              <div class="panel-head-actions">
+                <div class="month-nav">
+                  <button type="button" class="btn nav-arrow" data-month-shift="-1" aria-label="이전 달">‹</button>
+                  <div class="month-label" data-month-label></div>
+                  <button type="button" class="btn nav-arrow" data-month-shift="1" aria-label="다음 달">›</button>
+                  <button type="button" class="btn nav-today" data-month-today>이번 달</button>
+                </div>
+              </div>
+            </div>
+            <div id="checklistFilterBar" class="cl-filter-bar"></div>
+          </div>
+          <div id="checklistTabList" class="cl-tab-list"></div>
+        </div>
+      </section>
+
       <!-- 탭 5: 연간 활동 요약 (팀장 권한 이상 전용 · 실적/매출/지출·3개년 비교) -->
       <section id="tab-annual" class="hidden">
         <div id="annualDetailPanel" class="panel hidden"></div>
@@ -449,6 +471,7 @@
         <button class="m-tab" data-tab="managers">배정 현황</button>
         <button class="m-tab" data-tab="quickassign">빠른 배정</button>
         <button class="m-tab" data-tab="artists">아티스트</button>
+        <button class="m-tab" data-tab="checklist">체크</button>
         <button class="m-tab" data-tab="annual">연간 요약</button>
         <button class="m-tab" data-tab="settings">관리</button>
       </div>
@@ -685,6 +708,11 @@
         <div class="modal-foot">
           <button type="button" id="btnDeleteSchedule" class="btn btn-danger btn-sm hidden">삭제</button>
           <div style="display:flex;gap:8px;margin-left:auto;align-items:center;">
+            <button type="button" id="btnOpenScheduleChecklist" class="btn btn-sm btn-cl-open hidden">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>체크리스트</span>
+              <span class="cl-btn-badge hidden" data-sch-cl-badge></span>
+            </button>
             <button type="button" id="btnCopySingleSchedule" class="btn btn-sm btn-copy-label hidden">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>일정 복사</span>
@@ -1264,9 +1292,51 @@
     </div>
   </div>
 
+  <!-- 현장 체크리스트 모달 (총괄 관리자 테스트 전용) -->
+  <div id="checklistModal" class="modal-backdrop hidden">
+    <div class="modal modal-checklist">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div class="cl-modal-head-text">
+          <div class="cl-modal-title-row">
+            <h3 id="checklistModalTitle" style="margin:0;">현장 체크리스트</h3>
+            <span class="cl-admin-beta-pill">테스트</span>
+          </div>
+          <p id="checklistModalSub" class="staff-modal-sub"></p>
+        </div>
+        <button type="button" class="modal-close-icon" data-close="checklistModal" aria-label="닫기">×</button>
+      </div>
+      <div id="checklistModalBody" class="cl-modal-body"></div>
+      <div class="modal-foot cl-modal-foot">
+        <button type="button" id="btnResetChecklist" class="btn btn-ghost-danger btn-sm">초기화</button>
+        <div style="display:flex;gap:8px;margin-left:auto;align-items:center;">
+          <button type="button" id="btnCopyChecklist" class="btn btn-sm">체크리스트 복사</button>
+          <button type="button" class="btn btn-primary btn-sm" data-close="checklistModal">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 현장 안내 이미지 확대 미리보기 모달 -->
+  <div id="checklistImgPreviewModal" class="modal-backdrop hidden">
+    <div class="modal modal-cl-img-preview">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3 id="clImgPreviewTitle" style="margin:0;font-size:15px;">현장 안내 이미지</h3>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <a id="clImgPreviewDownload" class="btn btn-sm" href="#" download>저장</a>
+          <button type="button" class="modal-close-icon" data-close="checklistImgPreviewModal" aria-label="닫기">×</button>
+        </div>
+      </div>
+      <div class="cl-img-preview-stage">
+        <img id="clImgPreviewTarget" src="" alt="현장 안내 이미지 미리보기" />
+      </div>
+    </div>
+  </div>
+
   <!-- 전역 토스트 알림 -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=99"></script>
+  <script type="module" src="./js/app.js?v=101"></script>
 </body>
 </html>

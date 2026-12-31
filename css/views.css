@@ -2877,3 +2877,13 @@
     touch-action: pan-y;
   }
 }
+
+/* [v100] 모바일 주간 뷰 월~일 스트립: 상단 날짜 메뉴 숨김 시 상단 0px로 자연스럽게 밀착 */
+@media (max-width: 960px) {
+  #weekMobileStrip {
+    transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #appScreen.mobile-sticky-hidden #weekMobileStrip {
+    top: 0;
+  }
+}

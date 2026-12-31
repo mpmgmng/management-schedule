@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=99';
+} from './firebase-state.js?v=101';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,12 +62,13 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=99';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=99';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=99';
-import { renderAnnualTab } from './views-annual.js?v=99';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=99';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=99';
+} from './utils.js?v=101';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=101';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=101';
+import { renderAnnualTab } from './views-annual.js?v=101';
+import { renderChecklistTab } from './checklist.js?v=101';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=101';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=101';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();
@@ -261,6 +262,7 @@ export function renderAppShell() {
     quickassign: canAssign && !isDesignerOnlyLead,
     artists: user.role !== 'viewer' || Boolean(user.canStats),
     // [v58] 연간 활동 요약 개편 전까지 총괄 관리자(admin) 전용 — 개편 후 isLeadOrAbove(user.role) 복원 예정
+    checklist: user.role === 'admin',
     annual: user.role === 'admin',
     settings: isAdminRole(user.role) || Boolean(user.canExport),
   };
@@ -280,7 +282,7 @@ export function renderAppShell() {
     }
   });
 
-  ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'annual', 'settings'].forEach((t) => {
+  ['schedules', 'myschedules', 'managers', 'quickassign', 'artists', 'checklist', 'annual', 'settings'].forEach((t) => {
     $(`tab-${t}`).classList.toggle('hidden', state.activeTab !== t);
   });
   if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
@@ -299,6 +301,8 @@ export function renderActiveTab() {
     renderQuickAssignTab();
   } else if (state.activeTab === 'artists') {
     renderArtistsTab();
+  } else if (state.activeTab === 'checklist') {
+    renderChecklistTab();
   } else if (state.activeTab === 'annual') {
     renderAnnualTab();
   } else if (state.activeTab === 'settings') {
@@ -1347,6 +1351,7 @@ export function scrollMySchedulesToToday({ behavior = 'auto', highlight = false,
     blocks.find((el) => el.dataset.groupDate && el.dataset.groupDate > todayStr);
 
   if (targetBlock) {
+    resetMobileStickyHeader({ suppressMs: 420 });
     const stickyHead = document.querySelector('#tab-myschedules .tab-sticky-head');
     const stickyH = stickyHead ? Math.round(stickyHead.getBoundingClientRect().height) : 0;
     const mainTop = mainEl.getBoundingClientRect().top;
@@ -1453,6 +1458,7 @@ export function getVisibleTabOrder() {
 export function switchTab(nextTab, pushHistory = true, dirHint = null) {
   if (!nextTab) return;
   if (typeof hideDeptTooltip === 'function') hideDeptTooltip();
+  resetMobileStickyHeader({ suppressMs: 360 });
   if (state.activeTab === nextTab) {
     scrollMainToTop('smooth');
     return;
@@ -1570,6 +1576,120 @@ export function handleWeekShift(deltaWeeks) {
 }
 
 // 상단 헤더 · 데스크톱 탭 바 · 각 탭 고정 헤더 실제 높이 동적 계산
+
+// =========================================================
+// [v100] 모바일 전용 상단 날짜/컨트롤 고정 바 스마트 자동 숨김 · 즉각 복귀
+//        (PC > 960px에서는 완전 미동작, 스크롤 내릴 때 숨김 / 그 자리에서 아래로 스와이프 시 즉시 복귀)
+// =========================================================
+let mobileStickyLastTop = 0;
+let mobileStickyDirDelta = 0;
+let mobileStickyHidden = false;
+let mobileStickySuppressUntil = 0;
+
+function getActiveMobileStickyHeight() {
+  const activeSec = $(`tab-${state.activeTab}`);
+  if (!activeSec || activeSec.classList.contains('hidden')) return 96;
+  const heads = activeSec.querySelectorAll('.sched-sticky-bar, .tab-sticky-head');
+  for (const h of heads) {
+    if (h.offsetHeight > 0) return Math.round(h.getBoundingClientRect().height);
+  }
+  return 96;
+}
+
+function setMobileStickyHiddenState(hidden) {
+  const next = Boolean(hidden);
+  if (mobileStickyHidden === next) return;
+  mobileStickyHidden = next;
+  const appEl = $('appScreen');
+  if (appEl) {
+    appEl.classList.toggle('mobile-sticky-hidden', next);
+  }
+}
+
+export function suppressMobileStickyAutoToggle(ms = 360) {
+  mobileStickySuppressUntil = Math.max(mobileStickySuppressUntil, Date.now() + Math.max(0, ms));
+  const mainEl = getMainScrollEl();
+  mobileStickyLastTop = mainEl ? Math.max(0, mainEl.scrollTop) : 0;
+  mobileStickyDirDelta = 0;
+}
+
+export function resetMobileStickyHeader({ suppressMs = 260 } = {}) {
+  setMobileStickyHiddenState(false);
+  suppressMobileStickyAutoToggle(suppressMs);
+}
+
+export function handleMobileStickyScroll() {
+  const mainEl = getMainScrollEl();
+  if (!mainEl) return;
+
+  // PC 환경(> 960px)에서는 절대 숨기지 않음
+  if (window.innerWidth > 960) {
+    setMobileStickyHiddenState(false);
+    mobileStickyLastTop = Math.max(0, mainEl.scrollTop);
+    mobileStickyDirDelta = 0;
+    return;
+  }
+
+  const curTop = Math.max(0, mainEl.scrollTop);
+
+  // 모달·오버레이가 열려 있거나 프로그래밍 스크롤 보호 시간이면 기준점만 갱신
+  if (document.body.classList.contains('modal-open') || Date.now() < mobileStickySuppressUntil) {
+    mobileStickyLastTop = curTop;
+    mobileStickyDirDelta = 0;
+    return;
+  }
+
+  // 필터 패널 열림 또는 고정 헤더 내부 입력창 포커스 중에는 항상 표시 유지
+  const filterOpen = state.activeTab === 'schedules' && !$('filtersBox')?.classList.contains('hidden');
+  const activeEl = document.activeElement;
+  const focusedInSticky = Boolean(activeEl && typeof activeEl.closest === 'function' && activeEl.closest('.sched-sticky-bar, .tab-sticky-head'));
+  if (filterOpen || focusedInSticky) {
+    setMobileStickyHiddenState(false);
+    mobileStickyLastTop = curTop;
+    mobileStickyDirDelta = 0;
+    return;
+  }
+
+  const stickyH = getActiveMobileStickyHeight();
+  const maxScroll = Math.max(0, mainEl.scrollHeight - mainEl.clientHeight);
+
+  // 스크롤 여유가 거의 없거나 최상단 영역이면 항상 표시 (빈 여백 방지)
+  if (maxScroll < stickyH + 36 || curTop <= Math.max(24, Math.round(stickyH * 0.45))) {
+    setMobileStickyHiddenState(false);
+    mobileStickyLastTop = curTop;
+    mobileStickyDirDelta = 0;
+    return;
+  }
+
+  const dy = curTop - mobileStickyLastTop;
+  mobileStickyLastTop = curTop;
+  if (Math.abs(dy) < 1) return;
+
+  // iOS Safari 최하단 바운스 시 반동으로 헤더가 튀어나오는 현상 차단
+  const atBottomEdge = curTop >= maxScroll - 14;
+  if (atBottomEdge && dy < 0) {
+    mobileStickyDirDelta = 0;
+    return;
+  }
+
+  // 방향이 바뀌면 누적 이동량 리셋
+  if ((dy > 0 && mobileStickyDirDelta < 0) || (dy < 0 && mobileStickyDirDelta > 0)) {
+    mobileStickyDirDelta = dy;
+  } else {
+    mobileStickyDirDelta += dy;
+  }
+
+  if (mobileStickyDirDelta >= 22 && curTop >= stickyH + 12) {
+    // 아래로 스크롤(화면 올리기): 실제 콘텐츠가 상단에 도달한 뒤 자연스럽게 숨김
+    setMobileStickyHiddenState(true);
+    mobileStickyDirDelta = 0;
+  } else if (mobileStickyDirDelta <= -10) {
+    // 그 자리에서 아래로 스와이프(위로 스크롤): 맨 위까지 가지 않아도 즉시 자연스럽게 복귀
+    setMobileStickyHiddenState(false);
+    mobileStickyDirDelta = 0;
+  }
+}
+
 export function updateStickyBarStuck() {
   const mainEl = getMainScrollEl();
   const scrolled = mainEl ? mainEl.scrollTop > 4 : (window.scrollY || 0) > 4;
@@ -1581,12 +1701,16 @@ export function updateStickyBarStuck() {
     if (el.offsetHeight === 0) return;
     el.classList.toggle('is-stuck', scrolled);
   });
+  handleMobileStickyScroll();
 }
 
 const lastStickyCssVars = { topbar: -1, tabs: -1, nav: -1, bar: -1, thead: -1 };
 let stickyOffsetRafId = 0;
 
 function applyStickyOffsetsNow() {
+  if (window.innerWidth > 960) {
+    setMobileStickyHiddenState(false);
+  }
   const topbar = document.querySelector('.topbar');
   const tabsBar = $('desktopTabsBar');
   const bar = $('schedStickyBar');

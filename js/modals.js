@@ -16,7 +16,7 @@ import {
   VEHICLE_OWNER_GROUPS,
   appRuntime,
   state,
-} from './firebase-state.js?v=99';
+} from './firebase-state.js?v=101';
 import {
   canBookVehicleForUser,
   canDeleteScheduleItem,
@@ -62,10 +62,11 @@ import {
   markScheduleSeen,
   showToast,
   syncThemeButtonsUI,
-} from './utils.js?v=99';
-import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=99';
-import { hideDeptTooltip } from './views-schedule.js?v=99';
-import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=99';
+} from './utils.js?v=101';
+import { ensureVbYearLoaded, ensureVehicleLoansSubscribed, isDateCoveredBySubscribedRange, isUsageAllDay } from './data-sync.js?v=101';
+import { hideDeptTooltip } from './views-schedule.js?v=101';
+import { closePlaceAutocomplete, updateScheduleMapLinks } from './transit.js?v=101';
+import { ensureChecklistIndexSubscribed, syncScheduleModalChecklistButton, unsubscribeActiveChecklist } from './checklist.js?v=101';
 
 let lockedScrollY = 0;
 
@@ -317,6 +318,9 @@ export function closeModal(id, fromPopstate = false) {
   if (id === 'scheduleModal') {
     closePlaceAutocomplete();
     closeVehiclePicker();
+  }
+  if (id === 'checklistModal') {
+    unsubscribeActiveChecklist();
   }
   if (id === 'selectSheetModal') {
     appRuntime.activeSelectSheetTarget = null;
@@ -996,6 +1000,10 @@ export function openScheduleModal(scheduleId = null, presetDate = '') {
   const canModifyMemo = canModifyFields || (user?.role === 'member' && isAssignedToMe);
   $('schMemo').disabled = !canModifyMemo;
 
+  if (user?.role === 'admin' && !isNew && !infoOnly) {
+    ensureChecklistIndexSubscribed();
+  }
+  syncScheduleModalChecklistButton(item?.id || '');
   $('btnCopySingleSchedule').classList.toggle('hidden', isNew);
   $('btnSaveSchedule').classList.toggle('hidden', !canModifyFields && !canModifyManagers && !canModifyMemo);
   $('btnDeleteSchedule').classList.toggle('hidden', isNew || !canDeleteScheduleItem(item, user));
