@@ -257,27 +257,6 @@
       font-weight: 800;
       line-height: 1;
     }
-    .my-changes-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 9px 12px;
-      margin-bottom: 12px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
-      border: 1px solid #bfdbfe;
-      font-size: 12.5px;
-    }
-    .my-changes-text {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      font-weight: 700;
-      color: #1e3a8a;
-    }
 
     /* [v20] 사전 충돌 힌트 (당일 기배정 표시) & 차량 사용중 표시 */
     .qa-pill.is-busy {
@@ -1343,8 +1322,9 @@
       border-radius: 10px;
     }
     .month-nav .nav-arrow {
-      width: 30px;
-      min-height: 30px;
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
       padding: 0;
       border: none;
       background: transparent;
@@ -1382,7 +1362,8 @@
       width: 68px;
     }
     .month-nav .nav-today {
-      min-height: 30px;
+      height: 28px;
+      min-height: 28px;
       padding: 0 10px;
       margin-left: 2px;
       border: none;

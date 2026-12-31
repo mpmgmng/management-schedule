@@ -626,8 +626,6 @@
       .perm-switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dept-tabs { padding: 3px; border-radius: 10px; }
       .dept-tab-btn { min-height: 32px; font-size: 12px; }
-      .task-card { padding: 10px 12px; }
-      .task-head { margin-bottom: 7px; }
       .mgr-pill { padding: 5px 10px; font-size: 12.5px; }
       .modal-body-grid { grid-template-columns: 1fr; gap: 0; }
       .modal-memo-field .textarea { min-height: 220px; }
@@ -718,8 +716,8 @@
     /* 담당자 배정 현황 · 아티스트 요약 헤더 미니멀 복사 아이콘 */
     .btn-briefing-copy.is-header-icon {
       margin-left: 0;
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #ffffff;
@@ -4142,8 +4140,8 @@
 }
 
 .mng-tl-copy-btn {
-  min-height: 24px !important;
-  height: 24px !important;
+  min-height: 26px !important;
+  height: 26px !important;
   padding: 0 8px !important;
   font-size: 11px !important;
   border-radius: 6px;
@@ -4265,12 +4263,7 @@
     font-size: 11.5px;
   }
 
-  .mng-tl-row {
-    font-size: 12px;
-  }
-  .mng-tl-meta {
-    font-size: 10.5px;
-  }
+
 }
 
 /* [v92] 네이버 지도 직접 찾기 링크 강조 */
@@ -4288,6 +4281,8 @@
 .veh-trigger-wrap {
   display: inline-flex;
   align-items: center;
+  height: 28px;
+  box-sizing: border-box;
   max-width: 100%;
   border-radius: 999px;
   border: 1px solid #cbd5e1;
@@ -4301,7 +4296,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: 100%;
   padding: 0 10px;
   border: none;
   background: transparent;
@@ -4323,7 +4318,7 @@
   align-items: center;
   justify-content: center;
   width: 24px;
-  height: 28px;
+  height: 100%;
   border: none;
   border-left: 1px solid rgba(59, 130, 246, 0.22);
   background: transparent;
@@ -4456,6 +4451,13 @@
 }
 .att-pill-tag.is-full { background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
 .att-pill-tag.is-half { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+.qa-pill.active .att-pill-tag,
+.mgr-pill.toggle-pill:has(input:checked) .att-pill-tag {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+}
+.task-card .mgr-pill { min-height: 28px; box-sizing: border-box; }
 .mgr-pill.is-att:not(:has(input:checked)),
 .qa-pill.is-att:not(.active) { border-color: #e9d5ff; background: #faf5ff; }
 .mgr-pill.is-att-full:not(:has(input:checked)),
@@ -4488,8 +4490,11 @@
     position: absolute;
     inset: -12px -48px;
   }
-  .veh-trigger-btn { height: 30px; font-size: 12px; }
-  .veh-trigger-clear { height: 30px; width: 26px; }
+  .veh-trigger-wrap { height: 30px; }
+  .veh-trigger-btn { font-size: 12px; }
+  .veh-trigger-clear { width: 26px; }
+  .qa-pill { height: 30px; }
+  .task-card .mgr-pill { min-height: 30px; }
   .veh-picker-grid { max-height: 55dvh; padding: 10px 14px; gap: 8px; }
   .veh-picker-card { padding: 10px 10px; }
   .veh-picker-foot { padding: 0 14px 14px; }

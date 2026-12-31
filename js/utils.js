@@ -23,8 +23,8 @@ import {
   VEHICLE_OWNER_MAP,
   appRuntime,
   state,
-} from './firebase-state.js?v=98';
-import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=98';
+} from './firebase-state.js?v=99';
+import { isUsageAllDay, saveUserSeenPrefs } from './data-sync.js?v=99';
 import {
   cancelledBadgeHtml,
   managerCellHtml,
@@ -32,8 +32,8 @@ import {
   renderAppShell,
   renderCalDayModal,
   timeLabel,
-} from './views-schedule.js?v=98';
-import { renderVehicleBoardModal } from './modals.js?v=98';
+} from './views-schedule.js?v=99';
+import { renderVehicleBoardModal } from './modals.js?v=99';
 
 export function getStoredThemeMode() {
   try {
@@ -732,6 +732,9 @@ export function getVehicleDayStatus(plate, dateStr, excludeLoanId = '') {
 }
 
 
+const REST_AFTER_WORK_RE = /휴식\s*후(?:[\s\d:시반오전후~-]*(?:출근|늦출)|(?=\s|$|[),/|;·]))/;
+const LEAVE_KEYWORD_RE = /대체\s*휴무|대휴|보상\s*휴가|반차|연차|휴가|병가|공가|휴무|결근|오프|\bOFF\b/i;
+
 function parseAttendanceCategory(rawText) {
   const txt = String(rawText || '');
   if (/오전\s*(?:대체\s*휴무|대휴)/.test(txt)) {
@@ -740,11 +743,8 @@ function parseAttendanceCategory(rawText) {
   if (/오후\s*(?:대체\s*휴무|대휴)/.test(txt)) {
     return { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
   }
-  if (/종일\s*(?:대체\s*휴무|대휴)/.test(txt)) {
+  if (/종일\s*(?:대체\s*휴무|대휴)|대체\s*휴무|대휴|보상\s*휴가/.test(txt)) {
     return { code: 'full_comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
-  }
-  if (/대체\s*휴무|대휴|보상\s*휴가/.test(txt)) {
-    return { code: 'comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
   }
   if (/오전\s*반차/.test(txt)) {
     return { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' };
@@ -767,61 +767,68 @@ function escapeRegExpForAtt(str) {
 
 function matchMemberAttendanceInText(hay, name) {
   const escName = escapeRegExpForAtt(name);
-  // 이름 매칭: 뒤에는 한글이 바로 붙지 않아야 하며, 앞에는 비한글이거나 단일 접두어(전/후/종)만 허용
-  const nameRe = new RegExp(`(?:^|[^가-힣])(?:([전후종])\\s*[).\\-:/\\]]?\\s*)?${escName}(?![가-힣])`, 'g');
-  let m = nameRe.exec(hay);
-  if (!m) return null;
+  const nameRe = new RegExp(`(?:^|[^가-힣])(?:[[(]?\\s*([전후종])\\s*[\\]).\\-:/]?\\s*)?${escName}(?![가-힣])`, 'g');
 
-  // 여러 번 등장하면 전/후/종 접두어가 붙은 매칭 우선 채택
-  let bestMatch = m;
-  while (m) {
-    if (m[1]) {
-      bestMatch = m;
-      break;
+  // 절 단위(/, 줄바꿈, |, ;)로 먼저 분리해 다인 혼합 근태 일정의 문맥 오염 방지
+  const clauses = String(hay || '').split(/[\n/|;]+/).map((c) => c.trim()).filter(Boolean);
+  for (const clause of clauses) {
+    nameRe.lastIndex = 0;
+    let m = nameRe.exec(clause);
+    if (!m) continue;
+
+    // 쉼표(,) 구분 다인 항목 내에서 대상자 세그먼트 특정
+    const subParts = clause.split(',').map((p) => p.trim()).filter(Boolean);
+    const targetPart = subParts.find((p) => {
+      nameRe.lastIndex = 0;
+      return nameRe.test(p);
+    }) || clause;
+
+    // 1) '휴식 후 출근' 제외: 대상자 세그먼트가 휴식 후 출근이거나, 절 전체가 휴식 후 출근이면서 개별 휴무/대휴 표기가 없는 경우 스킵
+    if (REST_AFTER_WORK_RE.test(targetPart)) return null;
+    if (REST_AFTER_WORK_RE.test(clause)) {
+      nameRe.lastIndex = 0;
+      const tm = nameRe.exec(targetPart);
+      if (!tm?.[1] && !LEAVE_KEYWORD_RE.test(targetPart)) return null;
     }
-    m = nameRe.exec(hay);
-  }
 
-  const matchStart = bestMatch.index;
-  const matchEnd = matchStart + bestMatch[0].length;
-  const beforeChunk = hay.slice(Math.max(0, matchStart - 16), matchStart + bestMatch[0].length);
-  const afterChunk = hay.slice(matchEnd, Math.min(hay.length, matchEnd + 14));
-  const localChunk = `${beforeChunk} ${afterChunk}`;
+    // 2) 이름 바로 앞 전/후/종 접두어 판정 (단, '휴식 후'의 '후'는 오인식 차단)
+    nameRe.lastIndex = 0;
+    let bestMatch = null;
+    while ((m = nameRe.exec(targetPart)) !== null) {
+      if (!bestMatch || m[1]) bestMatch = m;
+      if (m[1]) break;
+    }
+    if (!bestMatch) continue;
 
-  // 1) 이름 바로 앞 `전` / `후` / `종` 접두어 판정 (예: 전 최규재, 전최규재, (전)최규재, 후)박무열, 종 이상원)
-  let shortPrefix = bestMatch[1] || '';
-  if (!shortPrefix) {
-    const parenPre = beforeChunk.match(/(?:^|[^가-힣])[[(]?\s*([전후종])\s*[\])\-.:/]?\s*$/);
-    if (parenPre) shortPrefix = parenPre[1];
-  }
-  // 이름 바로 앞 괄호 접두어 `(전) 최규재` 등 대응
-  if (!shortPrefix) {
-    const preOnly = hay.slice(Math.max(0, matchStart - 8), matchStart + 1);
-    const pm = preOnly.match(/(?:^|[^가-힣])[[(]\s*([전후종])\s*[\])]\s*$/);
-    if (pm) shortPrefix = pm[1];
-  }
+    let shortPrefix = bestMatch[1] || '';
+    if (shortPrefix === '후') {
+      const beforePre = targetPart.slice(Math.max(0, bestMatch.index - 6), bestMatch.index + 3);
+      if (/휴식\s*후/.test(beforePre)) shortPrefix = '';
+    }
 
-  const isHalfLeaveCtx = /반차/.test(localChunk) && !/대체\s*휴무|대휴/.test(hay);
-  if (shortPrefix === '전') {
-    return isHalfLeaveCtx
-      ? { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' }
-      : { code: 'am_comp', shortLabel: '오전대휴', label: '오전 대체휴무', tone: 'half' };
-  }
-  if (shortPrefix === '후') {
-    return isHalfLeaveCtx
-      ? { code: 'pm_half', shortLabel: '오후반차', label: '오후 반차', tone: 'half' }
-      : { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
-  }
-  if (shortPrefix === '종') {
-    return { code: 'full_comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
-  }
+    const isHalfLeaveCtx = /반차/.test(targetPart) && !/대체\s*휴무|대휴/.test(clause);
+    if (shortPrefix === '전') {
+      return isHalfLeaveCtx
+        ? { code: 'am_half', shortLabel: '오전반차', label: '오전 반차', tone: 'half' }
+        : { code: 'am_comp', shortLabel: '오전대휴', label: '오전 대체휴무', tone: 'half' };
+    }
+    if (shortPrefix === '후') {
+      return isHalfLeaveCtx
+        ? { code: 'pm_half', shortLabel: '오후반차', label: '오후 반차', tone: 'half' }
+        : { code: 'pm_comp', shortLabel: '오후대휴', label: '오후 대체휴무', tone: 'half' };
+    }
+    if (shortPrefix === '종') {
+      return { code: 'full_comp', shortLabel: '종일대휴', label: '종일 대체휴무', tone: 'full' };
+    }
 
-  // 2) 이름 앞·뒤 로컬 문맥에 명시 키워드가 있으면 우선 사용 (한 일정에 여러 유형 혼재 시)
-  const localCat = parseAttendanceCategory(localChunk);
-  if (localCat.code !== 'att') return localCat;
-
-  // 3) 그 외에는 이벤트 전체 문맥으로 폴백
-  return parseAttendanceCategory(hay);
+    // 3) 대상자 세그먼트 -> 절 전체 -> 이벤트 전체 순으로 근태 유형 판정
+    const partCat = parseAttendanceCategory(targetPart);
+    if (partCat.code !== 'att') return partCat;
+    const clauseCat = parseAttendanceCategory(clause);
+    if (clauseCat.code !== 'att') return clauseCat;
+    return parseAttendanceCategory(hay);
+  }
+  return null;
 }
 
 export function getMemberAttendanceMapForDate(dateStr) {

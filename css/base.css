@@ -2617,8 +2617,8 @@ a.app-sw-item:hover {
     padding: 0 2px;
   }
   #schedStickyBar .month-nav .nav-today {
-    min-height: 26px;
-    height: 26px;
+    min-height: 28px;
+    height: 28px;
     padding: 0 8px;
     font-size: 11px;
     margin-left: 2px;
@@ -2644,8 +2644,8 @@ a.app-sw-item:hover {
     font-size: 11.5px;
   }
   #schedStickyBar .toolbar-sub-actions .btn-sm {
-    min-height: 30px;
-    height: 30px;
+    min-height: 32px;
+    height: 32px;
     padding: 0 9px;
     font-size: 11.5px;
   }
@@ -3146,8 +3146,8 @@ button.my-summary-card.is-today-jump:active {
     padding: 0 2px;
   }
   .tab-sticky-head .month-nav .nav-today {
-    min-height: 26px;
-    height: 26px;
+    min-height: 28px;
+    height: 28px;
     padding: 0 8px;
     font-size: 11px;
     margin-left: 2px;

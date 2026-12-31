@@ -1851,11 +1851,6 @@
 }
 
 /* [v79] 다크모드 모달 탭 '없음' 태그 & 2단 컬러 도트 상태 칩 */
-[data-theme="dark"] .badge-none-confirmed {
-  background: var(--surface-3);
-  color: #94a3b8;
-  border-color: var(--border);
-}
 [data-theme="dark"] .dept-tab-btn .dept-none-tag {
   background: #334155;
   color: #cbd5e1;
