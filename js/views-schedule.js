@@ -9,7 +9,7 @@ import {
   TEAM_META,
   appRuntime,
   state,
-} from './firebase-state.js?v=101';
+} from './firebase-state.js?v=102';
 import {
   changeBadgeHtml,
   buildConflictBadgeHtml,
@@ -62,13 +62,13 @@ import {
   showToast,
   syncAllMonthLabels,
   ymKey,
-} from './utils.js?v=101';
-import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=101';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=101';
-import { renderAnnualTab } from './views-annual.js?v=101';
-import { renderChecklistTab } from './checklist.js?v=101';
-import { openModal, syncMobileSelectTriggers } from './modals.js?v=101';
-import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=101';
+} from './utils.js?v=102';
+import { ensureSchedulesCoverMonth, ensureSchedulesCoverRange } from './data-sync.js?v=102';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=102';
+import { renderAnnualTab } from './views-annual.js?v=102';
+import { renderChecklistTab } from './checklist.js?v=102';
+import { openModal, syncMobileSelectTriggers } from './modals.js?v=102';
+import { updateNotifBadgeUI, updateReleaseBadgeUI } from './notifications.js?v=102';
 
 export function updateImpersonateOptions() {
   const real = getRealStaffProfile();

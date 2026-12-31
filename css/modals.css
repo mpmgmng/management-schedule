@@ -4696,3 +4696,536 @@
   .cl-add-input::placeholder, .cl-link-inp::placeholder { font-size: 12.5px; }
   .cl-files-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* =========================================================
+   [v102] 밴드별 악기 위키 & 체크리스트 이미지 보며 챙김 체크 UI
+   ========================================================= */
+#gearWikiEditModal { z-index: 86; }
+
+/* 일정 카드 내 악기 체크 미니 배지 */
+.cl-gear-count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #b45309;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cl-gear-count-pill.is-done {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+/* 밴드 선택 스트립 (악기 위키 탭) */
+.gw-band-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.gw-band-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s, color 0.14s;
+}
+.gw-band-chip:hover { border-color: #94a3b8; }
+.gw-band-chip.active {
+  background: var(--brand-mpmg);
+  border-color: var(--brand-mpmg);
+  color: #ffffff;
+}
+.gw-band-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--band-accent, var(--primary));
+  flex-shrink: 0;
+}
+.gw-band-chip.active .gw-band-dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
+.gw-band-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.gw-band-chip.active .gw-band-cnt { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+/* 위키 툴바 & 카테고리 칩 */
+.gw-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.gw-cat-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.gw-cat-chip {
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gw-cat-chip.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.gw-toolbar-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* 악기 위키 카드 그리드 */
+.gw-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
+}
+.gw-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  overflow: hidden;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.gw-card:hover { border-color: #cbd5e1; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
+.gw-photo-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+.gw-photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gw-photo-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gw-photo-empty svg { width: 28px; height: 28px; opacity: 0.7; }
+.gw-cat-badge {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.74);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 800;
+  backdrop-filter: blur(4px);
+}
+.gw-default-badge {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.88);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.gw-zoom-btn,
+.cl-gear-zoom-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(15, 23, 42, 0.62);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  backdrop-filter: blur(4px);
+}
+.gw-zoom-btn:hover,
+.cl-gear-zoom-btn:hover { background: rgba(15, 23, 42, 0.86); }
+.gw-zoom-btn svg,
+.cl-gear-zoom-btn svg { width: 13px; height: 13px; }
+.gw-card-body {
+  flex: 1 1 auto;
+  padding: 9px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gw-card-name { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.3; word-break: keep-all; }
+.gw-card-owner { font-size: 11px; font-weight: 700; color: var(--primary); }
+.gw-card-note { font-size: 11px; color: var(--muted); line-height: 1.35; word-break: keep-all; }
+.gw-card-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #f1f5f9;
+}
+.gw-foot-btn {
+  height: 31px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gw-foot-btn + .gw-foot-btn { border-left: 1px solid #f1f5f9; }
+.gw-foot-btn:hover { background: #f8fafc; color: var(--text); }
+.gw-foot-btn.is-danger:hover { background: #fef2f2; color: #dc2626; }
+
+.gw-empty-box {
+  padding: 34px 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.gw-empty-ico svg { width: 34px; height: 34px; color: #94a3b8; }
+.gw-empty-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.gw-empty-sub { font-size: 12px; color: var(--muted); max-width: 340px; line-height: 1.45; }
+
+/* 악기 등록/수정 모달 사진 업로더 */
+.gw-photo-upload-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gw-photo-drop {
+  width: 100%;
+  cursor: pointer;
+  display: block;
+}
+.gw-photo-preview {
+  width: 100%;
+  height: 168px;
+  border-radius: 12px;
+  border: 1.5px dashed #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  overflow: hidden;
+}
+.gw-photo-preview small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+.gw-photo-preview svg { width: 30px; height: 30px; opacity: 0.65; }
+.gw-photo-preview.has-photo { border-style: solid; border-color: var(--border); background: #0f172a; }
+.gw-photo-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gw-photo-upload-btns { display: inline-flex; align-items: center; gap: 6px; }
+.gw-default-check-pill {
+  width: 100%;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  margin-bottom: 0 !important;
+}
+
+/* =========================================================
+   체크리스트 모달 내부: 악기·장비 이미지 체크 섹션
+   ========================================================= */
+.cl-gear-section {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid #e0e7ff;
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cl-gear-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cl-gear-head-left { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cl-gear-title { font-size: 12.5px; font-weight: 800; color: var(--brand-mpmg); }
+.cl-gear-band-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #c7d2fe;
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cl-gear-head-actions { display: inline-flex; align-items: center; gap: 5px; }
+.cl-gear-mini-btn { min-height: 26px !important; height: 26px !important; padding: 0 9px !important; font-size: 11px !important; }
+
+.cl-gear-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cl-gear-subbar.is-edit-notice {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+.cl-gear-phase-seg,
+.cl-gear-filter-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #eef2f7;
+}
+.cl-gear-phase-btn,
+.cl-gear-flt-btn {
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-gear-phase-btn.active {
+  background: #ffffff;
+  color: var(--brand-mpmg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+.cl-gear-flt-btn.active {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+/* 이미지 보며 1-탭 체크하는 카드 그리드 (PC 3열 / 모바일 2열) */
+.cl-gear-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cl-gear-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-family: inherit;
+  padding: 0;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.cl-gear-card:hover { border-color: #93c5fd; }
+.cl-gear-card:active { transform: scale(0.985); }
+.cl-gear-card.is-checked {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.18);
+}
+.cl-gear-card.is-edit-mode.is-excluded {
+  opacity: 0.48;
+  border-style: dashed;
+}
+.cl-gear-card.is-edit-mode.is-included {
+  border-color: #3b82f6;
+}
+.cl-gear-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+.cl-gear-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.16s ease, opacity 0.16s ease;
+}
+.cl-gear-card.is-checked .cl-gear-photo img {
+  filter: saturate(0.75) brightness(0.86);
+}
+.cl-gear-no-photo {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.cl-gear-no-photo svg { width: 24px; height: 24px; opacity: 0.7; }
+.cl-gear-cat-pill {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.cl-gear-check-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: rgba(15, 23, 42, 0.36);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffffff;
+  transition: all 0.15s ease;
+}
+.cl-gear-check-badge.is-on {
+  padding: 0 8px;
+  background: #16a34a;
+  border-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.42);
+}
+.cl-gear-target-pill {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.cl-gear-target-pill.is-on { background: #2563eb; color: #ffffff; }
+.cl-gear-target-pill.is-off { background: #475569; color: #f8fafc; }
+.cl-gear-info {
+  padding: 7px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-gear-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.cl-gear-card.is-checked .cl-gear-name { color: #15803d; }
+.cl-gear-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-gear-stamp {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #16a34a;
+  margin-top: 1px;
+}
+.cl-gear-all-done {
+  padding: 16px 12px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .gw-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cl-gear-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .modal.modal-gear-edit .sheet-handle {
+    position: relative; width: 44px; height: 4px; margin: 10px auto 2px; background: #cbd5e1; touch-action: none;
+  }
+  .modal.modal-gear-edit .sheet-handle::after { content: ''; position: absolute; inset: -12px -48px; }
+  .cl-gear-band-select { font-size: 12px; }
+}

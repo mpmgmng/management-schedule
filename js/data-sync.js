@@ -23,7 +23,7 @@ import {
   updateDoc,
   where,
   writeBatch,
-} from './firebase-state.js?v=101';
+} from './firebase-state.js?v=102';
 import {
   canUserSeeSchedule,
   formatDisplayTitle,
@@ -39,11 +39,11 @@ import {
   recomputeMyChanges,
   showToast,
   ymKey,
-} from './utils.js?v=101';
-import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=101';
-import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=101';
-import { renderAnnualTab } from './views-annual.js?v=101';
-import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=101';
+} from './utils.js?v=102';
+import { renderActiveTab, renderAppShell, renderSchedulesTab, tryPatchSchedulesInDOM, updateImpersonateOptions } from './views-schedule.js?v=102';
+import { renderLogs, renderQuickAssignTab } from './views-manage.js?v=102';
+import { renderAnnualTab } from './views-annual.js?v=102';
+import { refreshVehicleLoanOptions, renderVehicleBoardModal, showAppConfirm, showAppPrompt } from './modals.js?v=102';
 import {
   flushPendingLandingNavigation,
   flushPendingLandingSchedule,
@@ -51,7 +51,7 @@ import {
   startV42Listeners,
   stopV42Listeners,
   syncNotificationListenerForEffectiveUser,
-} from './notifications.js?v=101';
+} from './notifications.js?v=102';
 
 let lastUpdateCheckAt = 0;
 
@@ -713,7 +713,19 @@ export function stopRealtimeListeners() {
     try { state.activeChecklistUnsub(); } catch (_) {}
     state.activeChecklistUnsub = null;
   }
+  if (state.gearWikiIndexUnsub) {
+    try { state.gearWikiIndexUnsub(); } catch (_) {}
+    state.gearWikiIndexUnsub = null;
+  }
+  if (state.gearWikiUnsubs && typeof state.gearWikiUnsubs === 'object') {
+    for (const unsub of Object.values(state.gearWikiUnsubs)) {
+      try { unsub(); } catch (_) {}
+    }
+    state.gearWikiUnsubs = {};
+  }
   state.checklistIndex = {};
+  state.gearWikiIndex = {};
+  state.gearWikiByArtist = {};
   state.activeChecklistScheduleId = '';
   state.activeChecklistDoc = null;
 

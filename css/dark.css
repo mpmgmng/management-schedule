@@ -1997,3 +1997,36 @@
 [data-theme="dark"] .cl-link-tag { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
 [data-theme="dark"] .cl-link-anchor { color: #93c5fd; }
 [data-theme="dark"] .cl-cap-warn { color: #fcd34d; }
+
+/* [v102] 다크모드 밴드별 악기 위키 & 이미지 체크 UI */
+[data-theme="dark"] .cl-gear-count-pill { background: rgba(245, 158, 11, 0.2); border-color: rgba(251, 191, 36, 0.36); color: #fcd34d; }
+[data-theme="dark"] .cl-gear-count-pill.is-done { background: rgba(34, 197, 94, 0.2); border-color: rgba(74, 222, 128, 0.38); color: #86efac; }
+[data-theme="dark"] .gw-band-chip { background: var(--surface-2); border-color: var(--border); color: #e2e8f0; }
+[data-theme="dark"] .gw-band-chip.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+[data-theme="dark"] .gw-band-cnt { background: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
+[data-theme="dark"] .gw-cat-chip { background: var(--surface-2); border-color: var(--border); color: #94a3b8; }
+[data-theme="dark"] .gw-cat-chip.active { background: rgba(59, 130, 246, 0.2); border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+[data-theme="dark"] .gw-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .gw-photo-box,
+[data-theme="dark"] .cl-gear-photo { background: var(--surface-2); }
+[data-theme="dark"] .gw-card-foot,
+[data-theme="dark"] .gw-foot-btn + .gw-foot-btn { border-color: var(--border-subtle); }
+[data-theme="dark"] .gw-foot-btn { color: #cbd5e1; }
+[data-theme="dark"] .gw-foot-btn:hover { background: var(--surface-2); color: #f8fafc; }
+[data-theme="dark"] .gw-foot-btn.is-danger:hover { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+[data-theme="dark"] .gw-empty-box,
+[data-theme="dark"] .gw-photo-preview,
+[data-theme="dark"] .gw-default-check-pill { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .cl-gear-section { background: linear-gradient(180deg, #131c31 0%, var(--surface) 100%); border-color: rgba(129, 140, 248, 0.28); }
+[data-theme="dark"] .cl-gear-title { color: #c7d2fe; }
+[data-theme="dark"] .cl-gear-band-select { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .cl-gear-subbar.is-edit-notice { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.35); color: #93c5fd; }
+[data-theme="dark"] .cl-gear-phase-seg,
+[data-theme="dark"] .cl-gear-filter-seg { background: var(--surface-2); }
+[data-theme="dark"] .cl-gear-phase-btn.active,
+[data-theme="dark"] .cl-gear-flt-btn.active { background: var(--surface-3); color: #f8fafc; }
+[data-theme="dark"] .cl-gear-card { background: var(--surface); border-color: var(--border); }
+[data-theme="dark"] .cl-gear-card:hover { border-color: #60a5fa; }
+[data-theme="dark"] .cl-gear-card.is-checked { background: rgba(22, 163, 74, 0.12); border-color: #22c55e; }
+[data-theme="dark"] .cl-gear-card.is-checked .cl-gear-name { color: #86efac; }
+[data-theme="dark"] .cl-gear-all-done { background: rgba(22, 163, 74, 0.14); border-color: rgba(74, 222, 128, 0.35); color: #86efac; }

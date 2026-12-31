@@ -31,7 +31,7 @@ import {
   state,
   updateDoc,
   updatePassword,
-} from './firebase-state.js?v=101';
+} from './firebase-state.js?v=102';
 import {
   applyThemeMode,
   buildArtistSchedulesBriefingText,
@@ -76,7 +76,7 @@ import {
   scrollMainToTop,
   showToast,
   ymKey,
-} from './utils.js?v=101';
+} from './utils.js?v=102';
 import {
   cancelCoalescedQaWrite,
   checkForAppUpdate,
@@ -95,7 +95,7 @@ import {
   stopRealtimeListeners,
   subscribeAnnualRecordsForYear,
   writeLog,
-} from './data-sync.js?v=101';
+} from './data-sync.js?v=102';
 import {
   floatingTip,
   getVisibleTabOrder,
@@ -125,9 +125,9 @@ import {
   resetMobileStickyHeader,
   suppressMobileStickyAutoToggle,
   updateStickyOffsets,
-} from './views-schedule.js?v=101';
-import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=101';
-import { bindChecklistEvents } from './checklist.js?v=101';
+} from './views-schedule.js?v=102';
+import { renderArtistsTab, renderManagersTab, renderQuickAssignTab, renderSettingsTab } from './views-manage.js?v=102';
+import { bindChecklistEvents } from './checklist.js?v=102';
 import {
   APPS_SCRIPT_TEMPLATE,
   buildAnnualTabBriefingText,
@@ -139,7 +139,7 @@ import {
   runAnnualAutoSync,
   saveExpenseRecordsToFirestore,
   switchAnnualImportTab,
-} from './views-annual.js?v=101';
+} from './views-annual.js?v=102';
 import {
   MNG_OFFICE_ORIGIN,
   applyCurrentLocationToOrigin,
@@ -158,7 +158,7 @@ import {
   setMngTargetArrivalTime,
   tpState,
   updateScheduleMapLinks,
-} from './transit.js?v=101';
+} from './transit.js?v=102';
 import {
   MOBILE_SELECT_SELECTOR,
   buildVehicleTriggerHtml,
@@ -187,8 +187,8 @@ import {
   updateRoleHintBanner,
   updateVehicleLoanHint,
   updateVisibilityHint,
-} from './modals.js?v=101';
-import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=101';
+} from './modals.js?v=102';
+import { flushAllPendingQaPushes, initNotifications, notifyScheduleChange, syncNotificationListenerForEffectiveUser } from './notifications.js?v=102';
 
 const cloneObj = (obj) => {
   if (!obj) return {};
@@ -3730,6 +3730,7 @@ bindBottomSheetPullClose('annualImportModal', ':self');
 bindBottomSheetPullClose('mngTimeModal', ':self');
 bindBottomSheetPullClose('checklistModal', ':self');
 bindBottomSheetPullClose('checklistImgPreviewModal', ':self');
+bindBottomSheetPullClose('gearWikiEditModal', ':self');
 
 // [v66] 모바일 주간 스트립 좌우 스와이프로 이전 주 / 다음 주 이동
 (() => {
